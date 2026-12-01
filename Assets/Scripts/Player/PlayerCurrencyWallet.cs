@@ -5,26 +5,33 @@ using UnityEngine;
 [DisallowMultipleComponent]
 public sealed class PlayerCurrencyWallet : MonoBehaviour
 {
+    [Tooltip("Arquivo com as configuracoes deste componente do jogador.")]
+    [SerializeField] private PlayerCurrencyWalletSettings settings;
+    private PlayerCurrencyWalletSettings Settings => settings != null ? settings : DefaultSettings;
+    private static PlayerCurrencyWalletSettings defaultSettings;
+    private static PlayerCurrencyWalletSettings DefaultSettings
+    {
+        get
+        {
+            if (defaultSettings == null)
+            {
+                defaultSettings = ScriptableObject.CreateInstance<PlayerCurrencyWalletSettings>();
+                defaultSettings.hideFlags = HideFlags.HideAndDontSave;
+            }
+            return defaultSettings;
+        }
+    }
+
     private const string SaveKey = "ProjetoPSX.PlayerCurrency.v1";
 
-    [Header("Coleta de Gore")]
-    [Tooltip("Distancia em que um fragmento de gore com valor e coletado pelo jogador.")]
-    [Min(.01f)] [SerializeField] private float collectRadius = .65f;
-    [Tooltip("Alcance maximo em que fragmentos de gore com currency comecam a ser sugados pelo jogador.")]
-    [Min(.01f)] [SerializeField] private float attractionRadius = 8f;
-    [Tooltip("Offset vertical do ponto central do Player usado para atrair e coletar currency.")]
-    [SerializeField] private float playerCurrencyCenterHeightOffset = .8f;
-    [Tooltip("Tempo minimo apos nascer antes de um fragmento de gore poder ser atraido pelo jogador.")]
-    [Min(0f)] [SerializeField] private float attractionDelay = .3f;
-    [Tooltip("Aceleracao usada para puxar fragmentos de gore coletaveis ao jogador.")]
-    [Min(0f)] [SerializeField] private float attractionAcceleration = 32f;
-    [Tooltip("Tempo dentro do alcance de atracao para a aceleracao percorrer toda a curva configurada abaixo.")]
-    [Min(.01f)] [SerializeField] private float attractionAccelerationRampDuration = 1.2f;
-    [Tooltip("Multiplicador da aceleracao conforme o tempo que a currency esta sendo atraida. Aumente a curva para os fragmentos ganharem velocidade progressivamente.")]
-    [SerializeField] private AnimationCurve attractionAccelerationCurve =
-        new AnimationCurve(new Keyframe(0f, .25f), new Keyframe(1f, 1f));
-    [Tooltip("Velocidade maxima dos fragmentos de gore enquanto sao atraidos ao jogador.")]
-    [Min(0f)] [SerializeField] private float maximumAttractionSpeed = 14f;
+    private float collectRadius => Settings.collectRadius;
+    private float attractionRadius => Settings.attractionRadius;
+    private float playerCurrencyCenterHeightOffset => Settings.playerCurrencyCenterHeightOffset;
+    private float attractionDelay => Settings.attractionDelay;
+    private float attractionAcceleration => Settings.attractionAcceleration;
+    private float attractionAccelerationRampDuration => Settings.attractionAccelerationRampDuration;
+    private AnimationCurve attractionAccelerationCurve => Settings.attractionAccelerationCurve;
+    private float maximumAttractionSpeed => Settings.maximumAttractionSpeed;
 
     /// <summary>Disparado quando a quantidade de currency muda.</summary>
     public event Action<int> Changed;

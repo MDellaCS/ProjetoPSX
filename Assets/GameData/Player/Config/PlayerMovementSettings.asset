@@ -1,0 +1,48 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7e5f683725df44bda8177d73dcca6ebe, type: 3}
+  m_Name: PlayerMovementSettings
+  m_EditorClassIdentifier: 
+  ladderCollisionRadiusMultiplier: 0.55
+  speed: 8
+  acceleration: 120
+  releaseDeceleration: 90
+  reverseDeceleration: 220
+  momentumDeceleration: 39
+  rotationSpeed: 17
+  attackMomentumDeceleration: 80
+  crouchSpeedMultiplier: 0.5
+  crouchingHeightMultiplier: 0.6
+  crouchingRadiusPercentOfHeight: 0.815
+  colliderResizeSpeed: 15
+  standingClearanceMask:
+    serializedVersion: 2
+    m_Bits: 51
+  standingClearancePadding: 0.05
+  slideStartSpeedPercent: 1.03
+  slideEndSpeed: 0
+  slideFriction: 14
+  slideSlopeAcceleration: 28
+  steeringStrength: 40
+  steepSlopeSlideAcceleration: 45
+  steepSlopeMaximumSlideSpeed: 15
+  gravity: -60
+  terminalFallSpeed: 50
+  jumpHeight: 5
+  jumpDuration: 0.2
+  jumpHoldGravityMultiplier: 0.2
+  dashDuration: 0.3
+  airControl: 40
+  airMaxSpeedMultiplier: 1
+  airDrag: 8
+  enemyHeadSeparationSpeed: 10
+  interactionWeight: 5

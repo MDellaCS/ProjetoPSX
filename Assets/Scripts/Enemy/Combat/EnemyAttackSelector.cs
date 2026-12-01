@@ -21,6 +21,18 @@ public sealed class EnemyAttackSelector
 
     public bool HasOpening() => SelectOpening(false, out _, out _);
 
+    public bool HasPlannableOpening()
+    {
+        if (moveset?.openings == null) return false;
+        foreach (EnemyMovesetOpening opening in moveset.openings)
+        {
+            EnemyMoveNode node = opening == null ? null : moveset.FindNode(opening.targetNodeId);
+            if (node != null && opening.selectionWeight > 0f && CanPlan(node.attack))
+                return true;
+        }
+        return false;
+    }
+
     public bool HasValidAttackWithTag(string tag) =>
         FindValidAttackWithTag(tag) != null;
 
@@ -94,7 +106,8 @@ public sealed class EnemyAttackSelector
         foreach (EnemyMovesetOpening opening in moveset.openings)
         {
             EnemyMoveNode node = opening == null ? null : moveset.FindNode(opening.targetNodeId);
-            if (node != null && opening.selectionWeight > 0f && CanPlan(node.attack))
+            if (node != null && opening.selectionWeight > 0f && CanPlan(node.attack) &&
+                (!opening.requiresDirectorAuthorization || EnemyDirector.CanPlanAttackTurn(owner)))
                 total += opening.selectionWeight;
         }
         if (total <= 0f) return false;
@@ -102,7 +115,8 @@ public sealed class EnemyAttackSelector
         foreach (EnemyMovesetOpening opening in moveset.openings)
         {
             EnemyMoveNode node = opening == null ? null : moveset.FindNode(opening.targetNodeId);
-            if (node == null || opening.selectionWeight <= 0f || !CanPlan(node.attack)) continue;
+            if (node == null || opening.selectionWeight <= 0f || !CanPlan(node.attack) ||
+                opening.requiresDirectorAuthorization && !EnemyDirector.CanPlanAttackTurn(owner)) continue;
             choice -= opening.selectionWeight;
             if (choice > 0f) continue;
             selected = node;

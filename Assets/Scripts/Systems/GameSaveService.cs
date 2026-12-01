@@ -196,6 +196,8 @@ public static class GameSaveService
         data.slotIndex = activeManualSlot;
         Write(CheckpointKey, data);
         PlayerPrefs.Save();
+        respawnState = data;
+        respawnHasPose = false;
         return true;
     }
 
@@ -240,6 +242,13 @@ public static class GameSaveService
             return false;
         }
         return LoadData(respawnState, out error, true, immediate);
+    }
+
+    public static void RestoreRespawnVitalOil(PlayerHealth health)
+    {
+        if (health != null && respawnState != null)
+            health.RestoreSaveVitalOil(respawnState.version < 2
+                ? respawnState.currentHealth : respawnState.currentVitalOil);
     }
 
     public static bool LoadManual(int slot, out SaveData data, out string error)
@@ -317,7 +326,7 @@ public static class GameSaveService
         bool usePose = afterDeath && respawnHasPose;
         Vector3 position = respawnPosition;
         Quaternion rotation = respawnRotation;
-        Restore(player, data);
+        Restore(player, data, afterDeath);
         respawnState = data;
         if (!afterDeath)
         {
@@ -382,7 +391,7 @@ public static class GameSaveService
         };
     }
 
-    private static void Restore(GameObject player, SaveData data)
+    private static void Restore(GameObject player, SaveData data, bool afterDeath)
     {
         ResetPlayerCampaign(player);
         PlayerProgression progression = PlayerProgression.GetOrAdd(player);
@@ -393,7 +402,7 @@ public static class GameSaveService
         wallet.RestoreSaveValue(data.currency);
         KeyItemInventory.RestoreCollectedIds(data.keyItemIds, data.acquiredItemIds, false);
         GameWorldSaveState.Restore(data.worldObjects);
-        if (player.TryGetComponent(out PlayerHeat heat))
+        if (!afterDeath && player.TryGetComponent(out PlayerHeat heat))
             heat.RestoreSaveState(data.currentHeat);
         if (player.TryGetComponent(out PlayerHealth health))
         {

@@ -7,50 +7,43 @@ using UnityEngine;
     typeof(PlayerGrappleAttackController))]
 public sealed class PlayerSwingController : MonoBehaviour
 {
-    [Header("Input")]
-    [Tooltip("Permite soltar a corda ao pressionar o input normal de pulo.")]
-    [SerializeField] private bool releaseOnJump = true;
+    [Tooltip("Arquivo com as configuracoes deste componente do jogador.")]
+    [SerializeField] private PlayerSwingControllerSettings settings;
+    private PlayerSwingControllerSettings Settings => settings != null ? settings : DefaultSettings;
+    private static PlayerSwingControllerSettings defaultSettings;
+    private static PlayerSwingControllerSettings DefaultSettings
+    {
+        get
+        {
+            if (defaultSettings == null)
+            {
+                defaultSettings = ScriptableObject.CreateInstance<PlayerSwingControllerSettings>();
+                defaultSettings.hideFlags = HideFlags.HideAndDontSave;
+            }
+            return defaultSettings;
+        }
+    }
 
-    [Header("Anchor Visibility")]
-    [Tooltip("O ponto precisa estar pelo menos esta altura acima do centro do jogador.")]
-    [Min(0f)] [SerializeField] private float minimumAnchorHeight = .75f;
-    [Tooltip("Margem interna da tela usada para considerar um ponto de balanco visivel pela camera.")]
-    [Range(0f, .4f)] [SerializeField] private float cameraViewportMargin = .03f;
-    [Tooltip("Camadas que podem bloquear a linha de alcance ate o ponto.")]
-    [SerializeField] private LayerMask obstructionMask = Physics.DefaultRaycastLayers;
-    [Tooltip("Distancia final antes da ancora em que um collider pode ser tratado como a superficie onde o ponto foi colocado.")]
-    [Min(0f)] [SerializeField] private float anchorSurfaceTolerance = .25f;
+    private bool releaseOnJump => Settings.releaseOnJump;
 
-    [Header("Swing Motion Preset")]
-    [Tooltip("Duracao de um ciclo completo do movimento configurado pela curva.")]
-    [Min(.1f)] [SerializeField] private float swingCycleDuration = 2.5f;
-    [Tooltip("Angulo maximo para cada lado em torno da posicao inicial do jogador, em graus.")]
-    [Range(0f, 85f)] [SerializeField] private float swingAngleAmplitude = 35f;
-    [Tooltip("Curva repetida a cada ciclo. O eixo X e o progresso de 0 a 1; o eixo Y vai de -1 a 1 e define o deslocamento entre os lados do arco.")]
-    [SerializeField] private AnimationCurve swingMotionCurve = new(
-        new Keyframe(0f, 0f, 6.283f, 6.283f),
-        new Keyframe(.25f, 1f, 0f, 0f),
-        new Keyframe(.5f, 0f, -6.283f, -6.283f),
-        new Keyframe(.75f, -1f, 0f, 0f),
-        new Keyframe(1f, 0f, 6.283f, 6.283f));
-    [Tooltip("Impulso vertical extra somado ao pulo normal ao soltar o balanco com o input de pulo.")]
-    [Min(0f)] [SerializeField] private float jumpReleaseUpwardSpeed = 2f;
+    private float minimumAnchorHeight => Settings.minimumAnchorHeight;
+    private float cameraViewportMargin => Settings.cameraViewportMargin;
+    private LayerMask obstructionMask => Settings.obstructionMask;
+    private float anchorSurfaceTolerance => Settings.anchorSurfaceTolerance;
 
-    [Header("Presentation")]
-    [Tooltip("Faz o corpo acompanhar gradualmente a direcao horizontal do balanco.")]
-    [SerializeField] private bool faceSwingDirection = true;
-    [Tooltip("Rapidez de rotacao do corpo enquanto balanca, em graus por segundo.")]
-    [Min(0f)] [SerializeField] private float swingRotationSpeed = 540f;
-    [Tooltip("Solta o jogador se o motor detectar colisao com parede, teto ou chao durante o arco.")]
-    [SerializeField] private bool detachOnWorldCollision = true;
+    private float swingCycleDuration => Settings.swingCycleDuration;
+    private float swingAngleAmplitude => Settings.swingAngleAmplitude;
+    private AnimationCurve swingMotionCurve => Settings.swingMotionCurve;
+    private float jumpReleaseUpwardSpeed => Settings.jumpReleaseUpwardSpeed;
+
+    private bool faceSwingDirection => Settings.faceSwingDirection;
+    private float swingRotationSpeed => Settings.swingRotationSpeed;
+    private bool detachOnWorldCollision => Settings.detachOnWorldCollision;
     [Tooltip("Line Renderer opcional no jogador para desenhar a corda entre a mao e o ponto do mapa.")]
     [SerializeField] private LineRenderer ropeRenderer;
-    [Tooltip("Ponto local do jogador onde a corda visual se conecta, normalmente perto da mao.")]
-    [SerializeField] private Vector3 ropeAttachOffset = new(0f, 1.5f, 0f);
-    [Tooltip("Largura da corda visual em unidades do mundo.")]
-    [Min(.001f)] [SerializeField] private float ropeWidth = .035f;
-    [Tooltip("Cor aplicada a corda visual durante o balanco.")]
-    [SerializeField] private Color ropeColor = Color.white;
+    private Vector3 ropeAttachOffset => Settings.ropeAttachOffset;
+    private float ropeWidth => Settings.ropeWidth;
+    private Color ropeColor => Settings.ropeColor;
     [Tooltip("Camera de gameplay usada para decidir se uma ancora esta visivel. Se vazio, usa Camera.main.")]
     [SerializeField] private Camera gameplayCamera;
 
@@ -77,12 +70,6 @@ public sealed class PlayerSwingController : MonoBehaviour
     public PlayerSwingAnchor CurrentAnchor => currentAnchor;
     public bool SwingPressedThisFrame => SwingPressed();
 
-    private void OnValidate()
-    {
-        swingCycleDuration = Mathf.Max(.1f, swingCycleDuration);
-        swingAngleAmplitude = Mathf.Clamp(swingAngleAmplitude, 0f, 85f);
-        ropeWidth = Mathf.Max(.001f, ropeWidth);
-    }
 
     private void Awake()
     {

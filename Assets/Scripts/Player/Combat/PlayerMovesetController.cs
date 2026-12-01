@@ -147,7 +147,7 @@ public sealed class PlayerMovesetController : MonoBehaviour
             lightEmitter = GetComponent<LocalLightEmitter>();
         LocalLightProfile lightProfile = moveset != null ? moveset.LightProfile : null;
         if (lightEmitter == null && lightProfile != null)
-            lightEmitter = gameObject.AddComponent<LocalLightEmitter>();
+            lightEmitter = gameObject.AddComponent<PlayerLocalLightEmitter>();
         if (lightEmitter != null && lightEmitter.Profile != lightProfile)
             lightEmitter.Profile = lightProfile;
     }

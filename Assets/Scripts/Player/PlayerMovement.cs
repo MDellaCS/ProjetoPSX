@@ -18,89 +18,47 @@ public partial class PlayerMovement : MonoBehaviour
         Dash
     }
 
-    [Header("Walking")]
-    [Tooltip("Velocidade base maxima ao andar no chao.")]
-    [Min(0f)] [SerializeField] private float speed = 8f;
-    [Tooltip("Rapidez para atingir a velocidade desejada ao comecar a andar.")]
-    [Min(0f)] [SerializeField] private float acceleration = 120f;
-    [Tooltip("Desaceleracao ao soltar completamente o movimento.")]
-    [Min(0f)] [SerializeField] private float releaseDeceleration = 90f;
-    [Tooltip("Desaceleracao ao segurar a direcao oposta ao movimento atual.")]
-    [Min(0f)] [SerializeField] private float reverseDeceleration = 220f;
-    [Tooltip("Desaceleracao do momentum extra ao voltar para a Speed normal.")]
-    [Min(0f)] [SerializeField] private float momentumDeceleration = 61f;
-    [Tooltip("Rapidez com que o visual gira para a direcao de movimento normal.")]
-    [Min(0f)] [SerializeField] private float rotationSpeed = 17f;
+    private float speed => settings.speed;
+    private float acceleration => settings.acceleration;
+    private float releaseDeceleration => settings.releaseDeceleration;
+    private float reverseDeceleration => settings.reverseDeceleration;
+    private float momentumDeceleration => settings.momentumDeceleration;
+    private float rotationSpeed => settings.rotationSpeed;
 
-    [Header("Attack Momentum")]
-    [Tooltip("Quao rapido a velocidade de corrida restante desaparece ao iniciar um ataque.")]
-    [Min(0f)] [SerializeField] private float attackMomentumDeceleration = 80f;
+    private float attackMomentumDeceleration => settings.attackMomentumDeceleration;
 
-    [Header("Crouch")]
-    [Tooltip("Multiplicador da velocidade de movimento enquanto o jogador esta agachado.")]
-    [Range(0f, 1f)] [SerializeField] private float crouchSpeedMultiplier = 0.5f;
-    [Tooltip("Multiplicador da altura da capsula de colisao ao agachar ou deslizar.")]
-    [Range(0.2f, 1f)] [SerializeField] private float crouchingHeightMultiplier = 0.6f;
-    [Tooltip("Largura da capsula agachada como porcentagem do maximo fisicamente possivel para sua altura. 1 = o mais largo permitido.")]
-    [Range(0.1f, 1f)] [SerializeField] private float crouchingRadiusPercentOfHeight = 0.815f;
-    [Tooltip("Velocidade de transicao da colisao entre em pe e agachado.")]
-    [Min(0f)] [SerializeField] private float colliderResizeSpeed = 15f;
-    [Tooltip("Camadas que bloqueiam o retorno para a altura em pe.")]
-    [SerializeField] private LayerMask standingClearanceMask = Physics.DefaultRaycastLayers;
-    [Tooltip("Folga extra acima da cabeca exigida antes de voltar a ficar em pe, em unidades do mundo.")]
-    [Min(0f)] [SerializeField] private float standingClearancePadding = 0.05f;
+    private float crouchSpeedMultiplier => settings.crouchSpeedMultiplier;
+    private float crouchingHeightMultiplier => settings.crouchingHeightMultiplier;
+    private float crouchingRadiusPercentOfHeight => settings.crouchingRadiusPercentOfHeight;
+    private float colliderResizeSpeed => settings.colliderResizeSpeed;
+    private LayerMask standingClearanceMask => settings.standingClearanceMask;
+    private float standingClearancePadding => settings.standingClearancePadding;
 
-    [Header("Slide")]
-    [Tooltip("Multiplicador da Speed necessario para iniciar um slide. 1.1 significa 110% da velocidade base.")]
-    [Min(0f)] [SerializeField] private float slideStartSpeedPercent = 1.1f;
-    [Tooltip("Velocidade abaixo da qual o slide termina.")]
-    [Min(0f)] [SerializeField] private float slideEndSpeed = 0f;
-    [Tooltip("Quanto o slide perde de velocidade no chao plano.")]
-    [Min(0f)] [SerializeField] private float slideFriction = 16f;
-    [Tooltip("Aceleracao adicional ao deslizar em uma descida.")]
-    [Min(0f)] [SerializeField] private float slideSlopeAcceleration = 24f;
+    private float slideStartSpeedPercent => settings.slideStartSpeedPercent;
+    private float slideEndSpeed => settings.slideEndSpeed;
+    private float slideFriction => settings.slideFriction;
+    private float slideSlopeAcceleration => settings.slideSlopeAcceleration;
 
-    [Header("Steering")]
-    [Tooltip("Velocidade, em graus por segundo, para curvar Slide, Dash e Dash Jump.")]
-    [Min(0f)] [SerializeField] private float steeringStrength = 40f;
+    private float steeringStrength => settings.steeringStrength;
 
-    [Header("Steep Slopes")]
-    [Tooltip("Aceleracao que puxa o player para baixo em inclinacoes acima do limite configurado no PlayerCharacterController.")]
-    [Min(0f)] [SerializeField] private float steepSlopeSlideAcceleration = 30f;
-    [Tooltip("Velocidade maxima ao escorregar automaticamente por uma inclinacao muito alta.")]
-    [Min(0f)] [SerializeField] private float steepSlopeMaximumSlideSpeed = 10f;
+    private float steepSlopeSlideAcceleration => settings.steepSlopeSlideAcceleration;
+    private float steepSlopeMaximumSlideSpeed => settings.steepSlopeMaximumSlideSpeed;
 
-    [Header("Gravity")]
-    [Tooltip("Aceleracao vertical aplicada ao player. Deve ser negativa para puxar para baixo.")]
-    [SerializeField] private float gravity = -60f;
-    [Tooltip("Velocidade maxima de queda, aplicada a gravidade e Launch Up.")]
-    [Min(2f)] [SerializeField] private float terminalFallSpeed = 30f;
+    private float gravity => settings.gravity;
+    private float terminalFallSpeed => settings.terminalFallSpeed;
 
-    [Header("Jump")]
-    [Tooltip("Altura vertical global desejada para o pulo, em metros, antes do modificador do moveset. A curva de subida preserva esta altura em terreno plano.")]
-    [Min(0f)] [SerializeField] private float jumpHeight = 3.5f;
-    [Tooltip("Janela maxima, em segundos, em que segurar o botao reduz a gravidade durante a subida. O apice ainda e resolvido pela velocidade e gravidade.")]
-    [Min(.05f)] [SerializeField] private float jumpDuration = .25f;
-    [Tooltip("Multiplicador da gravidade enquanto o botao de pulo esta pressionado e o jogador ainda sobe. Valores abaixo de 1 prolongam e elevam o salto; 1 desativa a extensao por segurar.")]
-    [Range(0.05f, 1f)] [SerializeField] private float jumpHoldGravityMultiplier = .35f;
+    private float jumpHeight => settings.jumpHeight;
+    private float jumpDuration => settings.jumpDuration;
+    private float jumpHoldGravityMultiplier => settings.jumpHoldGravityMultiplier;
 
-    [Header("Dash")]
-    [Tooltip("Duração global do estado de dash. Controla steering, dash-jump, cancelamentos e a troca para a animação seguinte; não altera o impulso inicial.")]
-    [Min(0f)] [SerializeField] private float dashDuration = .3f;
+    private float dashDuration => settings.dashDuration;
 
-    [Header("Air Movement")]
-    [Tooltip("Aceleracao usada para mudar direcao e velocidade enquanto existe input no ar.")]
-    [Min(0f)] [SerializeField] private float airControl = 40f;
-    [Tooltip("Multiplicador da Speed no chao que limita a velocidade no ar.")]
-    [Min(0f)] [SerializeField] private float airMaxSpeedMultiplier = 1f;
-    [Tooltip("Desaceleracao passiva do momentum no ar quando nao existe input.")]
-    [Min(0f)] [SerializeField] private float airDrag = 8f;
+    private float airControl => settings.airControl;
+    private float airMaxSpeedMultiplier => settings.airMaxSpeedMultiplier;
+    private float airDrag => settings.airDrag;
 
-    [Header("Enemy Body Interaction")]
-    [Tooltip("Impulso horizontal que tira o player de cima de um inimigo.")]
-    [Min(0f)] [SerializeField] private float enemyHeadSeparationSpeed = 10f;
-    [Tooltip("Peso relativo do jogador usado em grapple e outras interacoes de gameplay. Nao altera gravidade, queda ou movimento normal.")]
-    [Min(.01f)] [SerializeField] private float interactionWeight = 1f;
+    private float enemyHeadSeparationSpeed => settings.enemyHeadSeparationSpeed;
+    private float interactionWeight => settings.interactionWeight;
 
     [Header("References")]
     [Tooltip("Camera usada para converter o input de movimento em direcoes do mundo.")]
@@ -233,28 +191,20 @@ public partial class PlayerMovement : MonoBehaviour
 
     private PlayerLockOn lockOn;
 
+    [Tooltip("Arquivo com os ajustes de movimento usados pelo jogador.")]
+    [SerializeField] private PlayerMovementSettings settings;
+
     private void Awake()
     {
         lockOn = GetComponent<PlayerLockOn>();
         if (lockOn == null) lockOn = gameObject.AddComponent<PlayerLockOn>();
-        if (GetComponent<LockOnSpotlight>() == null)
-            gameObject.AddComponent<LockOnSpotlight>();
+        if (GetComponent<PlayerLockOnSpotlight>() == null)
+            gameObject.AddComponent<PlayerLockOnSpotlight>();
         controller = PlayerCharacterController.GetOrAdd(gameObject);
         playerState = GetComponent<PlayerState>();
         swingController = GetComponent<PlayerSwingController>();
         if (GetComponent<PlayerSwingController>() == null)
             swingController = gameObject.AddComponent<PlayerSwingController>();
-    }
-
-    private void OnValidate()
-    {
-        if (gravity > 0f)
-            gravity = -gravity;
-        terminalFallSpeed = Mathf.Max(2f, terminalFallSpeed);
-        jumpHeight = Mathf.Max(0f, jumpHeight);
-        jumpDuration = Mathf.Max(.05f, jumpDuration);
-        jumpHoldGravityMultiplier = Mathf.Clamp(jumpHoldGravityMultiplier,
-            .05f, 1f);
     }
 
     void Start()

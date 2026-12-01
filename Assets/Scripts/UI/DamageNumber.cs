@@ -110,18 +110,20 @@ public sealed class DamageNumber : MonoBehaviour
         Color previousColor = GUI.color;
         int previousDepth = GUI.depth;
         GUI.depth = -100;
+        float clipLeft = PlayerDebugToolkitHUD.BeginWorldDebugClip();
         for (int i = hits.Count - 1; i >= 0; i--)
         {
             int row = hits.Count - 1 - i;
             float fade = Mathf.Clamp01((hits[i].expiresAt - Time.time) / lifetime);
-            DrawText(new Rect(screen.x - halfColumns - width * .5f,
+            DrawText(new Rect(screen.x - clipLeft - halfColumns - width * .5f,
                 centerY - height * .5f - row * spacing, width, height), hits[i].text, fade, textStyle);
         }
         float totalFade = Mathf.Clamp01((totalExpiresAt - Time.time) / lifetime);
-        DrawText(new Rect(screen.x + halfColumns - width * .5f,
+        DrawText(new Rect(screen.x - clipLeft + halfColumns - width * .5f,
             centerY - height * .5f, width, height), totalText, totalFade, textStyle);
         GUI.depth = previousDepth;
         GUI.color = previousColor;
+        PlayerDebugToolkitHUD.EndWorldDebugClip(clipLeft);
     }
 
     private void DrawText(Rect rect, string text, float fade, GUIStyle textStyle)

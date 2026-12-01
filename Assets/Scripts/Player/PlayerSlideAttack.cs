@@ -7,13 +7,26 @@ using UnityEngine;
 [DisallowMultipleComponent]
 public class PlayerSlideAttack : MonoBehaviour
 {
-    [Header("Slide Launch Attack")]
-    [Tooltip("Velocidade horizontal minima para a hitbox do Slide ficar ativa.")]
-    [Min(0f)] public float minimumSlideSpeed = 12f;
-    [Tooltip("Tempo em que o player atravessa apenas o inimigo que o Slide acabou de lancar.")]
-    [Min(0f)] public float launchedEnemyCollisionIgnoreDuration = .15f;
-    [Tooltip("Converte a velocidade atual do Slide em impulso horizontal para o inimigo lancado.")]
-    [Min(0f)] public float launchForwardConversion = 0f;
+    [Tooltip("Arquivo com as configuracoes deste componente do jogador.")]
+    [SerializeField] private PlayerSlideAttackSettings settings;
+    private PlayerSlideAttackSettings Settings => settings != null ? settings : DefaultSettings;
+    private static PlayerSlideAttackSettings defaultSettings;
+    private static PlayerSlideAttackSettings DefaultSettings
+    {
+        get
+        {
+            if (defaultSettings == null)
+            {
+                defaultSettings = ScriptableObject.CreateInstance<PlayerSlideAttackSettings>();
+                defaultSettings.hideFlags = HideFlags.HideAndDontSave;
+            }
+            return defaultSettings;
+        }
+    }
+
+    public float minimumSlideSpeed => Settings.minimumSlideSpeed;
+    public float launchedEnemyCollisionIgnoreDuration => Settings.launchedEnemyCollisionIgnoreDuration;
+    public float launchForwardConversion => Settings.launchForwardConversion;
     private readonly List<IgnoredEnemyCollision> ignoredEnemyCollisions = new();
 
     private PlayerMovement playerMovement;

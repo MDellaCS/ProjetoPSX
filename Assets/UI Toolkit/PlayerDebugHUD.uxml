@@ -43,6 +43,8 @@
         <ui:Label name="lockon-mouse-text" class="lockon-debug-text" />
     </ui:VisualElement>
     <ui:VisualElement name="debug-menu-panel">
+        <ui:Label text="DEBUG MENU" class="debug-menu-title" />
+        <ui:ScrollView name="debug-menu-scroll" mode="Vertical" horizontal-scroller-visibility="Hidden">
         <ui:VisualElement class="debug-menu-row">
             <ui:Button name="edit-levels-button" text="EDIT LEVEL UP STATS" />
         </ui:VisualElement>
@@ -83,14 +85,14 @@
             <ui:Button name="reset-save-button" text="RESET GAME SAVE" class="debug-danger" />
             <ui:Button name="clear-key-items-button" text="CLEAR KEY ITEMS" class="debug-danger" />
             <ui:Button name="select-gizmos-button" text="F3 GIZMOS" />
-            <ui:Button name="select-camera-profile-button" text="CAMERA PROFILE" />
         </ui:VisualElement>
+        </ui:ScrollView>
         <ui:Label name="debug-action-status" text="Ready." class="debug-menu-status" />
     </ui:VisualElement>
     <ui:VisualElement name="debug-submenu" class="debug-submenu">
         <ui:Label name="debug-submenu-title" class="debug-menu-title" />
-        <ui:ScrollView name="debug-submenu-list" />
-        <ui:ScrollView name="debug-gizmo-list" class="debug-gizmo-list">
+        <ui:ScrollView name="debug-submenu-list" mode="Vertical" horizontal-scroller-visibility="Hidden" />
+        <ui:ScrollView name="debug-gizmo-list" class="debug-gizmo-list" mode="Vertical" horizontal-scroller-visibility="Hidden">
             <ui:VisualElement class="debug-gizmo-group">
                 <ui:Label text="COMBAT" class="debug-gizmo-heading" />
                 <ui:Toggle name="gizmo-debug-hud" label="Player debug HUD" />

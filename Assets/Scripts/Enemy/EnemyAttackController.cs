@@ -55,6 +55,8 @@ public sealed class EnemyAttackController : MonoBehaviour
 
     public bool HasAvailableOpening() => selector != null && selector.HasOpening();
 
+    internal bool HasPlannableOpening() => selector != null && selector.HasPlannableOpening();
+
     internal bool TryPlanOpening(out EnemyMoveNode node, out bool requiresDirector)
     {
         node = null;

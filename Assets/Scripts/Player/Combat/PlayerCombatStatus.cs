@@ -4,10 +4,26 @@ using UnityEngine.InputSystem;
 [DisallowMultipleComponent]
 public sealed class PlayerCombatStatus : MonoBehaviour
 {
+    [Tooltip("Arquivo com as configuracoes deste componente do jogador.")]
+    [SerializeField] private PlayerCombatStatusSettings settings;
+    private PlayerCombatStatusSettings Settings => settings != null ? settings : DefaultSettings;
+    private static PlayerCombatStatusSettings defaultSettings;
+    private static PlayerCombatStatusSettings DefaultSettings
+    {
+        get
+        {
+            if (defaultSettings == null)
+            {
+                defaultSettings = ScriptableObject.CreateInstance<PlayerCombatStatusSettings>();
+                defaultSettings.hideFlags = HideFlags.HideAndDontSave;
+            }
+            return defaultSettings;
+        }
+    }
+
     private enum DebugOverride { Neutral, ForceInCombat, ForceOutOfCombat }
 
-    [Tooltip("Tempo em segundos que o player permanece em combate depois do ultimo aggro, dano causado ou dano recebido.")]
-    [Min(0f)] [SerializeField] private float combatTimerDuration = 5f;
+    private float combatTimerDuration => Settings.combatTimerDuration;
     private float combatTimer;
     private bool hasAggroedEnemies;
     private DebugOverride debugOverride;

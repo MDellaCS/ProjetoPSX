@@ -1,0 +1,55 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 963e57d7cbe4421e838e0bcdb17201b7, type: 3}
+  m_Name: PlayerHeatSettings
+  m_EditorClassIdentifier: 
+  maxHeat: 100
+  dealtDamageScaling: 1
+  damageMultiplierPerNotch: 0.85
+  receivedDamageScaling: 0
+  receivedDamageMultiplierPerNotch: 0.6
+  heatGeneratedPerDamageDealt: 0.4
+  passiveHeatCoolingAfterGainDelay: 5
+  initialPassiveHeatCoolingPerSecond: 0.2
+  finalPassiveHeatCoolingPerSecond: 18
+  passiveHeatCoolingRampDuration: 15
+  passiveHeatCoolingRampExponent: 1.4
+  burnPreExplosionDuration: 1.5
+  burnInitialStunDuration: 0.4
+  burningDuration: 8
+  burningHeatDescentCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 1
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  burnFinalStunDuration: 1.5
+  burnMovementSpeedMultiplier: 0.2
+  burnExplosionAttack: {fileID: 11400000, guid: c43e4c5dbbe741f98d30da582a2619c9, type: 2}

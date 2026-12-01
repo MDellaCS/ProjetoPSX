@@ -237,6 +237,7 @@ public class EnemyBase : MonoBehaviour
     // enumerator instead of boxing an IEnumerable enumerator in hot paths.
     internal static HashSet<EnemyBase> ActiveEnemies => activeEnemies;
     internal EnemyMovement SeparationMovement => movement;
+    internal bool HasPlannableOpening => attacks != null && attacks.HasPlannableOpening();
     internal bool HasAvailableOpening => attacks != null &&
         (brain != null && brain.HasPlannedOpening
             ? brain.PlannedOpeningReady : attacks.HasAvailableOpening());

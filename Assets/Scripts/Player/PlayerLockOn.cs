@@ -3,42 +3,42 @@ using UnityEngine;
 [DisallowMultipleComponent]
 public sealed class PlayerLockOn : MonoBehaviour
 {
-    [Tooltip("Distancia maxima para adquirir um inimigo visivel, em metros.")]
-    [Min(0f)] [SerializeField] private float acquisitionRange = 20f;
-    [Tooltip("Distancia de perda do alvo, maior que a distancia de aquisicao, em metros.")]
-    [Min(0f)] [SerializeField] private float lossRange = 25f;
-    [Tooltip("Deslocamento minimo do analogico direito, em qualquer direcao, para trocar de alvo.")]
-    [Range(0f, 1f)] [SerializeField] private float stickDeadZone = .6f;
-    [Tooltip("Intervalo minimo entre trocas de alvo, em segundos.")]
-    [Min(0f)] [SerializeField] private float switchInterval = .3f;
-    [Tooltip("Distancia acumulada do mouse para trocar de alvo, em pixels, em qualquer direcao.")]
-    [Min(1f)] [SerializeField] private float mouseThreshold = 50f;
-    [Tooltip("Tempo, em segundos, para verificar o progresso do mouse na direcao inicial. Se o progresso for insuficiente, o acumulado volta a zero.")]
-    [Min(.01f)] [SerializeField] private float mouseProgressInterval = .3f;
-    [Tooltip("Progresso minimo em pixels na direcao inicial durante cada intervalo. Zero desativa a exigencia de progresso.")]
-    [Min(0f)] [SerializeField] private float mouseMinimumProgress = 5f;
-    [HideInInspector] [SerializeField] private float deathDelay = .2f;
-    [Tooltip("Velocidade maxima de giro para o alvo durante a preparacao do ataque, em graus por segundo.")]
-    [Min(0f)] [SerializeField] private float magnetismSpeed = 540f;
-    [Tooltip("Angulo maximo usado na consulta de magnetismo por direcao. Ataques com lock-on ignoram esse limite.")]
-    [Range(0f, 180f)] [SerializeField] private float inputAngleLimit = 90f;
+    [Tooltip("Arquivo com as configuracoes deste componente do jogador.")]
+    [SerializeField] private PlayerLockOnSettings settings;
+    private PlayerLockOnSettings Settings => settings != null ? settings : DefaultSettings;
+    private static PlayerLockOnSettings defaultSettings;
+    private static PlayerLockOnSettings DefaultSettings
+    {
+        get
+        {
+            if (defaultSettings == null)
+            {
+                defaultSettings = ScriptableObject.CreateInstance<PlayerLockOnSettings>();
+                defaultSettings.hideFlags = HideFlags.HideAndDontSave;
+            }
+            return defaultSettings;
+        }
+    }
 
-    [Tooltip("Quanto a camera desloca horizontalmente o enquadramento do jogador em direcao ao alvo travado: 0 mantem o foco no jogador, 0,5 fica no meio e 1 acompanha a posicao horizontal do alvo.")]
-    [Range(0f, 1f)] [SerializeField] private float cameraTargetWeight = .6f;
+    private float acquisitionRange => Settings.acquisitionRange;
+    private float lossRange => Settings.lossRange;
+    private float stickDeadZone => Settings.stickDeadZone;
+    private float switchInterval => Settings.switchInterval;
+    private float mouseThreshold => Settings.mouseThreshold;
+    private float mouseProgressInterval => Settings.mouseProgressInterval;
+    private float mouseMinimumProgress => Settings.mouseMinimumProgress;
+    private float deathDelay => Settings.deathDelay;
+    private float magnetismSpeed => Settings.magnetismSpeed;
+    private float inputAngleLimit => Settings.inputAngleLimit;
 
-    [Header("Sons do Lock-on")]
-    [Tooltip("Som reproduzido apenas quando o lock-on e iniciado e encontra um alvo.")]
-    [SerializeField] private AudioClip lockOnStartSound;
-    [Tooltip("Volume do som de inicio do lock-on, antes do volume global de efeitos sonoros.")]
-    [Range(0f, 1f)] [SerializeField] private float lockOnStartVolume = 1f;
-    [Tooltip("Som reproduzido quando o lock-on termina, inclusive se nao encontrar outro alvo apos uma morte.")]
-    [SerializeField] private AudioClip lockOnEndSound;
-    [Tooltip("Volume do som de fim do lock-on, antes do volume global de efeitos sonoros.")]
-    [Range(0f, 1f)] [SerializeField] private float lockOnEndVolume = 1f;
-    [Tooltip("Som reproduzido ao trocar de alvo com o mouse ou analogico direito.")]
-    [SerializeField] private AudioClip lockOnSwitchSound;
-    [Tooltip("Volume do som de troca de alvo, antes do volume global de efeitos sonoros.")]
-    [Range(0f, 1f)] [SerializeField] private float lockOnSwitchVolume = 1f;
+    private float cameraTargetWeight => Settings.cameraTargetWeight;
+
+    private AudioClip lockOnStartSound => Settings.lockOnStartSound;
+    private float lockOnStartVolume => Settings.lockOnStartVolume;
+    private AudioClip lockOnEndSound => Settings.lockOnEndSound;
+    private float lockOnEndVolume => Settings.lockOnEndVolume;
+    private AudioClip lockOnSwitchSound => Settings.lockOnSwitchSound;
+    private float lockOnSwitchVolume => Settings.lockOnSwitchVolume;
 
     private Camera view;
     private float nextSwitch;
@@ -91,13 +91,6 @@ public sealed class PlayerLockOn : MonoBehaviour
         }
     }
 
-    private void OnValidate()
-    {
-        lossRange = Mathf.Max(acquisitionRange + .01f, lossRange);
-        mouseProgressInterval = Mathf.Max(.01f, mouseProgressInterval);
-        mouseMinimumProgress = Mathf.Max(0f, mouseMinimumProgress);
-        deathDelay = Mathf.Max(0f, deathDelay);
-    }
     private void OnEnable() { EnemyBase.EnemyDied += HandleDeath; }
     private void OnApplicationQuit() => isQuitting = true;
     private void OnDisable()

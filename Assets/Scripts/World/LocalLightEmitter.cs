@@ -9,7 +9,7 @@ using UnityEngine;
 [DisallowMultipleComponent]
 [AddComponentMenu("Projeto PSX/World/Local Light Emitter")]
 [ExecuteAlways]
-public sealed class LocalLightEmitter : MonoBehaviour
+public class LocalLightEmitter : MonoBehaviour
 {
     [Tooltip("Perfil com as luzes deste emissor. Sem perfil, nenhuma luz e criada.")]
     [SerializeField] private LocalLightProfile profile;
@@ -21,6 +21,11 @@ public sealed class LocalLightEmitter : MonoBehaviour
     [Min(0f)] [SerializeField] private float intensityMultiplier = 1f;
     [Tooltip("Mostra o flicker tambem fora do Play, no Editor.")]
     [SerializeField] private bool previewFlickerInEditor;
+
+    protected virtual Vector3 EffectivePositionOffset => positionOffset;
+    protected virtual Vector3 EffectiveRotationOffset => rotationOffset;
+    protected virtual float EffectiveIntensityMultiplier => intensityMultiplier;
+    protected virtual bool EffectivePreviewFlickerInEditor => previewFlickerInEditor;
 
     private readonly List<RetroLight> lights = new();
     private readonly List<float> flickerRangeMultipliers = new();
@@ -53,7 +58,7 @@ public sealed class LocalLightEmitter : MonoBehaviour
     }
 
     /// <summary>Intensidade base das luzes do perfil, antes do multiplicador do emissor.</summary>
-    public float BaseIntensityMultiplier => intensityMultiplier;
+    public float BaseIntensityMultiplier => EffectiveIntensityMultiplier;
 
     /// <summary>Multiplicador dinamico aplicado ao perfil sem substituir o valor configurado.</summary>
     public float DynamicIntensityMultiplier
@@ -79,21 +84,21 @@ public sealed class LocalLightEmitter : MonoBehaviour
         }
     }
 
-    private void OnEnable()
+    protected virtual void OnEnable()
     {
         phase = (Mathf.Abs(GetHashCode()) % 997) * .731f;
         Rebuild();
         RegisterLights();
     }
 
-    private void OnDisable()
+    protected virtual void OnDisable()
     {
         for (int i = 0; i < lights.Count; i++)
             RetroLightSystem.Unregister(lights[i]);
     }
 
     // OnValidate pode vir da thread de importacao: a reconstrucao fica para o Update.
-    private void OnValidate() => settingsDirty = true;
+    protected virtual void OnValidate() => settingsDirty = true;
 
     internal void RegisterLights()
     {
@@ -103,7 +108,7 @@ public sealed class LocalLightEmitter : MonoBehaviour
             RetroLightSystem.Register(lights[i]);
     }
 
-    private void Update()
+    protected virtual void Update()
     {
         if (settingsDirty || appliedProfile != profile ||
             (profile != null && appliedRevision != profile.Revision))
@@ -112,7 +117,7 @@ public sealed class LocalLightEmitter : MonoBehaviour
             RegisterLights();
         }
 
-        if (!hasFlicker || (!Application.isPlaying && !previewFlickerInEditor))
+        if (!hasFlicker || (!Application.isPlaying && !EffectivePreviewFlickerInEditor))
             return;
 
         float time = Application.isPlaying ? Time.time : (float)Time.realtimeSinceStartupAsDouble;
@@ -132,7 +137,7 @@ public sealed class LocalLightEmitter : MonoBehaviour
         LocalLightFlicker flicker = definition.flicker;
         float t = flicker.Evaluate(time, lightPhase);
         RetroLight light = lights[index];
-        light.intensity = definition.intensity * Mathf.Lerp(flicker.minimumIntensity, flicker.maximumIntensity, t) * intensityMultiplier * dynamicIntensityMultiplier;
+        light.intensity = definition.intensity * Mathf.Lerp(flicker.minimumIntensity, flicker.maximumIntensity, t) * EffectiveIntensityMultiplier * dynamicIntensityMultiplier;
         flickerRangeMultipliers[index] = 1f - flicker.rangeVariation * (1f - t);
         light.range = definition.range * externalRangeMultiplier * flickerRangeMultipliers[index];
     }
@@ -157,7 +162,7 @@ public sealed class LocalLightEmitter : MonoBehaviour
             flickerRangeMultipliers.Add(1f);
         }
 
-        Quaternion offsetRotation = Quaternion.Euler(rotationOffset);
+        Quaternion offsetRotation = Quaternion.Euler(EffectiveRotationOffset);
         for (int i = 0; i < count; i++)
         {
             LocalLightDefinition definition = profile.lights[i];
@@ -173,10 +178,10 @@ public sealed class LocalLightEmitter : MonoBehaviour
             definition.Validate();
             light.enabled = definition.enabled;
             light.spot = definition.shape == LocalLightShape.Spot;
-            light.localPosition = positionOffset + offsetRotation * definition.localPosition;
+            light.localPosition = EffectivePositionOffset + offsetRotation * definition.localPosition;
             light.localRotation = offsetRotation * Quaternion.Euler(definition.localEulerAngles);
             light.color = definition.color;
-            light.intensity = definition.intensity * intensityMultiplier * dynamicIntensityMultiplier;
+            light.intensity = definition.intensity * EffectiveIntensityMultiplier * dynamicIntensityMultiplier;
             light.range = definition.range * externalRangeMultiplier;
             light.coreRadius = definition.coreRadius;
             light.falloffExponent = definition.falloffExponent;
@@ -202,14 +207,14 @@ public sealed class LocalLightEmitter : MonoBehaviour
 #endif
     }
 
-    private void OnDrawGizmos()
+    protected virtual void OnDrawGizmos()
     {
         if (!Application.isPlaying || !DebugGizmoSettings.Enabled(DebugGizmoGroup.Lights))
             return;
         DrawLightGizmos();
     }
 
-    private void OnDrawGizmosSelected()
+    protected virtual void OnDrawGizmosSelected()
     {
         if (Application.isPlaying)
             return;
@@ -222,14 +227,14 @@ public sealed class LocalLightEmitter : MonoBehaviour
             return;
 
         Color previousColor = Gizmos.color;
-        Quaternion offsetRotation = Quaternion.Euler(rotationOffset);
+        Quaternion offsetRotation = Quaternion.Euler(EffectiveRotationOffset);
         for (int i = 0; i < profile.lights.Count; i++)
         {
             LocalLightDefinition definition = profile.lights[i];
             if (definition == null || !definition.enabled)
                 continue;
 
-            Vector3 position = transform.TransformPoint(positionOffset + offsetRotation * definition.localPosition);
+            Vector3 position = transform.TransformPoint(EffectivePositionOffset + offsetRotation * definition.localPosition);
             Quaternion rotation = transform.rotation * offsetRotation * Quaternion.Euler(definition.localEulerAngles);
             Color lightColor = definition.color;
             float range = i < lights.Count ? lights[i].range : definition.range;

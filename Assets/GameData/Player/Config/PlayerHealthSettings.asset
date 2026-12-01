@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 43985a1e425c4519960d2a3564b332ed, type: 3}
+  m_Name: PlayerHealthSettings
+  m_EditorClassIdentifier: 
+  maxHealth: 150
+  maxVitalOil: 1500
+  maxPoise: 100
+  lightStaggerDuration: 0.8
+  lightStaggerDistance: 1.2
+  lightStaggerPushDuration: 0.2
+  heavyStaggerDuration: 3.2
+  heavyStaggerDistance: 5
+  heavyStaggerPushDuration: 0.6
+  heavyStaggerMinimumDurationPercent: 0.6
+  canBeLaunchedUp: 1
+  canBeLaunchedDown: 1
+  canBeLaunchedForwards: 1
+  canBeJuggled: 1

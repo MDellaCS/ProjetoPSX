@@ -89,7 +89,7 @@ public sealed class PlayerAttackResolver : MonoBehaviour
             ApplyJuggleToPlayer();
         CombatImpactSystem.ReportPlayerAttackImpact(transform, enemy.transform,
             runtime.Definition.kind == PlayerAttackKind.Heavy, dealt,
-            runtime.Definition.attackId == "BurnExplosion" || !runtime.CameraShakeReported,
+            true,
             skipHitstop);
         runtime.CameraShakeReported = true;
         PlayerAttackEffectsDefinition effects = strike.effects;

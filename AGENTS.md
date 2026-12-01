@@ -285,6 +285,13 @@ Nesta fase, utilizar um visual genérico e funcional, sem exigir estética retr�
 
 ## 6. Diretrizes técnicas
 
+### Nomes e organizacao do jogador
+
+- Utilizar ingles em nomes de pastas, arquivos e variaveis.
+- Configuracoes e dados associados ao player devem seguir o padrao de assets em `Assets/GameData/Player`, com configuracoes de componentes em `Assets/GameData/Player/Config`.
+- Expor configuracoes dos componentes do player por assets, sem duplicar valores editaveis na cena, mantendo referencias a objetos da cena nos componentes e dados de execucao separados.
+- Organizar atributos dos assets em grupos recolhiveis no Inspector e incluir descricoes em portugues.
+
 ### 6.1. Arquitetura
 
 - Investigar os padrões existentes antes de introduzir novos.

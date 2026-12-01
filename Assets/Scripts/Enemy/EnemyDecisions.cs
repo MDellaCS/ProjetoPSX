@@ -314,7 +314,8 @@ public sealed class EnemyDecisions : MonoBehaviour
             return;
         }
 
-        if (attacks.TryPlanOpening(out plannedOpening, out plannedOpeningNeedsDirector))
+        if (Random.value < aggression &&
+            attacks.TryPlanOpening(out plannedOpening, out plannedOpeningNeedsDirector))
         {
             TryStartCommitment();
             TickPlannedOpening();
@@ -354,7 +355,8 @@ public sealed class EnemyDecisions : MonoBehaviour
 
     private void TickPlannedOpening()
     {
-        if (!attacks.CanKeepPlannedOpening(plannedOpening))
+        if (plannedOpeningNeedsDirector && !EnemyDirector.CanPlanAttackTurn(owner) ||
+            !attacks.CanKeepPlannedOpening(plannedOpening))
         {
             plannedOpening = null;
             DecideImmediately();

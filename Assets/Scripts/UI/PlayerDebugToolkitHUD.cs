@@ -15,6 +15,29 @@ public class PlayerDebugToolkitHUD : MonoBehaviour
     public static bool IsVisible { get; private set; }
     public static bool IsDebugMenuVisible { get; private set; }
 
+    // Recorta textos IMGUI de debug para que nao sejam desenhados sobre o F4.
+    public static float BeginWorldDebugClip()
+    {
+        if (!IsDebugMenuVisible || activeDpsHud == null ||
+            activeDpsHud.rootVisualElement == null)
+            return 0f;
+        VisualElement menu = activeDpsHud.debugSubmenu != null &&
+            activeDpsHud.debugSubmenu.resolvedStyle.display != DisplayStyle.None
+                ? activeDpsHud.debugSubmenu : activeDpsHud.debugMenuPanel;
+        float panelWidth = activeDpsHud.rootVisualElement.resolvedStyle.width;
+        if (menu == null || panelWidth <= 0f) return 0f;
+        float left = Mathf.Clamp(menu.worldBound.xMax / panelWidth * Screen.width,
+            0f, Screen.width);
+        if (left <= 0f) return 0f;
+        GUI.BeginGroup(new Rect(left, 0f, Screen.width - left, Screen.height));
+        return left;
+    }
+
+    public static void EndWorldDebugClip(float left)
+    {
+        if (left > 0f) GUI.EndGroup();
+    }
+
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetDebugVisibility()
     {
@@ -102,6 +125,9 @@ public class PlayerDebugToolkitHUD : MonoBehaviour
     private Label debugEnemyGrab;
     private int sortingOrderBeforeGrab;
     private bool grabSortingBoosted;
+    private PanelSettings boostedPanelSettings;
+    private float panelSortingOrderBeforeMenu;
+    private bool menuPanelSortingBoosted;
     private Label waterStateLabel;
     private VisualElement lockOnStickPanel;
     private VisualElement lockOnMousePanel;
@@ -332,17 +358,22 @@ public class PlayerDebugToolkitHUD : MonoBehaviour
         bool visible = DebugGizmoSettings.Enabled(DebugGizmoGroup.EnemyGrab) &&
             playerState != null && playerState.IsGrabbed() && grab != null && grab.IsActive;
         debugEnemyGrab.style.display = visible ? DisplayStyle.Flex : DisplayStyle.None;
-        if (visible && !grabSortingBoosted && panelRenderer != null)
+        UpdateDebugSortingOrder(visible || IsDebugMenuVisible);
+        if (visible)
+            debugEnemyGrab.text = "GRAB: " + grab.EscapeProgress.ToString("0.0") +
+                " / " + grab.EscapeTarget.ToString("0.0");
+    }
+
+    private void UpdateDebugSortingOrder(bool boost)
+    {
+        if (boost && !grabSortingBoosted && panelRenderer != null)
         {
             sortingOrderBeforeGrab = panelRenderer.sortingOrder;
             panelRenderer.sortingOrder = short.MaxValue;
             grabSortingBoosted = true;
         }
-        else if (!visible)
+        else if (!boost)
             RestoreGrabSortingOrder();
-        if (visible)
-            debugEnemyGrab.text = "GRAB: " + grab.EscapeProgress.ToString("0.0") +
-                " / " + grab.EscapeTarget.ToString("0.0");
     }
 
     private void RestoreGrabSortingOrder()
@@ -767,10 +798,30 @@ public class PlayerDebugToolkitHUD : MonoBehaviour
         }
 
         IsDebugMenuVisible = value;
+        if (value && !menuPanelSortingBoosted && panelRenderer != null &&
+            panelRenderer.panelSettings != null)
+        {
+            boostedPanelSettings = panelRenderer.panelSettings;
+            panelSortingOrderBeforeMenu = boostedPanelSettings.sortingOrder;
+            boostedPanelSettings.sortingOrder = 100000f;
+            menuPanelSortingBoosted = true;
+        }
+        else if (!value && menuPanelSortingBoosted)
+        {
+            if (boostedPanelSettings != null)
+                boostedPanelSettings.sortingOrder = panelSortingOrderBeforeMenu;
+            boostedPanelSettings = null;
+            menuPanelSortingBoosted = false;
+        }
+        UpdateDebugSortingOrder(value || (isActiveAndEnabled && debugEnemyGrab != null &&
+            debugEnemyGrab.resolvedStyle.display != DisplayStyle.None));
         if (debugSubmenu != null) debugSubmenu.style.display = DisplayStyle.None;
         if (debugMenuPanel != null)
+        {
             debugMenuPanel.style.display = value
                 ? DisplayStyle.Flex : DisplayStyle.None;
+            if (value) debugMenuPanel.BringToFront();
+        }
     }
 
     private void BindDebugButtons(VisualElement root)
@@ -794,7 +845,6 @@ public class PlayerDebugToolkitHUD : MonoBehaviour
         BindButton(root, "next-moveset-button", CycleMoveset);
         BindButton(root, "select-scene-button", OpenSceneSelector);
         BindButton(root, "select-gizmos-button", OpenGizmoSelector);
-        BindButton(root, "select-camera-profile-button", OpenCameraProfileSelector);
         BindButton(root, "environment-previous-button", () => CycleEnvironment(-1));
         BindButton(root, "environment-next-button", () => CycleEnvironment(1));
         BindButton(root, "reload-scene-button", ReloadScene);
@@ -814,7 +864,11 @@ public class PlayerDebugToolkitHUD : MonoBehaviour
     private void CloseSubmenu()
     {
         if (debugSubmenu != null) debugSubmenu.style.display = DisplayStyle.None;
-        if (debugMenuPanel != null && IsDebugMenuVisible) debugMenuPanel.style.display = DisplayStyle.Flex;
+        if (debugMenuPanel != null && IsDebugMenuVisible)
+        {
+            debugMenuPanel.style.display = DisplayStyle.Flex;
+            debugMenuPanel.BringToFront();
+        }
     }
 
     private bool OpenSubmenu(string title)
@@ -822,6 +876,7 @@ public class PlayerDebugToolkitHUD : MonoBehaviour
         if (!Debug.isDebugBuild || debugSubmenu == null || debugSubmenuList == null) return false;
         debugMenuPanel.style.display = DisplayStyle.None;
         debugSubmenu.style.display = DisplayStyle.Flex;
+        debugSubmenu.BringToFront();
         debugSubmenuTitle.text = title;
         debugSubmenuList.Clear();
         debugSubmenuList.style.display = DisplayStyle.Flex;
@@ -842,37 +897,6 @@ public class PlayerDebugToolkitHUD : MonoBehaviour
                 SetDebugMenuVisible(false);
                 loader.DebugSelectScene(scenePath);
             }) { text = System.IO.Path.GetFileNameWithoutExtension(path) };
-            debugSubmenuList.Add(button);
-        }
-    }
-
-    private void OpenCameraProfileSelector()
-    {
-        if (!OpenSubmenu("CAMERA PROFILE")) return;
-        CameraFollow cameraFollow = CameraFollow.Instance;
-        if (cameraFollow == null)
-        {
-            debugSubmenuList.Add(new Label("Camera indisponivel."));
-            return;
-        }
-        if (cameraFollow.IsCameraZoneActive)
-            debugSubmenuList.Add(new Label("Uma zona de camera esta ativa e pode substituir o perfil selecionado."));
-        var sceneButton = new Button(() =>
-        {
-            cameraFollow.DebugSetProfile(null, false);
-            SetDebugMenuVisible(false);
-        }) { text = cameraFollow.IsDebugProfileOverride ? "MOVESET DEFAULT" : "MOVESET DEFAULT [ACTIVE]" };
-        debugSubmenuList.Add(sceneButton);
-        CameraFollowProfile[] profiles = Resources.LoadAll<CameraFollowProfile>("CameraFollowProfiles");
-        System.Array.Sort(profiles, (a, b) => string.Compare(a.name, b.name, System.StringComparison.OrdinalIgnoreCase));
-        foreach (CameraFollowProfile profile in profiles)
-        {
-            CameraFollowProfile selected = profile;
-            var button = new Button(() =>
-            {
-                cameraFollow.DebugSetProfile(selected, true);
-                SetDebugMenuVisible(false);
-            }) { text = profile.name + (cameraFollow.IsDebugProfileOverride && cameraFollow.ActiveProfile == profile ? " [ACTIVE]" : "") };
             debugSubmenuList.Add(button);
         }
     }

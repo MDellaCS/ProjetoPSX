@@ -10,9 +10,7 @@ using UnityEngine;
 /// </summary>
 public partial class PlayerMovement
 {
-    [Header("Ladder Collision")]
-    [Tooltip("Multiplicador do raio da capsula de colisao enquanto o jogador escala. Reduza para evitar que a capsula se prenda aos degraus e trilhos; o valor original volta ao sair da escada.")]
-    [Range(.2f, 1f)] [SerializeField] private float ladderCollisionRadiusMultiplier = .55f;
+    private float ladderCollisionRadiusMultiplier => settings.ladderCollisionRadiusMultiplier;
 
     private HandLadder activeLadder;
     private HandLadderGrip ladderGrip;

@@ -139,6 +139,11 @@ public class EnemyDirector : MonoBehaviour
             activeDirector.TryReserveAttackTurn(enemy);
     }
 
+    internal static bool CanPlanAttackTurn(EnemyBase enemy) =>
+        !IsControllingAttackTurns || enemy != null &&
+        (activeDirector.activeAttackers.Contains(enemy) ||
+            activeDirector.nextAttacker == enemy);
+
     public static void ReleaseEnemy(EnemyBase enemy)
     {
         if (activeDirector != null && enemy != null)
@@ -319,7 +324,7 @@ public class EnemyDirector : MonoBehaviour
             cached.frame == Time.frameCount)
             return cached.available;
 
-        bool available = enemy.HasAvailableOpening;
+        bool available = enemy.HasPlannableOpening;
         openingCache[enemy] = (Time.frameCount, available);
         return available;
     }

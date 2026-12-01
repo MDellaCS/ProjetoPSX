@@ -26,14 +26,12 @@ public sealed class CameraFollow : MonoBehaviour
     [Header("Target")]
     [Tooltip("Transform raiz do player acompanhado pela camera.")]
     [SerializeField] private Transform target;
-    [Tooltip("Porcentagem da altura real do Character Controller somada ao seu centro. Por exemplo, 10 desloca o alvo para cima em 10% da altura do player.")]
-    [Range(-100f, 100f)] [SerializeField] private float targetHeightOffsetPercent;
+    private float targetHeightOffsetPercent => settings.targetHeightOffsetPercent;
 
     [Header("Cinemachine")]
     [Tooltip("Camera Cinemachine usada pelo gameplay. Se estiver vazia, uma camera configurada por este componente sera criada ao iniciar o jogo.")]
     [SerializeField] private CinemachineCamera gameplayCamera;
-    [Tooltip("Prioridade da camera de gameplay perante outras cameras Cinemachine. Valores maiores vencem.")]
-    [SerializeField] private int gameplayCameraPriority = 10;
+    private int gameplayCameraPriority => settings.gameplayCameraPriority;
 
     private CameraFollowProfile debugProfile;
     private bool debugProfileOverride;
@@ -62,11 +60,8 @@ public sealed class CameraFollow : MonoBehaviour
     [FormerlySerializedAs("initialPitch")]
     [HideInInspector] [SerializeField] private float pitch = 18f;
 
-    [Header("Rotacao lateral da camera livre")]
-    [Tooltip("Graus de rotacao lateral por unidade de movimento do mouse quando a camera esta livre e sem lock-on.")]
-    [Min(0f)] [SerializeField] private float horizontalMouseSensitivity = .05f;
-    [Tooltip("Velocidade maxima de rotacao lateral, em graus por segundo, ao inclinar o analogico direito na camera livre sem lock-on.")]
-    [Min(0f)] [SerializeField] private float gamepadLookSpeed = 180f;
+    private float horizontalMouseSensitivity => settings.horizontalMouseSensitivity;
+    private float gamepadLookSpeed => settings.gamepadLookSpeed;
 
     // Valores antigos preservados para nao descartar configuracoes serializadas.
 #pragma warning disable 0414
@@ -74,25 +69,15 @@ public sealed class CameraFollow : MonoBehaviour
     [HideInInspector] [SerializeField] private bool invertVerticalInput;
 #pragma warning restore 0414
 
-    [Header("Cursor")]
-    [Tooltip("Prende o cursor ao iniciar. Escape libera e clique esquerdo prende novamente.")]
-    [SerializeField] private bool lockCursorOnStart = true;
+    private bool lockCursorOnStart => settings.lockCursorOnStart;
 
-    [Header("Follow")]
-    [Tooltip("Tempo aproximado para a camera acompanhar o centro do player. Valores menores respondem mais rapido.")]
-    [Min(0f)] [SerializeField] private float followSmoothTime = .08f;
-    [Tooltip("Distancia instantanea tratada como teleporte, removendo o atraso da suavizacao.")]
-    [Min(0f)] [SerializeField] private float teleportSnapDistance = 12f;
+    private float followSmoothTime => settings.followSmoothTime;
+    private float teleportSnapDistance => settings.teleportSnapDistance;
 
-    [Header("Collision")]
-    [Tooltip("Camadas exclusivas do cenario capazes de empurrar a camera. Use uma layer CameraObstacle e nao inclua Player nem Enemy.")]
-    [SerializeField] private LayerMask cinemachineCollisionLayers;
-    [Tooltip("Raio usado pelo Cinemachine para impedir que a camera atravesse paredes.")]
-    [Min(.01f)] [SerializeField] private float collisionRadius = .2f;
-    [Tooltip("Tempo para aproximar a camera quando uma parede bloqueia sua posicao.")]
-    [Min(0f)] [SerializeField] private float collisionInSmoothTime = .03f;
-    [Tooltip("Tempo para a camera voltar para longe depois que a parede deixa de bloquear.")]
-    [Min(0f)] [SerializeField] private float collisionOutSmoothTime = .25f;
+    private LayerMask cinemachineCollisionLayers => settings.cinemachineCollisionLayers;
+    private float collisionRadius => settings.collisionRadius;
+    private float collisionInSmoothTime => settings.collisionInSmoothTime;
+    private float collisionOutSmoothTime => settings.collisionOutSmoothTime;
 
     [HideInInspector] [SerializeField] private float baseFieldOfView = 60f;
 
@@ -183,6 +168,9 @@ public sealed class CameraFollow : MonoBehaviour
         if (gameplayCamera != null)
             gameplayCamera.PreviousStateIsValid = false;
     }
+
+    [Tooltip("Arquivo com os ajustes de acompanhamento usados pela camera.")]
+    [SerializeField] private CameraFollowSettings settings;
 
     private void Awake()
     {

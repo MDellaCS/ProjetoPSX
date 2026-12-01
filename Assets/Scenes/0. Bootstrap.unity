@@ -498,26 +498,14 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CameraFollow
   target: {fileID: 825647889}
-  targetHeightOffsetPercent: 27
   gameplayCamera: {fileID: 0}
-  gameplayCameraPriority: 10
   distance: 17.49
   yaw: 0
   pitch: 0
-  horizontalMouseSensitivity: 0.04
-  gamepadLookSpeed: 180
   verticalMouseSensitivity: 0.04
   invertVerticalInput: 0
-  lockCursorOnStart: 1
-  followSmoothTime: 0.6
-  teleportSnapDistance: 12
-  cinemachineCollisionLayers:
-    serializedVersion: 2
-    m_Bits: 64
-  collisionRadius: 0.2
-  collisionInSmoothTime: 0.03
-  collisionOutSmoothTime: 0.5
   baseFieldOfView: 60
+  settings: {fileID: 11400000, guid: 6dc74363f2184f0e88d5c0e800b2aa28, type: 2}
 --- !u!114 &330585549
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -530,39 +518,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4f8d1b6c2a7e43f0b9c5d6e1a2f37480, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CameraGameplayEffects
-  combatDistanceOffset: 2
-  combatPitchOffset: 0
-  combatBlendTime: 0.6
-  positiveHeatEffectsCurve:
-    serializedVersion: 2
-    m_Curve:
-    - serializedVersion: 3
-      time: -0.045726776
-      value: 0.1296997
-      inSlope: 0
-      outSlope: 0
-      tangentMode: 0
-      weightedMode: 0
-      inWeight: 0
-      outWeight: 0
-    - serializedVersion: 3
-      time: 0.93356323
-      value: 1.018322
-      inSlope: 2
-      outSlope: 2
-      tangentMode: 0
-      weightedMode: 0
-      inWeight: 0
-      outWeight: 0
-    m_PreInfinity: 2
-    m_PostInfinity: 2
-    m_RotationOrder: 4
-  heatBlendTime: 0.6
-  maximumHeatPeripheralBlur: 1.6
+  settings: {fileID: 11400000, guid: 70364670a970461da0bab2ee9df518b3, type: 2}
   thermalVolume: {fileID: 832575518}
-  maximumHeatTemperature: 1
-  maximumHeatSaturation: 11
-  maximumHeatContrast: 11
 --- !u!114 &330585550
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1133,9 +1090,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b4fb013243d74eefbd620f2a4320d661, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerHitboxController
-  hitboxQueryMask:
-    serializedVersion: 2
-    m_Bits: 243
+  settings: {fileID: 11400000, guid: 05690d05171140c286c5204e6ab9ccd3, type: 2}
 --- !u!114 &825647896
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1160,7 +1115,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 207c5dbdc6724d3aa925ed69fb155ee9, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerAttackMovement
-  lockOnAttackStopDistance: 0.15
+  settings: {fileID: 11400000, guid: 9806d5d9d983438f809bddbc08fd94fd, type: 2}
 --- !u!114 &825647898
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1173,7 +1128,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f6126b0d195a4b12a29fa0ddc731af35, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerCombatStatus
-  combatTimerDuration: 5
+  settings: {fileID: 11400000, guid: 2bb1c31ad1454b9b985cc56aed9ade94, type: 2}
 --- !u!114 &825647899
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1186,9 +1141,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b7d13a395a7d4fb4ba55cf52f0dfac4e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerSlideAttack
-  minimumSlideSpeed: 12
-  launchedEnemyCollisionIgnoreDuration: 0.15
-  launchForwardConversion: 0
+  settings: {fileID: 11400000, guid: 8dfcf5590c5d4aacb52241e626345834, type: 2}
 --- !u!114 &825647900
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1201,8 +1154,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 34134376349652d44ba38d6e74575806, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerAnimationPresenter
+  settings: {fileID: 11400000, guid: 51ba3ed9cb494755afbee748fa7bf132, type: 2}
   playbackRoot: {fileID: 0}
-  moveSpeedThreshold: 0.1
 --- !u!114 &825647901
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1215,7 +1168,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 35ea57bbfbc64d4084af0e9e68b4c535, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerInputBuffer
-  bufferDuration: 0.5
+  settings: {fileID: 11400000, guid: 6cf762f9d7cc4bc8a0ffc930db59fdfb, type: 2}
 --- !u!114 &825647902
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1252,47 +1205,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f7d3af05aa5fe7142b23c06ae921e737, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerHeat
-  maxHeat: 100
-  dealtDamageScaling: 1
-  damageMultiplierPerNotch: 0.85
-  receivedDamageScaling: 0
-  receivedDamageMultiplierPerNotch: 0.6
-  heatGeneratedPerDamageDealt: 0.4
-  passiveHeatCoolingAfterGainDelay: 5
-  initialPassiveHeatCoolingPerSecond: 0.2
-  finalPassiveHeatCoolingPerSecond: 18
-  passiveHeatCoolingRampDuration: 15
-  passiveHeatCoolingRampExponent: 1.4
-  burnPreExplosionDuration: 1.5
-  burnInitialStunDuration: 0.4
-  burningDuration: 8
-  burningHeatDescentCurve:
-    serializedVersion: 2
-    m_Curve:
-    - serializedVersion: 3
-      time: 0
-      value: 0
-      inSlope: 0
-      outSlope: 0
-      tangentMode: 0
-      weightedMode: 0
-      inWeight: 0
-      outWeight: 0
-    - serializedVersion: 3
-      time: 1
-      value: 1
-      inSlope: 0
-      outSlope: 0
-      tangentMode: 0
-      weightedMode: 0
-      inWeight: 0
-      outWeight: 0
-    m_PreInfinity: 2
-    m_PostInfinity: 2
-    m_RotationOrder: 4
-  burnFinalStunDuration: 1.5
-  burnMovementSpeedMultiplier: 0.2
-  burnExplosionAttack: {fileID: 11400000, guid: c43e4c5dbbe741f98d30da582a2619c9, type: 2}
+  settings: {fileID: 11400000, guid: 5191cad4e9c846598c0b8c1c437f95f9, type: 2}
 --- !u!114 &825647905
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1329,20 +1242,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: eebf147459b3ee4499d828d0ff6de089, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerHealth
-  maxHealth: 150
-  maxVitalOil: 1500
-  maxPoise: 100
-  lightStaggerDuration: 0.8
-  lightStaggerDistance: 1.2
-  lightStaggerPushDuration: 0.2
-  heavyStaggerDuration: 3.2
-  heavyStaggerDistance: 5
-  heavyStaggerPushDuration: 0.6
-  heavyStaggerMinimumDurationPercent: 0.6
-  canBeLaunchedUp: 1
-  canBeLaunchedDown: 1
-  canBeLaunchedForwards: 1
-  canBeJuggled: 1
+  settings: {fileID: 11400000, guid: 982e9505d51f4dadbd63061e6fdf20a7, type: 2}
 --- !u!114 &825647907
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1355,41 +1255,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2789f22dd40e8a641af880bf88ccaae1, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerMovement
-  ladderCollisionRadiusMultiplier: 0.55
-  speed: 8
-  acceleration: 120
-  releaseDeceleration: 90
-  reverseDeceleration: 220
-  momentumDeceleration: 39
-  rotationSpeed: 17
-  attackMomentumDeceleration: 80
-  crouchSpeedMultiplier: 0.5
-  crouchingHeightMultiplier: 0.6
-  crouchingRadiusPercentOfHeight: 0.815
-  colliderResizeSpeed: 15
-  standingClearanceMask:
-    serializedVersion: 2
-    m_Bits: 51
-  standingClearancePadding: 0.05
-  slideStartSpeedPercent: 1.03
-  slideEndSpeed: 0
-  slideFriction: 14
-  slideSlopeAcceleration: 28
-  steeringStrength: 40
-  steepSlopeSlideAcceleration: 45
-  steepSlopeMaximumSlideSpeed: 15
-  gravity: -60
-  terminalFallSpeed: 50
-  jumpHeight: 5
-  jumpDuration: 0.2
-  jumpHoldGravityMultiplier: 0.2
-  dashDuration: 0.3
-  airControl: 40
-  airMaxSpeedMultiplier: 1
-  airDrag: 8
-  enemyHeadSeparationSpeed: 10
-  interactionWeight: 5
   cameraTransform: {fileID: 330585546}
+  settings: {fileID: 11400000, guid: 5992758aa8ea4a56b40941e2ecf7c9f1, type: 2}
 --- !u!114 &825647909
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1402,37 +1269,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3612e2f0d9db0e14395c741c3f1702aa, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerCurrencyWallet
-  collectRadius: 0.4
-  attractionRadius: 40
-  playerCurrencyCenterHeightOffset: 1.8
-  attractionDelay: 4
-  attractionAcceleration: 15
-  attractionAccelerationRampDuration: 4
-  attractionAccelerationCurve:
-    serializedVersion: 2
-    m_Curve:
-    - serializedVersion: 3
-      time: 0
-      value: 0
-      inSlope: 0
-      outSlope: 0
-      tangentMode: 0
-      weightedMode: 0
-      inWeight: 0
-      outWeight: 0
-    - serializedVersion: 3
-      time: 1
-      value: 1
-      inSlope: 2
-      outSlope: 2
-      tangentMode: 0
-      weightedMode: 0
-      inWeight: 0
-      outWeight: 0
-    m_PreInfinity: 2
-    m_PostInfinity: 2
-    m_RotationOrder: 4
-  maximumAttractionSpeed: 1000
+  settings: {fileID: 11400000, guid: cffcb6372f404fc78108d6fa46382c4b, type: 2}
 --- !u!136 &825647910
 CapsuleCollider:
   m_ObjectHideFlags: 0
@@ -1520,74 +1357,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 78f41abffc2f4ff3ba9fe73b4c118cc2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerSwingController
-  releaseOnJump: 1
-  minimumAnchorHeight: 0
-  cameraViewportMargin: 0.03
-  obstructionMask:
-    serializedVersion: 2
-    m_Bits: 243
-  anchorSurfaceTolerance: 0.25
-  swingCycleDuration: 2.5
-  swingAngleAmplitude: 35
-  swingMotionCurve:
-    serializedVersion: 2
-    m_Curve:
-    - serializedVersion: 3
-      time: 0
-      value: 0
-      inSlope: 6.283
-      outSlope: 6.283
-      tangentMode: 0
-      weightedMode: 0
-      inWeight: 0
-      outWeight: 0
-    - serializedVersion: 3
-      time: 0.25
-      value: 1
-      inSlope: 0
-      outSlope: 0
-      tangentMode: 0
-      weightedMode: 0
-      inWeight: 0
-      outWeight: 0
-    - serializedVersion: 3
-      time: 0.5
-      value: 0
-      inSlope: -6.283
-      outSlope: -6.283
-      tangentMode: 0
-      weightedMode: 0
-      inWeight: 0
-      outWeight: 0
-    - serializedVersion: 3
-      time: 0.75
-      value: -1
-      inSlope: 0
-      outSlope: 0
-      tangentMode: 0
-      weightedMode: 0
-      inWeight: 0
-      outWeight: 0
-    - serializedVersion: 3
-      time: 1
-      value: 0
-      inSlope: 6.283
-      outSlope: 6.283
-      tangentMode: 0
-      weightedMode: 0
-      inWeight: 0
-      outWeight: 0
-    m_PreInfinity: 2
-    m_PostInfinity: 2
-    m_RotationOrder: 4
-  jumpReleaseUpwardSpeed: 0
-  faceSwingDirection: 0
-  swingRotationSpeed: 540
-  detachOnWorldCollision: 1
+  settings: {fileID: 11400000, guid: 658dae892ab34a5895d4a455e2667d27, type: 2}
   ropeRenderer: {fileID: 0}
-  ropeAttachOffset: {x: 0, y: 1.5, z: 0}
-  ropeWidth: 0.08
-  ropeColor: {r: 1, g: 0, b: 0.18937719, a: 1}
   gameplayCamera: {fileID: 0}
 --- !u!114 &825647915
 MonoBehaviour:
@@ -1610,14 +1381,15 @@ MonoBehaviour:
   m_GameObject: {fileID: 181039840}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 6a28056c91d748bda0e92e03c4c2d907, type: 3}
+  m_Script: {fileID: 11500000, guid: ca22ddc65c44428d947654e9bf311001, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::LocalLightEmitter
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerLocalLightEmitter
   profile: {fileID: 11400000, guid: 01a5165dd57cd6141800b72900b59d77, type: 2}
   positionOffset: {x: 0, y: 0, z: 0}
   rotationOffset: {x: 0, y: 0, z: 0}
   intensityMultiplier: 1
   previewFlickerInEditor: 0
+  settings: {fileID: 11400000, guid: e41893cae33641bf858b7d349b665c90, type: 2}
 --- !u!114 &825647917
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1630,15 +1402,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d24b8d1151ce41b58c8a66426ddf86c7, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerHeatLightDriver
+  settings: {fileID: 11400000, guid: 7eee4465676044a49e39ab531ec33b8d, type: 2}
   emitter: {fileID: 0}
   heat: {fileID: 0}
-  minimumIntensityMultiplier: 1
-  maximumIntensityMultiplier: 1.5
-  minimumRangeMultiplier: 1
-  maximumRangeMultiplier: 1.25
-  responseTime: 0.6
-  maximumHeatPulse: 0.179
-  pulseFrequency: 1.42
 --- !u!114 &825647918
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1651,23 +1417,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 536ee412887f1af498cd4e6038c32726, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerLockOn
-  acquisitionRange: 20
-  lossRange: 25
-  stickDeadZone: 0.6
-  switchInterval: 0.3
-  mouseThreshold: 160
-  mouseProgressInterval: 0.4
-  mouseMinimumProgress: 6
-  deathDelay: 0.2
-  magnetismSpeed: 260
-  inputAngleLimit: 100
-  cameraTargetWeight: 0.2
-  lockOnStartSound: {fileID: 8300000, guid: 9c851fc311da2a347ae2893e220617bd, type: 3}
-  lockOnStartVolume: 0.4
-  lockOnEndSound: {fileID: 8300000, guid: 748bfd26f2844f948993407bd191e6a9, type: 3}
-  lockOnEndVolume: 0.4
-  lockOnSwitchSound: {fileID: 8300000, guid: 71b585cdf5918d4459c3290859a3026f, type: 3}
-  lockOnSwitchVolume: 0.6
+  settings: {fileID: 11400000, guid: 7d1e0c90478044efae502b13592e60c8, type: 2}
 --- !u!114 &825647919
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1679,45 +1429,8 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 74bdc247eeab4af7a3bb75e594d28c46, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::LockOnSpotlight
-  transitionDuration: 0.3
-  transitionCurve:
-    serializedVersion: 2
-    m_Curve:
-    - serializedVersion: 3
-      time: 0
-      value: 0
-      inSlope: 2
-      outSlope: 2
-      tangentMode: 0
-      weightedMode: 0
-      inWeight: 0
-      outWeight: 0
-    - serializedVersion: 3
-      time: 1
-      value: 1
-      inSlope: 0
-      outSlope: 0
-      tangentMode: 0
-      weightedMode: 0
-      inWeight: 0
-      outWeight: 0
-    m_PreInfinity: 2
-    m_PostInfinity: 2
-    m_RotationOrder: 4
-  fadeDuration: 0.3
-  followDelay: 0.2
-  imprecisionAmplitude: 0.05
-  imprecisionFrequency: 0.3
-  switchPreviewDistance: 3
-  lightColor: {r: 1, g: 0.90599513, b: 0.8537736, a: 1}
-  lightIntensity: 7
-  lightHeight: 20
-  lightRange: 50
-  coneAngle: 10
-  beamOpacity: 0.05
-  darkness: 0.9
-  edgeSoftness: 0.1
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerLockOnSpotlight
+  settings: {fileID: 11400000, guid: b332b6bcaff049ffbf4cd72249f9ba43, type: 2}
 --- !u!1 &832575517
 GameObject:
   m_ObjectHideFlags: 0
@@ -2303,7 +2016,7 @@ MonoBehaviour:
   textHeightPercent: 50
   fontSize: 138
   bold: 0
-  victoryText: ELIMINADO
+  victoryText: ALVO ELIMINADO
   victoryColor: {r: 0.20754719, g: 0.20754719, b: 0.20754719, a: 1}
   victoryHold: 4
   victoryDelay: 3
@@ -2316,7 +2029,7 @@ MonoBehaviour:
   easing: 3
   fadeInDuration: 0
   fadeOutDuration: 4
-  letterSound: {fileID: 8300000, guid: 4094e0e175bf0f64c95fba57676996a7, type: 3}
+  letterSound: {fileID: 8300000, guid: 4d9e5cfc0d42ca34b95845d38b9fa549, type: 3}
   finalLetterSound: {fileID: 8300000, guid: 44198f190ca46e648a764c8309c1aa0d, type: 3}
   letterSoundVolume: 0.5
   finalLetterSoundVolume: 1
@@ -2834,6 +2547,10 @@ PrefabInstance:
     - target: {fileID: 3481279927476739912, guid: 61f2cef516f881249a01a95c8ee504d7, type: 3}
       propertyPath: m_Name
       value: Player
+      objectReference: {fileID: 0}
+    - target: {fileID: 3996714232966955494, guid: 61f2cef516f881249a01a95c8ee504d7, type: 3}
+      propertyPath: speed
+      value: 8
       objectReference: {fileID: 0}
     - target: {fileID: 3996714232966955494, guid: 61f2cef516f881249a01a95c8ee504d7, type: 3}
       propertyPath: jumpHeight

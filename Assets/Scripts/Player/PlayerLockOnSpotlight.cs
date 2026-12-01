@@ -3,42 +3,44 @@ using UnityEngine;
 /// <summary>Apresentacao do foco, separada da selecao de alvo.</summary>
 [DisallowMultipleComponent]
 [RequireComponent(typeof(PlayerLockOn))]
-public sealed class LockOnSpotlight : MonoBehaviour
+public sealed class PlayerLockOnSpotlight : MonoBehaviour
 {
-    [Header("Transicao")]
-    [Tooltip("Tempo, em segundos, da troca de alvo e do movimento de antecipacao da luz. Zero responde imediatamente.")]
-    [Min(0f)] [SerializeField] private float transitionDuration = .3f;
-    [Tooltip("Curva da troca de alvo: tempo de 0 a 1; valores acima de 1 ultrapassam o alvo. Termine em 1 para evitar saltos.")]
-    [SerializeField] private AnimationCurve transitionCurve = AnimationCurve.EaseInOut(0f, 0f, 1f, 1f);
-    [Tooltip("Tempo de entrada e saida da luz e do escurecimento, em segundos.")]
-    [Min(0f)] [SerializeField] private float fadeDuration = .2f;
-    [Header("Acompanhamento humano")]
-    [Tooltip("Atraso suavizado, em segundos, para a luz acompanhar o movimento do inimigo. Zero acompanha imediatamente.")]
-    [Min(0f)] [SerializeField] private float followDelay = .15f;
-    [Tooltip("Desvio maximo aproximado da luz em cada eixo horizontal, em metros. Zero remove a imprecisao.")]
-    [Min(0f)] [SerializeField] private float imprecisionAmplitude = .12f;
-    [Tooltip("Rapidez da variacao suave e irregular da luz. Zero desativa a variacao.")]
-    [Min(0f)] [SerializeField] private float imprecisionFrequency = .8f;
-    [Tooltip("Distancia maxima, em metros, que a luz se desloca na direcao do comando de troca antes de atingir o limiar.")]
-    [Min(0f)] [SerializeField] private float switchPreviewDistance = .8f;
-    [Header("Luz")]
-    [Tooltip("Cor da luz e do cone visivel sobre o alvo.")]
-    [SerializeField] private Color lightColor = Color.red;
-    [Tooltip("Intensidade da luz projetada sobre os objetos.")]
-    [Min(0f)] [SerializeField] private float lightIntensity = 3f;
-    [Tooltip("Altura da origem da luz acima do ponto de mira do inimigo, em metros.")]
-    [Min(.1f)] [SerializeField] private float lightHeight = 6f;
-    [Tooltip("Alcance da luz a partir de sua origem, em metros.")]
-    [Min(.1f)] [SerializeField] private float lightRange = 12f;
-    [Tooltip("Abertura total do cone de luz, em graus.")]
-    [Range(1f, 170f)] [SerializeField] private float coneAngle = 40f;
-    [Tooltip("Opacidade do feixe de luz visivel no ar. Zero deixa o feixe invisivel.")]
-    [Range(0f, 1f)] [SerializeField] private float beamOpacity = .12f;
-    [Header("Escurecimento")]
-    [Tooltip("Quanto o restante da cena escurece durante o foco. Zero desativa o escurecimento.")]
-    [Range(0f, 1f)] [SerializeField] private float darkness = .55f;
-    [Tooltip("Largura da transicao suave entre a area iluminada e o restante da cena, em metros.")]
-    [Min(.01f)] [SerializeField] private float edgeSoftness = .8f;
+    [Tooltip("Arquivo com os ajustes da luz de lock-on do jogador.")]
+    [SerializeField] private PlayerLockOnSpotlightSettings settings;
+    private PlayerLockOnSpotlightSettings Settings => settings != null ? settings : DefaultSettings;
+    private static PlayerLockOnSpotlightSettings defaultSettings;
+    private static PlayerLockOnSpotlightSettings DefaultSettings
+    {
+        get
+        {
+            if (defaultSettings == null)
+            {
+                defaultSettings = ScriptableObject.CreateInstance<PlayerLockOnSpotlightSettings>();
+                defaultSettings.hideFlags = HideFlags.HideAndDontSave;
+            }
+            return defaultSettings;
+        }
+    }
+    private bool hasAppearanceOverride;
+    private Color overrideLightColor;
+    private float overrideLightIntensity;
+    private float overrideConeAngle;
+
+    private float transitionDuration => Settings.transitionDuration;
+    private AnimationCurve transitionCurve => Settings.transitionCurve;
+    private float fadeDuration => Settings.fadeDuration;
+    private float followDelay => Settings.followDelay;
+    private float imprecisionAmplitude => Settings.imprecisionAmplitude;
+    private float imprecisionFrequency => Settings.imprecisionFrequency;
+    private float switchPreviewDistance => Settings.switchPreviewDistance;
+    private Color lightColor => hasAppearanceOverride ? overrideLightColor : Settings.lightColor;
+    private float lightIntensity => hasAppearanceOverride ? overrideLightIntensity : Settings.lightIntensity;
+    private float lightHeight => Settings.lightHeight;
+    private float lightRange => Settings.lightRange;
+    private float coneAngle => hasAppearanceOverride ? overrideConeAngle : Settings.coneAngle;
+    private float beamOpacity => Settings.beamOpacity;
+    private float darkness => Settings.darkness;
+    private float edgeSoftness => Settings.edgeSoftness;
 
     private static readonly int SpotlightPosition = Shader.PropertyToID("_LockSpotPosition");
     private static readonly int SpotlightParameters = Shader.PropertyToID("_LockSpotParameters");
@@ -121,9 +123,10 @@ public sealed class LockOnSpotlight : MonoBehaviour
     /// <summary>Ajusta a cor, a abertura e a intensidade base do foco em execucao.</summary>
     public void SetLightAppearance(Color color, float intensity, float angle)
     {
-        lightColor = color;
-        lightIntensity = Mathf.Max(0f, intensity);
-        coneAngle = Mathf.Clamp(angle, 1f, 170f);
+        hasAppearanceOverride = true;
+        overrideLightColor = color;
+        overrideLightIntensity = Mathf.Max(0f, intensity);
+        overrideConeAngle = Mathf.Clamp(angle, 1f, 170f);
     }
 
     private void LateUpdate()

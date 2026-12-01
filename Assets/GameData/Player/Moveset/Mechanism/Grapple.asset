@@ -96,7 +96,7 @@ MonoBehaviour:
     primaryAnchorId: 
     secondaryAnchorId: 
     startLocalPosition: {x: 0.36, y: 0.36, z: 0}
-    endLocalPosition: {x: 0, y: 0.36, z: 16}
+    endLocalPosition: {x: 0, y: 0.36, z: 22}
     startLocalEuler: {x: 0, y: 0, z: 0}
     endLocalEuler: {x: 0, y: 0, z: 0}
     orbitStartAngleDegrees: 0

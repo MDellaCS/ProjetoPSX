@@ -5,27 +5,36 @@ using UnityEngine;
 [AddComponentMenu("Projeto PSX/Player/Player Heat Light Driver")]
 public sealed class PlayerHeatLightDriver : MonoBehaviour
 {
+    [Tooltip("Arquivo com as configuracoes deste componente do jogador.")]
+    [SerializeField] private PlayerHeatLightDriverSettings settings;
+    private PlayerHeatLightDriverSettings Settings => settings != null ? settings : DefaultSettings;
+    private static PlayerHeatLightDriverSettings defaultSettings;
+    private static PlayerHeatLightDriverSettings DefaultSettings
+    {
+        get
+        {
+            if (defaultSettings == null)
+            {
+                defaultSettings = ScriptableObject.CreateInstance<PlayerHeatLightDriverSettings>();
+                defaultSettings.hideFlags = HideFlags.HideAndDontSave;
+            }
+            return defaultSettings;
+        }
+    }
+
     [Header("Referencias")]
     [Tooltip("Emissor retro controlado pelo Heat. Se vazio, procura um emissor neste objeto.")]
     [SerializeField] private LocalLightEmitter emitter;
     [Tooltip("Fonte do Heat. Se vazio, procura PlayerHeat neste objeto.")]
     [SerializeField] private PlayerHeat heat;
 
-    [Header("Resposta ao Heat")]
-    [Tooltip("Multiplicador de intensidade com Heat zero; permite manter um brilho residual.")]
-    [Min(0f)] [SerializeField] private float minimumIntensityMultiplier = .65f;
-    [Tooltip("Multiplicador adicional de intensidade ao atingir o Heat maximo.")]
-    [Min(0f)] [SerializeField] private float maximumIntensityMultiplier = 1.5f;
-    [Tooltip("Alcance relativo da luz com Heat zero.")]
-    [Min(0f)] [SerializeField] private float minimumRangeMultiplier = .75f;
-    [Tooltip("Alcance relativo da luz ao atingir o Heat maximo.")]
-    [Min(0f)] [SerializeField] private float maximumRangeMultiplier = 1.25f;
-    [Tooltip("Tempo em segundos para a luz acompanhar mudancas de Heat. Zero aplica imediatamente.")]
-    [Min(0f)] [SerializeField] private float responseTime = .2f;
-    [Tooltip("Quanto a intensidade pulsa no Heat maximo. Zero desativa a pulsacao.")]
-    [Range(0f, .5f)] [SerializeField] private float maximumHeatPulse = .06f;
-    [Tooltip("Velocidade da pulsacao em ciclos por segundo.")]
-    [Min(0f)] [SerializeField] private float pulseFrequency = 1.5f;
+    private float minimumIntensityMultiplier => Settings.minimumIntensityMultiplier;
+    private float maximumIntensityMultiplier => Settings.maximumIntensityMultiplier;
+    private float minimumRangeMultiplier => Settings.minimumRangeMultiplier;
+    private float maximumRangeMultiplier => Settings.maximumRangeMultiplier;
+    private float responseTime => Settings.responseTime;
+    private float maximumHeatPulse => Settings.maximumHeatPulse;
+    private float pulseFrequency => Settings.pulseFrequency;
 
     private float intensityVelocity;
     private float rangeVelocity;

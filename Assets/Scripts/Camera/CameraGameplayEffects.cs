@@ -9,36 +9,40 @@ using UnityEngine.Rendering.Universal;
 [DisallowMultipleComponent]
 public sealed class CameraGameplayEffects : MonoBehaviour
 {
+    [Tooltip("Arquivo com os ajustes de efeitos de combate e Heat da camera.")]
+    [SerializeField] private CameraGameplayEffectsSettings settings;
+    private CameraGameplayEffectsSettings Settings => settings != null ? settings : DefaultSettings;
+    private static CameraGameplayEffectsSettings defaultSettings;
+    private static CameraGameplayEffectsSettings DefaultSettings
+    {
+        get
+        {
+            if (defaultSettings == null)
+            {
+                defaultSettings = ScriptableObject.CreateInstance<CameraGameplayEffectsSettings>();
+                defaultSettings.hideFlags = HideFlags.HideAndDontSave;
+            }
+            return defaultSettings;
+        }
+    }
+
     private const string CombatModifierId = "Gameplay.Combat";
 
-    [Header("Combat")]
-    [Tooltip("Metros somados a distancia base da camera enquanto o player esta em combate. Use valor negativo para aproximar.")]
-    [SerializeField] private float combatDistanceOffset = 1.15f;
-    [Tooltip("Graus somados ao Pitch da camera enquanto o player esta em combate. Valores positivos mostram o player mais de cima.")]
-    [SerializeField] private float combatPitchOffset = 10f;
-    [Tooltip("Tempo de transicao para entrar e sair do enquadramento de combate.")]
-    [Min(0f)] [SerializeField] private float combatBlendTime = .75f;
+    private float combatDistanceOffset => Settings.combatDistanceOffset;
+    private float combatPitchOffset => Settings.combatPitchOffset;
+    private float combatBlendTime => Settings.combatBlendTime;
 
-    [Header("Heat - Transicao dos efeitos")]
-    [Tooltip("Controla a intensidade do blur e do ajuste termico de cores conforme o Heat positivo. X e o Heat normalizado (0 a 1); Y e a intensidade dos efeitos, limitada entre 0 e 1.")]
-    [SerializeField] private AnimationCurve positiveHeatEffectsCurve =
-        AnimationCurve.Linear(0f, 0f, 1f, 1f);
-    [Tooltip("Tempo de suavizacao das mudancas de intensidade do blur e do ajuste termico de cores.")]
-    [Min(0f)] [SerializeField] private float heatBlendTime = .2f;
+    private AnimationCurve positiveHeatEffectsCurve => Settings.positiveHeatEffectsCurve;
+    private float heatBlendTime => Settings.heatBlendTime;
 
-    [Header("Heat - Blur periferico")]
-    [Tooltip("Forca maxima do blur periferico no Heat positivo. Zero desliga o efeito; valores maiores desfocam mais os cantos.")]
-    [Range(0f, 8f)] [SerializeField] private float maximumHeatPeripheralBlur = 1f;
+    private float maximumHeatPeripheralBlur => Settings.maximumHeatPeripheralBlur;
 
     [Header("Heat - Ajuste termico de cores")]
     [Tooltip("Global Volume que recebera uma copia runtime do Profile para o grading termico. Se vazio, encontra o primeiro Volume global ativo.")]
     [SerializeField] private Volume thermalVolume;
-    [Tooltip("Temperatura adicionada ao valor base do Volume na intensidade maxima do Heat. Valores positivos deixam a imagem mais quente.")]
-    [Range(-100f, 100f)] [SerializeField] private float maximumHeatTemperature = 35f;
-    [Tooltip("Saturacao adicionada ao valor base do Volume na intensidade maxima do Heat.")]
-    [Range(-100f, 100f)] [SerializeField] private float maximumHeatSaturation = 8f;
-    [Tooltip("Contraste adicionado ao valor base do Volume na intensidade maxima do Heat.")]
-    [Range(-100f, 100f)] [SerializeField] private float maximumHeatContrast = 8f;
+    private float maximumHeatTemperature => Settings.maximumHeatTemperature;
+    private float maximumHeatSaturation => Settings.maximumHeatSaturation;
+    private float maximumHeatContrast => Settings.maximumHeatContrast;
     private static readonly int HeatPeripheralBlurId =
         Shader.PropertyToID("_HeatPeripheralBlur");
     private Transform player;
@@ -107,15 +111,6 @@ public sealed class CameraGameplayEffects : MonoBehaviour
             effects.RemoveModifier(CombatModifierId);
         }
         Shader.SetGlobalFloat(HeatPeripheralBlurId, 0f);
-    }
-
-    private void OnValidate()
-    {
-        if (positiveHeatEffectsCurve == null ||
-            positiveHeatEffectsCurve.length == 0)
-        {
-            positiveHeatEffectsCurve = AnimationCurve.Linear(0f, 0f, 1f, 1f);
-        }
     }
 
     private void ResolvePlayerComponents()

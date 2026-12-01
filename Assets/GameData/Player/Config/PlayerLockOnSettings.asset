@@ -1,0 +1,31 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: eb34aed903104592922c1d42b518fdaa, type: 3}
+  m_Name: PlayerLockOnSettings
+  m_EditorClassIdentifier: 
+  acquisitionRange: 20
+  lossRange: 25
+  stickDeadZone: 0.6
+  switchInterval: 0.3
+  mouseThreshold: 160
+  mouseProgressInterval: 0.4
+  mouseMinimumProgress: 6
+  deathDelay: 0.2
+  magnetismSpeed: 260
+  inputAngleLimit: 100
+  cameraTargetWeight: 0.2
+  lockOnStartSound: {fileID: 8300000, guid: 9c851fc311da2a347ae2893e220617bd, type: 3}
+  lockOnStartVolume: 0.4
+  lockOnEndSound: {fileID: 8300000, guid: 748bfd26f2844f948993407bd191e6a9, type: 3}
+  lockOnEndVolume: 0.4
+  lockOnSwitchSound: {fileID: 8300000, guid: 71b585cdf5918d4459c3290859a3026f, type: 3}
+  lockOnSwitchVolume: 0.6

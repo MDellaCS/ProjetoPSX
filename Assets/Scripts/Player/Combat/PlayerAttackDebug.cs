@@ -25,6 +25,8 @@ public sealed class PlayerAttackDebug : MonoBehaviour
         if (screen.z <= 0f) return;
         style ??= new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, font = DamageNumberSettings.Instance.Style.font, fontStyle = FontStyle.Bold };
         style.fontSize = fontSize; style.normal.textColor = Color.black;
-        GUI.Label(new Rect(screen.x - 150f, Screen.height - screen.y - 20f, 300f, 40f), attacks.CurrentAttackId, style);
+        float clipLeft = PlayerDebugToolkitHUD.BeginWorldDebugClip();
+        GUI.Label(new Rect(screen.x - clipLeft - 150f, Screen.height - screen.y - 20f, 300f, 40f), attacks.CurrentAttackId, style);
+        PlayerDebugToolkitHUD.EndWorldDebugClip(clipLeft);
     }
 }

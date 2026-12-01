@@ -126,10 +126,10 @@ public class PlayerHUDToolkit : MonoBehaviour
             ResolvePlayerComponents();
         bool usesHealth = movesetController != null && movesetController.UsesHealth;
         if (heatThermometer != null)
-            heatThermometer.style.display = usesHealth || PlayerDebugToolkitHUD.IsDebugMenuVisible
+            heatThermometer.style.display = usesHealth
                 ? DisplayStyle.None : DisplayStyle.Flex;
         if (heatMultiplier != null)
-            heatMultiplier.style.display = usesHealth || PlayerDebugToolkitHUD.IsDebugMenuVisible
+            heatMultiplier.style.display = usesHealth
                 ? DisplayStyle.None : DisplayStyle.Flex;
         UpdateDebugResourceValues(usesHealth);
         if (playerHeat == null || playerHealth == null)

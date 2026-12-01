@@ -3,8 +3,24 @@ using UnityEngine;
 [DisallowMultipleComponent]
 public sealed class PlayerAttackMovement : MonoBehaviour
 {
-    [Tooltip("Espaco minimo entre o jogador e o inimigo travado ao avancar durante um ataque, em metros.")]
-    [Min(0f)] [SerializeField] private float lockOnAttackStopDistance = .15f;
+    [Tooltip("Arquivo com as configuracoes deste componente do jogador.")]
+    [SerializeField] private PlayerAttackMovementSettings settings;
+    private PlayerAttackMovementSettings Settings => settings != null ? settings : DefaultSettings;
+    private static PlayerAttackMovementSettings defaultSettings;
+    private static PlayerAttackMovementSettings DefaultSettings
+    {
+        get
+        {
+            if (defaultSettings == null)
+            {
+                defaultSettings = ScriptableObject.CreateInstance<PlayerAttackMovementSettings>();
+                defaultSettings.hideFlags = HideFlags.HideAndDontSave;
+            }
+            return defaultSettings;
+        }
+    }
+
+    private float lockOnAttackStopDistance => Settings.lockOnAttackStopDistance;
 
     private PlayerMovement movement;
     private PlayerCharacterController playerController;

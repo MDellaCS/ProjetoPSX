@@ -83,7 +83,10 @@ public class PlayerGameOver : MonoBehaviour
         // O Player vive no GameRoot persistente e nao e recriado ao recarregar
         // uma fase. Limpa primeiro os estados da campanha anterior.
         if (TryGetComponent(out PlayerHealth health))
+        {
             health.ResetForNewGame();
+            GameSaveService.RestoreRespawnVitalOil(health);
+        }
         if (playerHeat != null)
             playerHeat.ResetForNewGame();
         if (TryGetComponent(out PlayerProgression progression))

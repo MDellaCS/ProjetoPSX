@@ -10,12 +10,28 @@ using UnityEngine;
 [DisallowMultipleComponent]
 public class PlayerAnimationPresenter : MonoBehaviour
 {
+    [Tooltip("Arquivo com as configuracoes deste componente do jogador.")]
+    [SerializeField] private PlayerAnimationPresenterSettings settings;
+    private PlayerAnimationPresenterSettings Settings => settings != null ? settings : DefaultSettings;
+    private static PlayerAnimationPresenterSettings defaultSettings;
+    private static PlayerAnimationPresenterSettings DefaultSettings
+    {
+        get
+        {
+            if (defaultSettings == null)
+            {
+                defaultSettings = ScriptableObject.CreateInstance<PlayerAnimationPresenterSettings>();
+                defaultSettings.hideFlags = HideFlags.HideAndDontSave;
+            }
+            return defaultSettings;
+        }
+    }
+
     [Header("Optional References")]
     [Tooltip("Deixe vazio para usar este GameObject. Pode apontar para o VisualRoot futuro.")]
     [SerializeField] private Transform playbackRoot;
 
-    [Header("State Resolution")]
-    [Min(0f)] [SerializeField] private float moveSpeedThreshold = .1f;
+    private float moveSpeedThreshold => Settings.moveSpeedThreshold;
 
     private readonly List<IPlayerAnimationPlayback> playbackTargets = new();
 

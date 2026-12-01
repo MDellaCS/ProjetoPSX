@@ -50,7 +50,8 @@ public sealed class EnemyDebug : MonoBehaviour
 
         EnsureWorldDebugStyles();
         const float width = 260f;
-        float x = screenPosition.x - width * .5f;
+        float clipLeft = PlayerDebugToolkitHUD.BeginWorldDebugClip();
+        float x = screenPosition.x - clipLeft - width * .5f;
         float y = Screen.height - screenPosition.y;
         string realAggressionText =
             "\u2694 REAL " + brain.CurrentAggressionPercent.ToString("0.0") + "%";
@@ -82,6 +83,7 @@ public sealed class EnemyDebug : MonoBehaviour
 
         GUI.color = previousColor;
         GUI.depth = previousDepth;
+        PlayerDebugToolkitHUD.EndWorldDebugClip(clipLeft);
     }
 
     private static void DrawWorldDebugText(Rect rect, string text, Color color)

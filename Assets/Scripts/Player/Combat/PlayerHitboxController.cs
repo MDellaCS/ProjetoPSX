@@ -4,6 +4,23 @@ using UnityEngine;
 [DisallowMultipleComponent]
 public sealed class PlayerHitboxController : MonoBehaviour
 {
+    [Tooltip("Arquivo com as configuracoes deste componente do jogador.")]
+    [SerializeField] private PlayerHitboxControllerSettings settings;
+    private PlayerHitboxControllerSettings Settings => settings != null ? settings : DefaultSettings;
+    private static PlayerHitboxControllerSettings defaultSettings;
+    private static PlayerHitboxControllerSettings DefaultSettings
+    {
+        get
+        {
+            if (defaultSettings == null)
+            {
+                defaultSettings = ScriptableObject.CreateInstance<PlayerHitboxControllerSettings>();
+                defaultSettings.hideFlags = HideFlags.HideAndDontSave;
+            }
+            return defaultSettings;
+        }
+    }
+
     private sealed class TrackState { public Vector3 position; public Quaternion rotation; public float radius; public bool valid; public int cycle = -1; }
     private readonly Dictionary<string, PlayerHitboxAnchor> anchors = new();
     private readonly Dictionary<PlayerHitboxTrackDefinition, TrackState> trackStates = new();
@@ -13,8 +30,7 @@ public sealed class PlayerHitboxController : MonoBehaviour
     private bool attackStarted;
     private readonly Dictionary<PlayerHitboxTrackDefinition, int> activeTrackWindows = new();
     private readonly Dictionary<(int, EnemyBase, int), float> repeatTimes = new();
-    [Tooltip("Camadas consultadas pelas hitboxes de ataques. Inclua os inimigos e objetos interativos que podem receber golpes.")]
-    [SerializeField] private LayerMask hitboxQueryMask = Physics.DefaultRaycastLayers;
+    private LayerMask hitboxQueryMask => Settings.hitboxQueryMask;
     private Collider[] overlapBuffer = new Collider[64];
     private readonly List<MonoBehaviour> componentBuffer = new();
     private readonly List<DebugVolume> debugVolumes = new();

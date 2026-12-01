@@ -17,9 +17,24 @@ public enum PlayerBufferedInput
 /// </summary>
 public class PlayerInputBuffer : MonoBehaviour
 {
-    [Header("Global Input Buffer")]
-    [Tooltip("Por quanto tempo um input pressionado permanece valido.")]
-    [Min(0f)] public float bufferDuration = 0.22f;
+    [Tooltip("Arquivo com as configuracoes deste componente do jogador.")]
+    [SerializeField] private PlayerInputBufferSettings settings;
+    private PlayerInputBufferSettings Settings => settings != null ? settings : DefaultSettings;
+    private static PlayerInputBufferSettings defaultSettings;
+    private static PlayerInputBufferSettings DefaultSettings
+    {
+        get
+        {
+            if (defaultSettings == null)
+            {
+                defaultSettings = ScriptableObject.CreateInstance<PlayerInputBufferSettings>();
+                defaultSettings.hideFlags = HideFlags.HideAndDontSave;
+            }
+            return defaultSettings;
+        }
+    }
+
+    public float bufferDuration => Settings.bufferDuration;
 
     private PlayerBufferedInput bufferedInput;
     private float expirationTime = -1f;

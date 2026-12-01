@@ -4,45 +4,44 @@ using UnityEngine.InputSystem;
 [RequireComponent(typeof(PlayerState))]
 public class PlayerHealth : MonoBehaviour
 {
+    [Tooltip("Arquivo com as configuracoes deste componente do jogador.")]
+    [SerializeField] private PlayerHealthSettings settings;
+    private PlayerHealthSettings Settings => settings != null ? settings : DefaultSettings;
+    private static PlayerHealthSettings defaultSettings;
+    private static PlayerHealthSettings DefaultSettings
+    {
+        get
+        {
+            if (defaultSettings == null)
+            {
+                defaultSettings = ScriptableObject.CreateInstance<PlayerHealthSettings>();
+                defaultSettings.hideFlags = HideFlags.HideAndDontSave;
+            }
+            return defaultSettings;
+        }
+    }
+
     private const string DebugGodModeKey = "ProjetoPSX.Debug.GodMode.v1";
-    [Header("Vida")]
-    [Tooltip("Vida maxima usada por movesets configurados com o recurso Health. Ao chegar a zero, o jogador morre.")]
-    [Min(1)] public int maxHealth = 100;
+    public int maxHealth => Settings.maxHealth;
     private int currentHealth;
-    [Tooltip("VitalOil maximo do moveset Mechanism. Ao chegar a zero, o jogador morre.")]
-    [Min(1)] [SerializeField] private int maxVitalOil = 1500;
+    private int maxVitalOil => Settings.maxVitalOil;
     private int currentVitalOil;
     private float pityCooldownRemaining;
 
-    [Header("Poise")]
-    [Tooltip("Poise maximo do player. Enquanto estiver acima de zero, golpes nao causam Stagger, Juggle ou Launches.")]
-    [Min(1)] public int maxPoise = 100;
+    public int maxPoise => Settings.maxPoise;
 
-    [Header("Light Stagger")]
-    [Tooltip("Duracao fixa do LightStagger. Nao varia com o dano ou o Poise do ataque que o causou.")]
-    [Min(0f)] public float lightStaggerDuration = .8f;
-    [Tooltip("Distancia horizontal fixa percorrida pelo jogador ao receber LightStagger, antes de colisoes com o cenario.")]
-    [Min(0f)] public float lightStaggerDistance = .6f;
-    [Tooltip("Tempo usado para percorrer a distancia de LightStagger. O empurrao desacelera ate parar durante esse intervalo.")]
-    [Min(.01f)] public float lightStaggerPushDuration = .16f;
+    public float lightStaggerDuration => Settings.lightStaggerDuration;
+    public float lightStaggerDistance => Settings.lightStaggerDistance;
+    public float lightStaggerPushDuration => Settings.lightStaggerPushDuration;
 
-    [Header("Heavy Stagger")]
-    [Tooltip("Duracao fixa do HeavyStagger. Nao varia com o dano ou o Poise do ataque que o causou.")]
-    [Min(0f)] public float heavyStaggerDuration = 1.2f;
-    [Tooltip("Distancia horizontal fixa percorrida pelo jogador ao receber HeavyStagger, antes de colisoes com o cenario.")]
-    [Min(0f)] public float heavyStaggerDistance = 1f;
-    [Tooltip("Tempo usado para percorrer a distancia de HeavyStagger. O empurrao desacelera ate parar durante esse intervalo.")]
-    [Min(.01f)] public float heavyStaggerPushDuration = .22f;
-    [Tooltip("Fracao da duracao total do HeavyStagger que precisa passar antes de permitir cancelar com dash ou pulo.")]
-    [Range(0f, 1f)] public float heavyStaggerMinimumDurationPercent = .4f;
-    [Tooltip("Permite que uma quebra de Poise lance o player para cima.")]
-    public bool canBeLaunchedUp = true;
-    [Tooltip("Permite que uma quebra de Poise lance o player para baixo enquanto estiver no ar.")]
-    public bool canBeLaunchedDown = true;
-    [Tooltip("Permite que uma quebra de Poise lance o player horizontalmente para longe do atacante ou de volta em direcao a ele.")]
-    public bool canBeLaunchedForwards = true;
-    [Tooltip("Permite que uma quebra de Poise mantenha o player em Juggle no ar.")]
-    public bool canBeJuggled = true;
+    public float heavyStaggerDuration => Settings.heavyStaggerDuration;
+    public float heavyStaggerDistance => Settings.heavyStaggerDistance;
+    public float heavyStaggerPushDuration => Settings.heavyStaggerPushDuration;
+    public float heavyStaggerMinimumDurationPercent => Settings.heavyStaggerMinimumDurationPercent;
+    public bool canBeLaunchedUp => Settings.canBeLaunchedUp;
+    public bool canBeLaunchedDown => Settings.canBeLaunchedDown;
+    public bool canBeLaunchedForwards => Settings.canBeLaunchedForwards;
+    public bool canBeJuggled => Settings.canBeJuggled;
 
     private Material[] playerMaterials = System.Array.Empty<Material>();
 
@@ -183,11 +182,10 @@ public class PlayerHealth : MonoBehaviour
         SetPlayerColor(normalColor);
     }
 
-    /// <summary>Restaura a vida ao trocar o modo de recurso do moveset.</summary>
+    /// <summary>Restaura Health ao trocar o modo de recurso do moveset.</summary>
     public void ResetHealthForResourceMode()
     {
         currentHealth = MaxHealth;
-        currentVitalOil = MaxVitalOil;
     }
 
     /// <summary>Restaura a vida persistida e limpa uma morte anterior.</summary>
@@ -206,8 +204,8 @@ public class PlayerHealth : MonoBehaviour
 
     public void RestoreVitalOil(int amount)
     {
-        if (amount > 0 && playerState != null && !playerState.IsDead())
-            currentVitalOil = Mathf.Min(MaxVitalOil, currentVitalOil + amount);
+        if (Settings.allowVitalOilRecovery && amount > 0 && playerState != null && !playerState.IsDead())
+            currentVitalOil = (int)System.Math.Min(MaxVitalOil, (long)currentVitalOil + amount);
     }
 
     private void StartStagger(bool heavyStagger, Vector3 attackerPosition,
