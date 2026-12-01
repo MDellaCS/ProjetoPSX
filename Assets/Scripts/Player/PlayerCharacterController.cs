@@ -59,7 +59,7 @@ public sealed class PlayerCharacterController : MonoBehaviour
     {
         public CombatVisualParticle visualParticle;
         public EnemyBase enemy;
-        public FlyingPuppet flyingPuppet;
+        public IFlyingEnemyCollision flyingPuppet;
     }
 
     public float height
@@ -475,7 +475,7 @@ public sealed class PlayerCharacterController : MonoBehaviour
             classification.enemy = other.GetComponentInParent<EnemyBase>();
             if (classification.enemy != null)
                 classification.flyingPuppet =
-                    classification.enemy.GetComponent<FlyingPuppet>();
+                    classification.enemy as IFlyingEnemyCollision;
             movementCollisionCache.Add(other, classification);
         }
 
@@ -494,7 +494,7 @@ public sealed class PlayerCharacterController : MonoBehaviour
         // Inimigos terrestres continuam sendo separados pelo sistema
         // centralizado. O FlyingPuppet usa a colisao do proprio motor do
         // jogador enquanto voa, exceto durante o ataque de teleporte.
-        FlyingPuppet flyingPuppet = classification.flyingPuppet;
+        IFlyingEnemyCollision flyingPuppet = classification.flyingPuppet;
         return flyingPuppet == null || flyingPuppet.IgnoresPlayerCollision;
     }
 

@@ -371,13 +371,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: bd27130c0f0c46e5b35773076480e6fe, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EnemyHealth
-  maxHealth: 1000
+  maxHealth: 100
   isUnkillable: 0
   directorWeight: 10
-  maxPoise: 1
-  staggerDuration: 1
-  staggerKnockbackForce: 2
-  staggerKnockbackDuration: 0.07
+  maxPoise: 3
+  staggerProfile: {fileID: 11400000, guid: 71c5fdf1dd5f4e56a7e752fdd06591dc, type: 2}
   guardingStateColor: {r: 0.55, g: 0.2, b: 0.8, a: 1}
   windupStateColor: {r: 1, g: 0.92156863, b: 0.015686275, a: 1}
   activeStateColor: {r: 1, g: 0.25, b: 0.1, a: 1}

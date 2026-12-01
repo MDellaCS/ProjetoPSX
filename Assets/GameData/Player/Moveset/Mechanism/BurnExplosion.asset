@@ -20,8 +20,9 @@ MonoBehaviour:
   recoveryDuration: 0
   cooldownDuration: 0
   holdActiveUntilGrounded: 0
-  baseDamage: 120
-  basePoiseDamage: 80
+  baseDamage: 20
+  poiseMultiplier: 5
+  allowMovementWhileAttacking: 0
   movementProfile: {fileID: 11400000, guid: 726fc32666db41c3bae0b1a91738b02f, type: 2}
   movement:
     forwardDistance: 0
@@ -52,9 +53,9 @@ MonoBehaviour:
       m_PostInfinity: 2
       m_RotationOrder: 4
   damageFalloff:
-    enabled: 0
-    startDistance: 3
-    endDistance: 9
+    enabled: 1
+    startDistance: 7
+    endDistance: 18
     damageMultiplier:
       serializedVersion: 2
       m_Curve:
@@ -92,8 +93,8 @@ MonoBehaviour:
   - shape: 0
     anchorMode: 0
     trajectoryMode: 1
-    primaryAnchorId:
-    secondaryAnchorId:
+    primaryAnchorId: 
+    secondaryAnchorId: 
     startLocalPosition: {x: 0, y: 0, z: 0}
     endLocalPosition: {x: 0, y: 0, z: 0}
     startLocalEuler: {x: 0, y: 0, z: 0}
@@ -115,11 +116,29 @@ MonoBehaviour:
       m_PreInfinity: 2
       m_PostInfinity: 2
       m_RotationOrder: 4
-    orbitStartRadius: 1
-    orbitEndRadius: 9
+    orbitStartRadius: 0.01
+    orbitEndRadius: 15
     orbitRadiusCurve:
       serializedVersion: 2
-      m_Curve: []
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 0
+        inSlope: 2
+        outSlope: 2
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 1
+        inSlope: 0
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
       m_PreInfinity: 2
       m_PostInfinity: 2
       m_RotationOrder: 4
@@ -130,9 +149,10 @@ MonoBehaviour:
     activeStartNormalized: 0
     activeEndNormalized: 1
     trajectoryRepeats: 0
-    sweep: 1
-    sweepStepDistance: 0.25
+    alternateRepeatSide: 0
     hitGroup: 0
     allowRepeatHits: 0
     repeatHitInterval: 0.01
+  legacyStrikes: []
+  extendedArmMigrationVersion: 0
   attackDataVersion: 1

@@ -7,7 +7,6 @@ public sealed class PlayerAttackResolver : MonoBehaviour
     private PlayerMovement movement;
     private PlayerCombatStatus combatStatus;
     private PlayerGrappleAttackController grappleAttack;
-    private bool cameraShakeReported;
     private int lastSelfJuggleFrame = -1;
 
     private void Awake()
@@ -20,20 +19,21 @@ public sealed class PlayerAttackResolver : MonoBehaviour
 
     public void BeginAttack()
     {
-        cameraShakeReported = false;
         lastSelfJuggleFrame = -1;
     }
 
     public bool Resolve(PlayerAttackRuntime runtime, PlayerAttackDefinition strike,
         EnemyBase enemy, float attackReach, Vector3 impactPosition,
         Vector3 impactDirection, PlayerHitboxTrackDefinition hitboxTrack,
-        Collider impactCollider)
+        Collider impactCollider, bool skipHitstop = false, int delayedHitCycle = -1,
+        int? contactDamage = null, Vector3? contactAttackerPosition = null)
     {
         if (runtime != null && runtime.IsGrappleAttack)
         {
             return grappleAttack != null && grappleAttack.ResolveHit(runtime,
                 strike, enemy, attackReach, impactPosition, impactDirection,
-                hitboxTrack, impactCollider);
+                hitboxTrack, impactCollider, skipHitstop, delayedHitCycle,
+                contactDamage, contactAttackerPosition);
         }
 
         float distanceFromPlayer = Vector3.Distance(transform.position,
@@ -41,8 +41,22 @@ public sealed class PlayerAttackResolver : MonoBehaviour
         float falloffMultiplier = strike.damageFalloff != null
             ? strike.damageFalloff.Evaluate(distanceFromPlayer)
             : 1f;
-        int damage = Mathf.RoundToInt(runtime.Damage *
+        int damage = contactDamage ?? Mathf.RoundToInt(runtime.Damage *
             falloffMultiplier);
+        Vector3 attackerPosition = contactAttackerPosition ?? transform.position;
+        int hitCycle = !skipHitstop
+            ? GetComponent<PlayerAttackAudioController>()?.GetHitCycle(hitboxTrack) ?? -1
+            : delayedHitCycle;
+        if (!skipHitstop && enemy != null && !enemy.IsDead &&
+            CombatImpactSystem.TrySchedulePlayerImpact(transform, enemy.transform,
+                runtime.Definition.kind == PlayerAttackKind.Heavy, damage, () =>
+                {
+                    if (this != null && enemy != null && !enemy.IsDead)
+                        Resolve(runtime, strike, enemy, attackReach, impactPosition,
+                            impactDirection, hitboxTrack, impactCollider, true, hitCycle,
+                            damage, attackerPosition);
+                }))
+            return true;
         int poise = Mathf.RoundToInt(runtime.PoiseDamage);
         PlayerAttackType type = runtime.Definition.context switch
         {
@@ -56,29 +70,34 @@ public sealed class PlayerAttackResolver : MonoBehaviour
                 ? PlayerAttackType.Heavy
                 : PlayerAttackType.Light
         };
-        bool connected = enemy.TakeDamage(damage, transform.position, poise,
+        bool connected = enemy.TakeDamage(damage, attackerPosition, poise,
             out int dealt, out CombatPoiseHitResult poiseHit,
             true, type, attackReach, impactDirection, impactPosition, true,
-            transform);
+            transform, deathReaction: GetRequestedReaction(strike.effects),
+            deathLaunchSpeed: GetLaunchSpeed(), playerAttackRuntime: runtime);
         if (!connected) return false;
 
         runtime.HitConfirmed = true;
         Component audioSurfaceTarget = impactCollider != null
             ? impactCollider : enemy;
-        GetComponent<PlayerAttackAudioController>()?.NotifyHit(runtime,
-            hitboxTrack, audioSurfaceTarget, impactPosition);
+        PlayerAttackAudioController attackAudio = GetComponent<PlayerAttackAudioController>();
+        if (skipHitstop)
+            attackAudio?.NotifyDeferredHit(runtime, hitboxTrack, hitCycle, audioSurfaceTarget, impactPosition);
+        else
+            attackAudio?.NotifyHit(runtime, hitboxTrack, audioSurfaceTarget, impactPosition);
         if (strike.effects.juggle)
             ApplyJuggleToPlayer();
         CombatImpactSystem.ReportPlayerAttackImpact(transform, enemy.transform,
             runtime.Definition.kind == PlayerAttackKind.Heavy, dealt,
-            runtime.Definition.attackId == "BurnExplosion" || !cameraShakeReported);
-        cameraShakeReported = true;
+            runtime.Definition.attackId == "BurnExplosion" || !runtime.CameraShakeReported,
+            skipHitstop);
+        runtime.CameraShakeReported = true;
         PlayerAttackEffectsDefinition effects = strike.effects;
         CombatReactionType reaction = GetRequestedReaction(effects);
         CombatPoiseSystem rules = CombatPoiseSystem.Instance;
         enemy.ApplyPoiseReaction(poiseHit, new CombatReactionRequest(
             reaction,
-            transform.position,
+            attackerPosition,
             GetLaunchSpeed(),
             GetLaunchGravity(),
             rules.CalculateLaunchForce(dealt),
@@ -104,7 +123,8 @@ public sealed class PlayerAttackResolver : MonoBehaviour
     public bool ResolveUtilityTarget(PlayerAttackRuntime runtime,
         PlayerAttackDefinition strike, IPlayerAttackTarget target,
         Vector3 impactPosition, Vector3 impactDirection,
-        PlayerHitboxTrackDefinition hitboxTrack, Collider impactCollider)
+        PlayerHitboxTrackDefinition hitboxTrack, Collider impactCollider,
+        bool skipHitstop = false, int delayedHitCycle = -1, int? contactDamage = null)
     {
         if (target == null)
             return false;
@@ -114,8 +134,20 @@ public sealed class PlayerAttackResolver : MonoBehaviour
         float falloffMultiplier = strike.damageFalloff != null
             ? strike.damageFalloff.Evaluate(distanceFromPlayer)
             : 1f;
-        int damage = Mathf.RoundToInt(runtime.Damage *
+        int damage = contactDamage ?? Mathf.RoundToInt(runtime.Damage *
             falloffMultiplier);
+        int hitCycle = !skipHitstop
+            ? GetComponent<PlayerAttackAudioController>()?.GetHitCycle(hitboxTrack) ?? -1
+            : delayedHitCycle;
+        if (!skipHitstop && target is Component queuedTarget && queuedTarget != null &&
+            CombatImpactSystem.TrySchedulePlayerImpact(transform, queuedTarget.transform,
+                runtime.Definition.kind == PlayerAttackKind.Heavy, damage, () =>
+                {
+                    if (this != null && queuedTarget != null)
+                        ResolveUtilityTarget(runtime, strike, target, impactPosition,
+                            impactDirection, hitboxTrack, impactCollider, true, hitCycle, damage);
+                }))
+            return true;
         bool connected = target.ReceivePlayerAttack(damage, impactPosition,
             impactDirection);
         if (!connected)
@@ -124,8 +156,11 @@ public sealed class PlayerAttackResolver : MonoBehaviour
         runtime.HitConfirmed = true;
         Component hitObject = impactCollider != null
             ? impactCollider : target as Component;
-        GetComponent<PlayerAttackAudioController>()?.NotifyHit(runtime,
-            hitboxTrack, hitObject, impactPosition);
+        PlayerAttackAudioController attackAudio = GetComponent<PlayerAttackAudioController>();
+        if (skipHitstop)
+            attackAudio?.NotifyDeferredHit(runtime, hitboxTrack, hitCycle, hitObject, impactPosition);
+        else
+            attackAudio?.NotifyHit(runtime, hitboxTrack, hitObject, impactPosition);
 
         // Alvos interativos, como StrengthLevers, devem responder ao golpe
         // com o mesmo impacto basico de acertar uma entidade: hitstop local e
@@ -138,8 +173,9 @@ public sealed class PlayerAttackResolver : MonoBehaviour
                 targetComponent.transform,
                 runtime.Definition.kind == PlayerAttackKind.Heavy,
                 damage,
-                !cameraShakeReported);
-            cameraShakeReported = true;
+                !runtime.CameraShakeReported,
+                skipHitstop);
+            runtime.CameraShakeReported = true;
         }
 
         if (heat != null && heat.IsHeatModeActive &&
@@ -153,7 +189,7 @@ public sealed class PlayerAttackResolver : MonoBehaviour
     }
 
     public void ApplySelfLaunchDown() =>
-        movement?.BeginAerialDive(CombatPoiseSystem.Instance.MinimumLaunchForce);
+        movement?.BeginAerialDive(CombatPoiseSystem.Instance.LaunchForce);
 
     /// <summary>
     /// Aplica o impulso do player para cada impacto de Juggle confirmado,

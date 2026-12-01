@@ -14,10 +14,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::FogProfile
   transitionTime: 1
   distanceOrigin: 0
-  colorEnabled: 1
+  colorEnabled: 0
   color: {r: 1, g: 1, b: 1, a: 1}
-  colorStart: 5
-  colorEnd: 100
+  colorStart: 27.3
+  colorEnd: 183.2
   colorMin: 0
   colorMax: 1
   colorCurve:
@@ -44,12 +44,13 @@ MonoBehaviour:
     m_PreInfinity: 2
     m_PostInfinity: 2
     m_RotationOrder: 4
-  blurEnabled: 1
-  blurStart: 5
-  blurEnd: 100
+  blurEnabled: 0
+  blurType: 2
+  blurStart: 86.1
+  blurEnd: 183.2
   blurMin: 0
   blurMax: 1
-  blurRadius: 8
+  blurRadius: 55.4
   blurCurve:
     serializedVersion: 2
     m_Curve:
@@ -74,12 +75,15 @@ MonoBehaviour:
     m_PreInfinity: 2
     m_PostInfinity: 2
     m_RotationOrder: 4
-  volumetricEnabled: 1
+  lightColorCut: 0.1
+  lightBlurCut: 1
+  lightVolumeCut: 0.5
+  volumetricEnabled: 0
   volumetricColor: {r: 1, g: 1, b: 1, a: 1}
-  density: 0.15
-  volumetricOpacity: 0.143
-  volumeStart: 0
-  volumeEnd: 141.6
+  density: 0.02
+  volumetricOpacity: 0.613
+  volumeStart: 46.08
+  volumeEnd: 86.3
   volumeMin: 0
   volumeMax: 1
   volumeCurve:
@@ -88,8 +92,8 @@ MonoBehaviour:
     - serializedVersion: 3
       time: 0
       value: 0
-      inSlope: 0
-      outSlope: 0
+      inSlope: 2
+      outSlope: 2
       tangentMode: 0
       weightedMode: 0
       inWeight: 0
@@ -97,8 +101,8 @@ MonoBehaviour:
     - serializedVersion: 3
       time: 1
       value: 1
-      inSlope: 2
-      outSlope: 2
+      inSlope: 0
+      outSlope: 0
       tangentMode: 0
       weightedMode: 0
       inWeight: 0
@@ -106,11 +110,11 @@ MonoBehaviour:
     m_PreInfinity: 2
     m_PostInfinity: 2
     m_RotationOrder: 4
-  limitVolumeHeight: 0
+  limitVolumeHeight: 1
   baseHeight: 0
-  height: 28.06
-  maxDistance: 107.7
-  steps: 6
-  noiseScale: 0.09
-  noiseStrength: 0.373
-  wind: {x: 0.99, y: 0, z: 0.56}
+  height: 123.2
+  maxDistance: 230.8
+  steps: 32
+  noiseScale: 0.2
+  noiseStrength: 0.72
+  wind: {x: 1.09, y: 0, z: 0.67}

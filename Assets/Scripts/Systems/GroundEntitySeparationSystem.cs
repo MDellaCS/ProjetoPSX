@@ -10,23 +10,23 @@ using UnityEngine;
 [DisallowMultipleComponent]
 public sealed class GroundEntitySeparationSystem : MonoBehaviour
 {
-    [Header("Separacao de Entidades Terrestres")]
-    [Tooltip("Espaco horizontal extra, em unidades do mundo, mantido entre as capsulas do player e dos inimigos terrestres.")]
-    [Min(0f)] [SerializeField] private float horizontalClearance = .06f;
-    [Tooltip("Velocidade maxima, por entidade, usada para desfazer uma sobreposicao. Mantem a correcao como um empurrao em vez de teletransportar os corpos.")]
-    [Min(0f)] [SerializeField] private float separationSpeed = 6f;
-    [Tooltip("Quantidade de passagens por frame. Mais passagens resolvem grupos comprimidos com maior firmeza, mas custam mais processamento.")]
-    [Range(1, 8)] [SerializeField] private int resolutionIterations = 3;
-    [Tooltip("Margem vertical usada para reconhecer uma entidade apoiada sobre outra. Ela remove o empilhamento sem empurrar entidades que apenas passam muito acima.")]
-    [Min(0f)] [SerializeField] private float verticalContactTolerance = .3f;
-
-    [Header("Deslizamento sobre a cabeca (domo)")]
-    [Tooltip("Velocidade horizontal minima, em m/s, com que uma entidade que cai sobre a cabeca de outra e empurrada para fora do domo. Garante que ela nunca fique em equilibrio no topo.")]
-    [Min(0f)] [SerializeField] private float domeSlideSpeed = 5f;
-    [Tooltip("Velocidade maxima de queda, em m/s, mantida enquanto a entidade desliza pelo domo. Evita atravessar a cabeca de outra entidade em quedas muito rapidas.")]
-    [Min(0f)] [SerializeField] private float domeMaxFallSpeed = 6f;
-    [Tooltip("Fracao do deslize horizontal aplicada, no sentido oposto, a entidade de baixo. Impede que a de cima fique presa quando esta encostada em uma parede.")]
-    [Range(0f, 1f)] [SerializeField] private float domeLowerPushShare = .25f;
+    private GroundEntitySeparationSystemSettings settings;
+    private GroundEntitySeparationSystemSettings Settings
+    {
+        get
+        {
+            if (settings == null)
+            {
+                settings = Resources.Load<GroundEntitySeparationSystemSettings>("Systems/World/GroundEntitySeparationSystemSettings");
+                if (settings == null)
+                {
+                    settings = ScriptableObject.CreateInstance<GroundEntitySeparationSystemSettings>();
+                    settings.hideFlags = HideFlags.HideAndDontSave;
+                }
+            }
+            return settings;
+        }
+    }
 
     private readonly List<GroundEntity> entities = new();
     private PlayerMovement cachedPlayer;
@@ -37,7 +37,7 @@ public sealed class GroundEntitySeparationSystem : MonoBehaviour
         public CharacterController enemyController;
         public PlayerMovement player;
         public EnemyMovement enemy;
-        public FlyingPuppet flyingPuppet;
+        public IFlyingEnemyCollision flyingPuppet;
 
         public Transform Transform => player != null ? player.transform : enemy.transform;
         public Bounds Bounds => player != null
@@ -58,7 +58,7 @@ public sealed class GroundEntitySeparationSystem : MonoBehaviour
             return;
 
         CollectEntities();
-        for (int iteration = 0; iteration < resolutionIterations; iteration++)
+        for (int iteration = 0; iteration < Settings.resolutionIterations; iteration++)
         {
             for (int firstIndex = 0; firstIndex < entities.Count; firstIndex++)
             {
@@ -115,7 +115,7 @@ public sealed class GroundEntitySeparationSystem : MonoBehaviour
         {
             enemyController = enemyController,
             enemy = enemy,
-            flyingPuppet = enemy.GetComponent<FlyingPuppet>()
+            flyingPuppet = enemy.GetComponent<EnemyBase>() as IFlyingEnemyCollision
         });
     }
 
@@ -154,7 +154,7 @@ public sealed class GroundEntitySeparationSystem : MonoBehaviour
         Vector3 offset = secondCenter - firstCenter;
         offset.y = 0f;
 
-        float requiredDistance = first.Radius + second.Radius + horizontalClearance;
+        float requiredDistance = first.Radius + second.Radius + Settings.horizontalClearance;
         float currentDistance = offset.magnitude;
         if (currentDistance >= requiredDistance)
             return;
@@ -177,8 +177,8 @@ public sealed class GroundEntitySeparationSystem : MonoBehaviour
         }
 
         float penetration = requiredDistance - currentDistance;
-        float maximumStep = separationSpeed * Time.deltaTime /
-            Mathf.Max(1, resolutionIterations);
+        float maximumStep = Settings.separationSpeed * Time.deltaTime /
+            Mathf.Max(1, Settings.resolutionIterations);
         float correctionPerEntity = Mathf.Min(
             penetration * .5f + .001f,
             maximumStep
@@ -212,7 +212,7 @@ public sealed class GroundEntitySeparationSystem : MonoBehaviour
             return false;
 
         Vector3 offset = upperCenter - lowerCenter;
-        float requiredDistance = upperRadius + lowerRadius + horizontalClearance;
+        float requiredDistance = upperRadius + lowerRadius + Settings.horizontalClearance;
         float distance = offset.magnitude;
         if (distance >= requiredDistance)
             return false;
@@ -239,14 +239,14 @@ public sealed class GroundEntitySeparationSystem : MonoBehaviour
         Vector3 normal = offset / Mathf.Max(distance, .0001f);
         float penetration = requiredDistance - distance;
         Vector3 correction = normal * penetration +
-            outward * (domeSlideSpeed * Time.deltaTime);
+            outward * (Settings.domeSlideSpeed * Time.deltaTime);
         ApplyDomeCorrection(upper, correction);
 
-        if (domeLowerPushShare > 0f)
+        if (Settings.domeLowerPushShare > 0f)
         {
             Vector3 lowerPush = -outward *
                 (Vector3.ProjectOnPlane(correction, Vector3.up).magnitude *
-                    domeLowerPushShare);
+                    Settings.domeLowerPushShare);
             ApplyDisplacement(lower, lowerPush);
         }
 
@@ -256,17 +256,17 @@ public sealed class GroundEntitySeparationSystem : MonoBehaviour
     private void ApplyDomeCorrection(GroundEntity entity, Vector3 correction)
     {
         if (entity.player != null)
-            entity.player.ApplyEntityDomeContact(correction, domeMaxFallSpeed);
+            entity.player.ApplyEntityDomeContact(correction, Settings.domeMaxFallSpeed);
         else
-            entity.enemy.ApplyEntityDomeContact(correction, domeMaxFallSpeed);
+            entity.enemy.ApplyEntityDomeContact(correction, Settings.domeMaxFallSpeed);
     }
 
     private bool HasRelevantVerticalContact(GroundEntity first, GroundEntity second)
     {
         Bounds firstBounds = first.Bounds;
         Bounds secondBounds = second.Bounds;
-        bool verticalOverlap = firstBounds.min.y <= secondBounds.max.y + verticalContactTolerance &&
-            secondBounds.min.y <= firstBounds.max.y + verticalContactTolerance;
+        bool verticalOverlap = firstBounds.min.y <= secondBounds.max.y + Settings.verticalContactTolerance &&
+            secondBounds.min.y <= firstBounds.max.y + Settings.verticalContactTolerance;
         if (!verticalOverlap)
             return false;
 
@@ -286,9 +286,9 @@ public sealed class GroundEntitySeparationSystem : MonoBehaviour
         // afastada se esta caindo ou parada. Isso deixa o player pular perto,
         // por baixo ou atraves da lateral de um inimigo sem receber uma
         // correcao horizontal/vertical durante a subida.
-        if (bottomDifference > verticalContactTolerance)
+        if (bottomDifference > Settings.verticalContactTolerance)
             return first.VerticalVelocity <= ascendingThreshold;
-        if (bottomDifference < -verticalContactTolerance)
+        if (bottomDifference < -Settings.verticalContactTolerance)
             return second.VerticalVelocity <= ascendingThreshold;
 
         // Quando ambas estao na mesma altura (corpos lado a lado), qualquer
@@ -310,7 +310,7 @@ public sealed class GroundEntitySeparationSystem : MonoBehaviour
         if (top.player == null)
             return;
 
-        if (top.Bounds.min.y >= bottom.Bounds.max.y - verticalContactTolerance)
+        if (top.Bounds.min.y >= bottom.Bounds.max.y - Settings.verticalContactTolerance)
             top.player.MarkEntityAsInvalidGround();
     }
 }

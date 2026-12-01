@@ -1,0 +1,6 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <Style src="TimejumpHUD.uss" />
+    <ui:VisualElement name="timejump-layer" picking-mode="Ignore">
+        <ui:Image name="timejump-frame" picking-mode="Ignore" />
+    </ui:VisualElement>
+</ui:UXML>

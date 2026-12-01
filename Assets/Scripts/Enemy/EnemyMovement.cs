@@ -76,6 +76,7 @@ public sealed class EnemyMovement : MonoBehaviour
     private bool hasLaunchProfileForFrame;
     private bool isLaunchedForwards;
     private bool hasGroundContact;
+    private bool pendingStaticImpact;
     private int lastStaticImpactFrame = -1;
     private bool temporarilyIgnoreGroundEntitySeparation;
     private bool grapplePullActive;
@@ -213,6 +214,10 @@ public sealed class EnemyMovement : MonoBehaviour
         // ativo e o Brain ainda tenha um Tick pendente naquele frame.
         if (!IsControllerUsable)
             return;
+        bool applyingKnockback = !grapplePullActive && !isLaunchedForwards &&
+            playerHeadSeparationTimer <= 0f && !hasSlideLaunchHorizontalImpulse &&
+            knockbackTimer > 0f;
+        float knockbackFrameDuration = Mathf.Min(knockbackTimer, Time.deltaTime);
         Vector3 velocity = grapplePullActive ? grapplePullVelocity :
             isLaunchedForwards ? launchForwardsVelocity :
             playerHeadSeparationTimer > 0f ? playerHeadSeparationVelocity :
@@ -237,6 +242,11 @@ public sealed class EnemyMovement : MonoBehaviour
             waterInertiaVelocity = new Vector3(velocity.x, 0f, velocity.z);
         WaterInertiaHandledThisFrame = false;
         Vector3 displacement = velocity * Time.deltaTime;
+        if (applyingKnockback)
+        {
+            displacement.x = velocity.x * knockbackFrameDuration;
+            displacement.z = velocity.z * knockbackFrameDuration;
+        }
         if (hasLaunchProfileForFrame)
             displacement.y = verticalDisplacementThisFrame;
         hasLaunchProfileForFrame = false;
@@ -263,7 +273,7 @@ public sealed class EnemyMovement : MonoBehaviour
             if (slideLaunchHorizontalVelocity.sqrMagnitude <= .0001f)
                 CancelSlideLaunchHorizontalImpulse();
         }
-        if (isLaunched && verticalVelocity <= 0f &&
+        if (!grapplePullActive && isLaunched && verticalVelocity <= 0f &&
             (flags & CollisionFlags.Below) != 0)
         {
             float landingSpeed = Mathf.Max(0f, -verticalVelocity);
@@ -314,7 +324,7 @@ public sealed class EnemyMovement : MonoBehaviour
     /// </summary>
     public void ApplyGroundEntitySeparation(Vector3 displacement)
     {
-        if (!IsControllerUsable)
+        if (!IsControllerUsable || (owner != null && owner.IsGrabbing))
             return;
 
         displacement.y = 0f;
@@ -328,7 +338,7 @@ public sealed class EnemyMovement : MonoBehaviour
     /// </summary>
     public void ApplyEntityDomeContact(Vector3 correction, float maxFallSpeed)
     {
-        if (!IsControllerUsable)
+        if (!IsControllerUsable || (owner != null && owner.IsGrabbing))
             return;
 
         if (correction.sqrMagnitude > .0000001f)
@@ -474,6 +484,8 @@ public sealed class EnemyMovement : MonoBehaviour
     {
         grapplePullActive = false;
         grapplePullVelocity = Vector3.zero;
+        // Correcoes posteriores de contato nao devem reutilizar a velocidade do puxao.
+        lastMoveVelocity = Vector3.zero;
         verticalVelocity = IsGrounded ? -2f : 0f;
     }
 
@@ -581,12 +593,18 @@ public sealed class EnemyMovement : MonoBehaviour
         return direction.sqrMagnitude > .001f ? direction.normalized : Vector3.zero;
     }
 
-    public void ApplyKnockback(Vector3 attackerPosition, float force, float duration)
+    private Vector3 GetLaunchForwardsDirection(Vector3 attackerPosition)
     {
         Vector3 direction = transform.position - attackerPosition;
         direction.y = 0f;
-        knockbackVelocity = direction.sqrMagnitude > .001f
-            ? direction.normalized * force : Vector3.zero;
+        return direction.sqrMagnitude > .001f ? direction : transform.forward;
+    }
+
+    public void ApplyKnockback(Vector3 attackerPosition, float distance)
+    {
+        const float duration = .07f;
+        Vector3 direction = GetLaunchForwardsDirection(attackerPosition);
+        knockbackVelocity = direction.normalized * (Mathf.Max(0f, distance) / duration);
         knockbackTimer = duration;
         FaceForceOrigin(attackerPosition);
     }
@@ -636,10 +654,7 @@ public sealed class EnemyMovement : MonoBehaviour
         if (forwardsForce <= 0f || forwardsDeceleration <= 0f)
             return;
 
-        Vector3 direction = transform.position - attackerPosition;
-        direction.y = 0f;
-        if (direction.sqrMagnitude <= .001f)
-            direction = transform.forward;
+        Vector3 direction = GetLaunchForwardsDirection(attackerPosition);
         ApplyLaunchUpHorizontalImpulse(direction, forwardsForce,
             forwardsDeceleration);
         FaceForceOrigin(attackerPosition);
@@ -667,10 +682,7 @@ public sealed class EnemyMovement : MonoBehaviour
     {
         if (!canBeLaunchedForwards || owner.IsDead || force <= 0f || deceleration <= 0f)
             return;
-        Vector3 direction = transform.position - attackerPosition;
-        direction.y = 0f;
-        if (direction.sqrMagnitude <= .001f)
-            direction = transform.forward;
+        Vector3 direction = GetLaunchForwardsDirection(attackerPosition);
         BeginLaunchForwards(direction, force, deceleration);
         FaceForceOrigin(attackerPosition);
     }
@@ -806,7 +818,8 @@ public sealed class EnemyMovement : MonoBehaviour
             TryApplyThrownBodyImpact(impactedEnemy);
             return;
         }
-        if (Mathf.Abs(hit.normal.y) > .5f) return;
+        // O grapple controla a tracao; tocar uma superficie nao e um arremesso.
+        if (grapplePullActive || Mathf.Abs(hit.normal.y) > .5f) return;
         CombatPoiseSystem rules = CombatPoiseSystem.Instance;
         if ((rules.StaticImpactLayers.value &
             (1 << obstacle.gameObject.layer)) == 0)
@@ -956,11 +969,12 @@ public sealed class EnemyMovement : MonoBehaviour
     /// A massa enorme faz o inimigo perder o movimento, mas a intensidade
     /// recebida continua proporcional a sua velocidade de impacto.
     /// </summary>
-    private bool TryApplyStaticSplat(float impactSpeed, Vector3 impactDirection)
+    private bool TryApplyStaticSplat(float impactSpeed, Vector3 impactDirection,
+        bool skipHitstop = false)
     {
         CombatPoiseSystem rules = CombatPoiseSystem.Instance;
-        if (impactSpeed < rules.MinimumImpactSpeed || health == null ||
-            owner == null || owner.IsDead ||
+        if (grapplePullActive || impactSpeed < rules.MinimumImpactSpeed || health == null ||
+            owner == null || owner.IsDead || pendingStaticImpact ||
             lastStaticImpactFrame == Time.frameCount)
         {
             return false;
@@ -974,6 +988,17 @@ public sealed class EnemyMovement : MonoBehaviour
             CombatPoiseSystem.StaticSurfaceMass, impactSpeed);
         rules.CalculateImpactDamage(impact.SourceImpactIntensity,
             out int damage, out int poiseDamage);
+        if (!skipHitstop && CombatImpactSystem.TryScheduleEnvironmentalImpact(
+            transform, damage, () =>
+            {
+                if (this == null) return;
+                pendingStaticImpact = false;
+                TryApplyStaticSplat(impactSpeed, impactDirection, true);
+            }))
+        {
+            pendingStaticImpact = true;
+            return true;
+        }
         bool applyCollisionDamage = health.TryConsumeCollisionDamageProtection(
             rules.EnemyCollisionDamageProtectionDuration);
 
@@ -1007,7 +1032,7 @@ public sealed class EnemyMovement : MonoBehaviour
         // o Poise recebido continua contabilizado para recuperacao futura.
         health.ApplyStaticImpactStagger(rules.StaticImpactStunDuration);
         CombatImpactSystem.ReportHeavyEnvironmentalImpact(transform,
-            impactDirection, damageDealt);
+            impactDirection, damageDealt, skipHitstop);
         return true;
     }
 

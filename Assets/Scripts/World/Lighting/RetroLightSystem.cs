@@ -32,6 +32,8 @@ public sealed class RetroLight
     public int bands;
     public int bandSegments = 8;
     public float wrap;
+    internal bool exclusive;
+    internal float exclusiveVisibility;
     public float spotAngle = 45f;
     public float innerSpotAngle = 30f;
 
@@ -51,6 +53,7 @@ public sealed class RetroLight
 public static class RetroLightSystem
 {
     public const int MaxLights = 32;
+    private const string DebugEnvironmentKey = "ProjetoPSX.Debug.Environment.v1";
 
     private static readonly List<RetroLight> Lights = new();
     private static readonly List<RetroLightingEnvironment> Environments = new();
@@ -111,6 +114,26 @@ public static class RetroLightSystem
         foreach (RetroLightingEnvironment environment in Object.FindObjectsByType<RetroLightingEnvironment>(FindObjectsInactive.Exclude))
             if (environment.isActiveAndEnabled)
                 PushEnvironment(environment);
+    }
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+    private static void RestoreDebugEnvironment()
+    {
+        if (!Debug.isDebugBuild)
+            return;
+        string savedName = PlayerPrefs.GetString(DebugEnvironmentKey, string.Empty);
+        RetroLightingSettings settings = RetroLightingSettings.Instance;
+        if (string.IsNullOrEmpty(savedName) || settings == null || settings.environmentProfiles == null)
+            return;
+        for (int i = 0; i < settings.environmentProfiles.Length; i++)
+        {
+            RetroEnvironmentProfile profile = settings.environmentProfiles[i];
+            if (profile == null || profile.name != savedName)
+                continue;
+            selectedEnvironmentIndex = i;
+            environmentDirty = true;
+            break;
+        }
     }
 
 #if UNITY_EDITOR
@@ -223,6 +246,11 @@ public static class RetroLightSystem
                 continue;
             selectedEnvironmentIndex = index;
             environmentDirty = true;
+            if (Application.isPlaying && Debug.isDebugBuild)
+            {
+                PlayerPrefs.SetString(DebugEnvironmentKey, settings.environmentProfiles[index].name);
+                PlayerPrefs.Save();
+            }
             return true;
         }
         return false;
@@ -311,7 +339,7 @@ public static class RetroLightSystem
                     new Bounds(position, Vector3.one * (light.range * 2f))))
                 continue;
 
-            float score = Vector3.Distance(cameraPosition, position) - light.range;
+            float score = light.exclusive ? float.NegativeInfinity : Vector3.Distance(cameraPosition, position) - light.range;
             count = InsertByScore(light, score, count, budget);
         }
 
@@ -336,7 +364,8 @@ public static class RetroLightSystem
             DirectionData[i] = new Vector4(forward.x, forward.y, forward.z, cosOuter);
             ShapeData[i] = new Vector4(spotScale, Mathf.Max(.01f, light.falloffExponent),
                 Mathf.Clamp(light.bands, 0, 64), Mathf.Clamp01(light.wrap));
-            FacetData[i] = new Vector4(Mathf.Clamp(light.bandSegments, 3, 32), 0f, 0f, 0f);
+            FacetData[i] = new Vector4(Mathf.Clamp(light.bandSegments, 3, 32),
+                light.exclusive ? 1f : 0f, Mathf.Clamp01(light.exclusiveVisibility), 0f);
             Selected[i] = null;
         }
 

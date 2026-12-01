@@ -17,18 +17,6 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &7298473215509183621
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2416260400709500508}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 647ca2457dcf4dcf88cafae5af7932ed, type: 3}
-  m_Name:
-  m_EditorClassIdentifier: Assembly-CSharp::SteppedMeshGroup
 --- !u!4 &699346647437120168
 Transform:
   m_ObjectHideFlags: 0
@@ -45,6 +33,18 @@ Transform:
   - {fileID: 6283551681310870057}
   m_Father: {fileID: 7231791797390308556}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &7298473215509183621
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2416260400709500508}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 647ca2457dcf4dcf88cafae5af7932ed, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SteppedMeshGroup
 --- !u!1 &7502535439468429065
 GameObject:
   m_ObjectHideFlags: 0
@@ -94,6 +94,59 @@ Transform:
   - {fileID: 699346647437120168}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &888810000000000001
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7502535439468429065}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1c9d01e775184085b57ca88a497dbba7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::EnemyAnimatorPlayback
+  animator: {fileID: 888810000000000002}
+  layerIndex: 0
+  transitionDuration: 0.08
+  disableRootMotion: 1
+  stateBindings:
+  - state: 0
+    animatorStatePath: Base Layer.Idle
+  - state: 1
+    animatorStatePath: Base Layer.Idle
+  - state: 2
+    animatorStatePath: Base Layer.L1
+  - state: 3
+    animatorStatePath: Base Layer.L1
+  - state: 4
+    animatorStatePath: Base Layer.L1
+  - state: 5
+    animatorStatePath: Base Layer.Idle
+  - state: 6
+    animatorStatePath: Base Layer.Dash
+  - state: 7
+    animatorStatePath: Base Layer.Idle
+  - state: 8
+    animatorStatePath: Base Layer.Stunned
+  - state: 9
+    animatorStatePath: Base Layer.Idle
+  - state: 10
+    animatorStatePath: Base Layer.Idle
+  deathStatePath: 
+  combatMovementStatePath: Base Layer.Move
+  movementSpeedThreshold: 0.1
+  attackBindings:
+  - attack: {fileID: 11400000, guid: b1000000000000000000000000000003, type: 2}
+    animatorStatePath: Base Layer.L1
+  - attack: {fileID: 11400000, guid: ea2fa8d32776a9d4b96d70e82c8d53b9, type: 2}
+    animatorStatePath: Base Layer.L1
+  - attack: {fileID: 11400000, guid: 8292101807e7c6340bd05f4ac462fcf2, type: 2}
+    animatorStatePath: Base Layer.L1
+  - attack: {fileID: 11400000, guid: d12f7d6036c31d442b8550ad8673aa2b, type: 2}
+    animatorStatePath: Base Layer.L1
+  - attack: {fileID: 11400000, guid: 023a93620778a3a4d865fa670e163eac, type: 2}
+    animatorStatePath: Base Layer.L1
 --- !u!143 &8065122105029396497
 CharacterController:
   m_ObjectHideFlags: 0
@@ -134,6 +187,8 @@ MonoBehaviour:
   isBoss: 1
   bossName: RagDoll
   ignoreWater: 0
+  lockOnAimPoint: {fileID: 0}
+  lockOnAimOffset: {x: 0, y: 0, z: 0}
 --- !u!114 &7038528183464375128
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -181,46 +236,6 @@ MonoBehaviour:
     min: 25
     max: 50
   orbitDirectionMode: 0
---- !u!114 &919822455001184337
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7502535439468429065}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 832b1f8f3e64451597d914c6080e7d12, type: 3}
-  m_Name:
-  m_EditorClassIdentifier: Assembly-CSharp::EnemyAggression
-  initialAggressionPercent:
-    min: 30
-    max: 90
-  minimumAggressionPercent: 0
-  maximumAggressionPercent: 100
-  aggressionChangeRatePerSecond:
-    min: 1
-    max: 3
-  aggressionChangeInterval:
-    min: 5
-    max: 6
-  playerBackTurnedAggressionGain: 5
-  outOfCameraAggressionLoss: -2
-  cameraVisibilityPadding: 1
-  playerFarAggressionDistance: 7
-  playerFarAggressionChangePerSecond: 2
-  damageTakenAggressionChangePerMaxHealthPercent: -1.2
-  lowEnemyHealthPercent: 0.3
-  lowEnemyHealthDecreaseChance: 0.5
-  lowPlayerHealthPercent: 0.5
-  lowPlayerHealthAggressionGainPerSecond: 5
-  highPlayerHealthPercent: 0.9
-  highPlayerHealthAggressionLossPerSecond: 5
-  playerAirborneAggressionChangePerSecond: -1
-  retreatsWhenPlayerTakesEnemyDamage: 1
-  gainsAggressionWhenPlayerTakesEnemyDamage: 0
-  playerDamagedAggressionPercent: 0.1
-  playerDamagedAggressionFlatChange: 2
 --- !u!114 &485302232963280403
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -318,13 +333,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: bd27130c0f0c46e5b35773076480e6fe, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EnemyHealth
-  directorWeight: 20
-  maxHealth: 2000
+  maxHealth: 400
   isUnkillable: 0
+  directorWeight: 20
   maxPoise: 25
-  staggerDuration: 1
-  staggerKnockbackForce: 2
-  staggerKnockbackDuration: 0.07
+  staggerProfile: {fileID: 11400000, guid: 71c5fdf1dd5f4e56a7e752fdd06591dc, type: 2}
   guardingStateColor: {r: 0.55, g: 0.2, b: 0.8, a: 1}
   windupStateColor: {r: 1, g: 0.92156863, b: 0.015686275, a: 1}
   activeStateColor: {r: 1, g: 0, b: 0.6606406, a: 1}
@@ -462,6 +475,50 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EnemyBodyPartDeathParticles
   profile: {fileID: 11400000, guid: 09a285251532b314b82f9448bd08290e, type: 2}
+--- !u!114 &919822455001184337
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7502535439468429065}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 832b1f8f3e64451597d914c6080e7d12, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::EnemyAggression
+  initialAggressionPercent:
+    min: 30
+    max: 90
+  minimumAggressionPercent: 0
+  maximumAggressionPercent: 100
+  aggressionChangeRatePerSecond:
+    min: 1
+    max: 3
+  aggressionChangeInterval:
+    min: 5
+    max: 6
+  playerBackTurnedAggressionGain: 5
+  outOfCameraAggressionLoss: -2
+  cameraVisibilityPadding: 1
+  playerFarAggressionDistance: 7
+  playerFarAggressionChangePerSecond: 2
+  damageTakenAggressionChangePerMaxHealthPercent: -1.2
+  lowEnemyHealthPercent: 0.3
+  lowEnemyHealthDecreaseChance: 0.5
+  lowPlayerHealthPercent: 0.5
+  lowPlayerHealthAggressionGainPerSecond: 5
+  highPlayerHealthPercent: 0.9
+  highPlayerHealthAggressionLossPerSecond: 5
+  playerAirborneAggressionChangePerSecond: -1
+  retreatsWhenPlayerTakesEnemyDamage: 1
+  gainsAggressionWhenPlayerTakesEnemyDamage: 0
+  playerDamagedAggressionPercent: 0.1
+  playerDamagedAggressionFlatChange: 2
+  lockOnAggressionBonus: 20
+  lockOnMinimumAggressionPercent: 50
+  otherLockOnAggressionPenalty: 20
+  otherLockOnMaximumAggressionPercent: 50
 --- !u!1001 &5816699682875420098
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -563,60 +620,7 @@ Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 06861a68d638aa540bb725d52f08de10, type: 3}
   m_PrefabInstance: {fileID: 5816699682875420098}
   m_PrefabAsset: {fileID: 0}
---- !u!114 &888810000000000001
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7502535439468429065}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 1c9d01e775184085b57ca88a497dbba7, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::EnemyAnimatorPlayback
-  animator: {fileID: 888810000000000002}
-  layerIndex: 0
-  transitionDuration: 0.08
-  disableRootMotion: 1
-  stateBindings:
-  - state: 0
-    animatorStatePath: Base Layer.Idle
-  - state: 1
-    animatorStatePath: Base Layer.Idle
-  - state: 2
-    animatorStatePath: Base Layer.L1
-  - state: 3
-    animatorStatePath: Base Layer.L1
-  - state: 4
-    animatorStatePath: Base Layer.L1
-  - state: 5
-    animatorStatePath: Base Layer.Idle
-  - state: 6
-    animatorStatePath: Base Layer.Dash
-  - state: 7
-    animatorStatePath: Base Layer.Idle
-  - state: 8
-    animatorStatePath: Base Layer.Stunned
-  - state: 9
-    animatorStatePath: Base Layer.Idle
-  - state: 10
-    animatorStatePath: Base Layer.Idle
-  deathStatePath: 
-  combatMovementStatePath: Base Layer.Move
-  movementSpeedThreshold: 0.1
-  attackBindings:
-  - attack: {fileID: 11400000, guid: b1000000000000000000000000000003, type: 2}
-    animatorStatePath: Base Layer.L1
-  - attack: {fileID: 11400000, guid: ea2fa8d32776a9d4b96d70e82c8d53b9, type: 2}
-    animatorStatePath: Base Layer.L1
-  - attack: {fileID: 11400000, guid: 8292101807e7c6340bd05f4ac462fcf2, type: 2}
-    animatorStatePath: Base Layer.L1
-  - attack: {fileID: 11400000, guid: d12f7d6036c31d442b8550ad8673aa2b, type: 2}
-    animatorStatePath: Base Layer.L1
-  - attack: {fileID: 11400000, guid: 023a93620778a3a4d865fa670e163eac, type: 2}
-    animatorStatePath: Base Layer.L1
---- !u!1 &888810000000000003 stripped
+--- !u!1 &6663207980913627283 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: 06861a68d638aa540bb725d52f08de10, type: 3}
   m_PrefabInstance: {fileID: 5816699682875420098}
@@ -628,7 +632,7 @@ Animator:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 888810000000000003}
+  m_GameObject: {fileID: 6663207980913627283}
   m_Enabled: 1
   m_Avatar: {fileID: 0}
   m_Controller: {fileID: 9100000, guid: 2c539b9187fbe3541b3d72002c426d9b, type: 2}

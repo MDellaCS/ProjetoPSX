@@ -4,6 +4,13 @@ public enum PlayerAttackPhase { None, Windup, Active, Recovery }
 
 public sealed class PlayerAttackRuntime
 {
+    private System.Collections.Generic.HashSet<(int group, int cycle)> deferredHitSounds;
+    internal bool MarkDeferredHitSound(int group, int cycle)
+    {
+        deferredHitSounds ??= new System.Collections.Generic.HashSet<(int, int)>();
+        return deferredHitSounds.Add((group, cycle));
+    }
+
     public readonly PlayerAttackDefinition Definition;
     public readonly int Damage;
     public readonly int PoiseDamage;
@@ -16,6 +23,7 @@ public sealed class PlayerAttackRuntime
     public readonly float ExtendedArmHitboxHeightOffset;
     public readonly bool IsGrappleAttack;
     public bool HitConfirmed;
+    internal bool CameraShakeReported;
 
     public PlayerAttackRuntime(PlayerAttackDefinition definition, PlayerHeat heat,
         float windupActiveRotationSpeed, float extendedArmHitboxRadius,
@@ -23,7 +31,7 @@ public sealed class PlayerAttackRuntime
     {
         Definition = definition;
         int damage = CombatUnitSettings.PlayerDamage(definition.baseDamage);
-        int poise = definition.basePoiseDamage;
+        int poise = Mathf.Max(0, Mathf.RoundToInt(damage * Mathf.Max(0f, definition.poiseMultiplier)));
         float timing = 1f;
         float consumed = 0f;
         if (definition.kind == PlayerAttackKind.Heavy && heat != null)

@@ -344,9 +344,7 @@ MonoBehaviour:
   maxHealth: 800
   isUnkillable: 0
   maxPoise: 20
-  staggerDuration: 1
-  staggerKnockbackForce: 2
-  staggerKnockbackDuration: 0.07
+  staggerProfile: {fileID: 11400000, guid: 71c5fdf1dd5f4e56a7e752fdd06591dc, type: 2}
   guardingStateColor: {r: 0.55, g: 0.2, b: 0.8, a: 1}
   windupStateColor: {r: 1, g: 0.92156863, b: 0.015686275, a: 1}
   activeStateColor: {r: 1, g: 0.25, b: 0.1, a: 1}

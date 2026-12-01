@@ -32,6 +32,7 @@ public sealed class PlayerMovesetController : MonoBehaviour
     private PlayerMovement movement;
     private PlayerState playerState;
     private PlayerMovesetCatalog catalog;
+    private LocalLightEmitter lightEmitter;
     private string currentNodeId;
     private float activeStartedAt;
     private float comboExpiresAt = float.PositiveInfinity;
@@ -39,7 +40,8 @@ public sealed class PlayerMovesetController : MonoBehaviour
     private AttackGesture currentGesture;
     private AttackGesture pendingGesture;
     private bool startingMovesetNode;
-    private bool aerialComboUsed;
+    private bool aerialLightComboUsed;
+    private bool aerialHeavyComboUsed;
     private float GameplayTime => CombatImpactSystem.GetGameplayTime(this);
 
     public PlayerMovesetDefinition Moveset => moveset;
@@ -72,6 +74,7 @@ public sealed class PlayerMovesetController : MonoBehaviour
                 }
             }
         }
+        ApplyMovesetLight();
         attacks.AttackStarted += OnAttackStarted;
         attacks.AttackActiveEnded += OnAttackActiveEnded;
         attacks.AttackFinished += OnAttackFinished;
@@ -127,6 +130,7 @@ public sealed class PlayerMovesetController : MonoBehaviour
             inputBuffer?.ClearBufferedInputs(ignoreNextFrame: true);
             attacks?.CancelAttack();
             moveset = next;
+            ApplyMovesetLight();
             PlayerPrefs.SetString(DebugMovesetKey, next.name);
             PlayerPrefs.Save();
             if (TryGetComponent(out PlayerHealth health))
@@ -135,6 +139,17 @@ public sealed class PlayerMovesetController : MonoBehaviour
                 heat.ResetHeatForResourceMode();
             return;
         }
+    }
+
+    private void ApplyMovesetLight()
+    {
+        if (lightEmitter == null)
+            lightEmitter = GetComponent<LocalLightEmitter>();
+        LocalLightProfile lightProfile = moveset != null ? moveset.LightProfile : null;
+        if (lightEmitter == null && lightProfile != null)
+            lightEmitter = gameObject.AddComponent<LocalLightEmitter>();
+        if (lightEmitter != null && lightEmitter.Profile != lightProfile)
+            lightEmitter.Profile = lightProfile;
     }
 
     private void TryInput(PlayerAttackInput input)
@@ -324,7 +339,8 @@ public sealed class PlayerMovesetController : MonoBehaviour
             : movement != null && !movement.IsGrounded
                 ? PlayerAttackContext.Air
                 : PlayerAttackContext.Ground;
-        if (context == PlayerAttackContext.Air && aerialComboUsed)
+        if (context == PlayerAttackContext.Air &&
+            (input == PlayerAttackInput.Heavy ? aerialHeavyComboUsed : aerialLightComboUsed))
             return null;
         foreach (PlayerMovesetEntry entry in moveset.entries)
             if (entry != null && entry.input == input && entry.context == context) return moveset.FindNode(entry.targetNodeId);
@@ -379,7 +395,12 @@ public sealed class PlayerMovesetController : MonoBehaviour
         currentNodeId = node.nodeId;
         if (node.attack.context == PlayerAttackContext.Air ||
             (movement != null && !movement.IsGrounded))
-            aerialComboUsed = true;
+        {
+            if (gesture.Input == PlayerAttackInput.Heavy)
+                aerialHeavyComboUsed = true;
+            else
+                aerialLightComboUsed = true;
+        }
         currentGesture = gesture;
         return true;
     }
@@ -396,7 +417,8 @@ public sealed class PlayerMovesetController : MonoBehaviour
     /// <summary>Libera um novo combo aereo ao pular ou aterrissar.</summary>
     public void ResetAerialCombo()
     {
-        aerialComboUsed = false;
+        aerialLightComboUsed = false;
+        aerialHeavyComboUsed = false;
         BreakSequence();
     }
 

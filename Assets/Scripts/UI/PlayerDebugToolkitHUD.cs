@@ -10,6 +10,7 @@ using UnityEngine.UIElements;
 [RequireComponent(typeof(PanelRenderer))]
 public class PlayerDebugToolkitHUD : MonoBehaviour
 {
+    private const string DebugHudVisibleKey = "ProjetoPSX.Debug.HudVisible.v1";
     private static PlayerDebugToolkitHUD activeDpsHud;
     public static bool IsVisible { get; private set; }
     public static bool IsDebugMenuVisible { get; private set; }
@@ -76,9 +77,31 @@ public class PlayerDebugToolkitHUD : MonoBehaviour
     private WaterSensor waterSensor;
     private PlayerLockOn playerLockOn;
 
+    private const string EnemyHealthLockOnKey = "ProjetoPSX.Debug.EnemyHealthLockOnOnly";
+    private VisualElement enemyHealthLayer;
+    private VisualTreeAsset enemyHealthTemplate;
+    private readonly Dictionary<EnemyBase, EnemyHealthView> enemyHealthViews = new();
+    private readonly List<EnemyBase> staleEnemyHealthViews = new();
+    private bool enemyHealthLockOnOnly;
+
+    private sealed class EnemyHealthView
+    {
+        public VisualElement root;
+        public VisualElement fill;
+        public Label health;
+        public Label lastDamage;
+        public Label totalDamage;
+        public CharacterController controller;
+        public int currentHealth = -1;
+        public int maximumHealth = -1;
+    }
+
     private VisualElement rootVisualElement;
     private VisualElement debugPanel;
     private Label debugText;
+    private Label debugEnemyGrab;
+    private int sortingOrderBeforeGrab;
+    private bool grabSortingBoosted;
     private Label waterStateLabel;
     private VisualElement lockOnStickPanel;
     private VisualElement lockOnMousePanel;
@@ -122,7 +145,8 @@ public class PlayerDebugToolkitHUD : MonoBehaviour
             panelRenderer.RegisterUIReloadCallback(HandleUIReload);
 
         ResolvePlayerComponents();
-        SetHudVisible(false);
+        enemyHealthLockOnOnly = PlayerPrefs.GetInt(EnemyHealthLockOnKey, 0) != 0;
+        SetHudVisible(Debug.isDebugBuild && PlayerPrefs.GetInt(DebugHudVisibleKey, 0) == 1);
         SetDebugMenuVisible(false);
     }
 
@@ -141,6 +165,7 @@ public class PlayerDebugToolkitHUD : MonoBehaviour
 
     private void OnDisable()
     {
+        RestoreGrabSortingOrder();
         SetHudVisible(false);
         SetDebugMenuVisible(false);
     }
@@ -150,6 +175,8 @@ public class PlayerDebugToolkitHUD : MonoBehaviour
         if (GameInput.DebugHUDPressed)
         {
             SetHudVisible(!isVisible);
+            PlayerPrefs.SetInt(DebugHudVisibleKey, isVisible ? 1 : 0);
+            PlayerPrefs.Save();
         }
 
         if (GameInput.DebugMenuPressed)
@@ -179,9 +206,15 @@ public class PlayerDebugToolkitHUD : MonoBehaviour
         if (rootVisualElement == null)
             return;
 
+        RestoreGrabSortingOrder();
         if (dpsGraph != null) dpsGraph.generateVisualContent -= DrawDpsGraph;
         if (bpmTimeline != null) bpmTimeline.generateVisualContent -= DrawBpmTimeline;
         this.rootVisualElement = rootVisualElement;
+        enemyHealthViews.Clear();
+        enemyHealthLayer = rootVisualElement.Q<VisualElement>("debug-enemy-health-layer");
+        enemyHealthLayer?.Clear();
+        if (enemyHealthTemplate == null)
+            enemyHealthTemplate = Resources.Load<VisualTreeAsset>("Debug/EnemyHealthOverlay");
         bpmPanel = rootVisualElement.Q<VisualElement>("debug-bpm-panel");
         bpmTimeline = rootVisualElement.Q<VisualElement>("debug-bpm-timeline");
         bpmIntervals = rootVisualElement.Q<VisualElement>("debug-bpm-intervals");
@@ -201,6 +234,8 @@ public class PlayerDebugToolkitHUD : MonoBehaviour
         debugPanelVisible = false;
         if (debugPanel != null) debugPanel.style.display = DisplayStyle.None;
         debugText = rootVisualElement.Q<Label>("debug-text");
+        debugEnemyGrab = rootVisualElement.Q<Label>("debug-enemy-grab");
+        debugEnemyGrab?.BringToFront();
         waterStateLabel = rootVisualElement.Q<Label>("water-state-label");
         lockOnStickPanel = rootVisualElement.Q<VisualElement>("lockon-debug-stick");
         lockOnMousePanel = rootVisualElement.Q<VisualElement>("lockon-debug-mouse");
@@ -238,6 +273,8 @@ public class PlayerDebugToolkitHUD : MonoBehaviour
 
     private void LateUpdate()
     {
+        UpdateEnemyHealthViews();
+        UpdateEnemyGrabDebug();
         UpdateLockOnDebug();
         if (waterStateLabel == null)
             return;
@@ -286,6 +323,123 @@ public class PlayerDebugToolkitHUD : MonoBehaviour
         waterStateLabel.style.top = (Screen.height - screen.y) * scaleY -
             labelHeight;
         waterStateLabel.style.display = DisplayStyle.Flex;
+    }
+
+    private void UpdateEnemyGrabDebug()
+    {
+        if (debugEnemyGrab == null) return;
+        EnemyGrabController grab = playerState != null ? playerState.ActiveEnemyGrab : null;
+        bool visible = DebugGizmoSettings.Enabled(DebugGizmoGroup.EnemyGrab) &&
+            playerState != null && playerState.IsGrabbed() && grab != null && grab.IsActive;
+        debugEnemyGrab.style.display = visible ? DisplayStyle.Flex : DisplayStyle.None;
+        if (visible && !grabSortingBoosted && panelRenderer != null)
+        {
+            sortingOrderBeforeGrab = panelRenderer.sortingOrder;
+            panelRenderer.sortingOrder = short.MaxValue;
+            grabSortingBoosted = true;
+        }
+        else if (!visible)
+            RestoreGrabSortingOrder();
+        if (visible)
+            debugEnemyGrab.text = "GRAB: " + grab.EscapeProgress.ToString("0.0") +
+                " / " + grab.EscapeTarget.ToString("0.0");
+    }
+
+    private void RestoreGrabSortingOrder()
+    {
+        if (!grabSortingBoosted) return;
+        if (panelRenderer != null) panelRenderer.sortingOrder = sortingOrderBeforeGrab;
+        grabSortingBoosted = false;
+    }
+
+    private void UpdateEnemyHealthViews()
+    {
+        if (enemyHealthLayer == null || rootVisualElement == null)
+            return;
+        bool visible = DebugGizmoSettings.Enabled(DebugGizmoGroup.EnemyHealth);
+        enemyHealthLayer.style.display = visible ? DisplayStyle.Flex : DisplayStyle.None;
+        if (!visible || enemyHealthTemplate == null)
+            return;
+        Camera camera = Camera.main;
+        if (camera == null || rootVisualElement.panel == null)
+        {
+            enemyHealthLayer.style.display = DisplayStyle.None;
+            return;
+        }
+        float scaleX = rootVisualElement.resolvedStyle.width / Mathf.Max(1f, Screen.width);
+        float scaleY = rootVisualElement.resolvedStyle.height / Mathf.Max(1f, Screen.height);
+        if (scaleX <= 0f || scaleY <= 0f) return;
+
+        staleEnemyHealthViews.Clear();
+        foreach (var pair in enemyHealthViews)
+            if (pair.Key == null || !pair.Key.isActiveAndEnabled || pair.Key.IsDead)
+                staleEnemyHealthViews.Add(pair.Key);
+        foreach (EnemyBase stale in staleEnemyHealthViews)
+        {
+            enemyHealthViews[stale].root.RemoveFromHierarchy();
+            enemyHealthViews.Remove(stale);
+        }
+
+        bool showDamage = DebugGizmoSettings.Enabled(DebugGizmoGroup.DamageNumbers);
+        foreach (EnemyBase enemy in EnemyBase.ActiveEnemies)
+        {
+            if (enemy == null || enemy.IsDead || !enemy.isActiveAndEnabled) continue;
+            if (!enemyHealthViews.TryGetValue(enemy, out EnemyHealthView view))
+            {
+                VisualElement element = enemyHealthTemplate.CloneTree().Q<VisualElement>("enemy-health");
+                if (element == null) return;
+                view = new EnemyHealthView
+                {
+                    root = element,
+                    fill = element.Q<VisualElement>("enemy-health-fill"),
+                    health = element.Q<Label>("enemy-health-value"),
+                    lastDamage = element.Q<Label>("enemy-last-damage"),
+                    totalDamage = element.Q<Label>("enemy-total-damage"),
+                    controller = enemy.GetComponent<CharacterController>()
+                };
+                enemyHealthLayer.Add(element);
+                enemyHealthViews.Add(enemy, view);
+            }
+            if (enemyHealthLockOnOnly && !enemy.IsPlayerLockTarget)
+            {
+                view.root.style.display = DisplayStyle.None;
+                continue;
+            }
+            Bounds bounds = view.controller != null && view.controller.enabled
+                ? view.controller.bounds : new Bounds(enemy.transform.position + Vector3.up, Vector3.up * 2f);
+            Vector3 screen = camera.WorldToScreenPoint(new Vector3(bounds.center.x,
+                bounds.max.y + .8f, bounds.center.z));
+            if (screen.z <= 0f)
+            {
+                view.root.style.display = DisplayStyle.None;
+                continue;
+            }
+            view.root.style.display = DisplayStyle.Flex;
+            view.root.style.left = screen.x * scaleX - 110f;
+            view.root.style.top = (Screen.height - screen.y) * scaleY - 22f;
+            int current = enemy.CurrentHealth;
+            int maxHealth = enemy.MaxHealth;
+            if (view.currentHealth != current || view.maximumHealth != maxHealth)
+            {
+                view.currentHealth = current;
+                view.maximumHealth = maxHealth;
+                view.fill.style.width = Length.Percent(Mathf.Clamp01((float)current / Mathf.Max(1, maxHealth)) * 100f);
+                view.health.text = current + " / " + maxHealth;
+            }
+            if (showDamage && DamageNumber.TryGetEnemyValues(enemy.transform,
+                    out string last, out string total, out float opacity))
+            {
+                view.lastDamage.text = last;
+                view.totalDamage.text = total;
+                view.lastDamage.style.opacity = opacity;
+                view.totalDamage.style.opacity = opacity;
+            }
+            else
+            {
+                view.lastDamage.text = string.Empty;
+                view.totalDamage.text = string.Empty;
+            }
+        }
     }
 
     private void ResolvePlayerComponents()
@@ -633,6 +787,7 @@ public class PlayerDebugToolkitHUD : MonoBehaviour
         BindButton(root, "god-mode-button", ToggleGodMode);
         BindButton(root, "combat-override-button", CycleCombatOverride);
         BindButton(root, "kill-player-button", KillPlayer);
+        BindButton(root, "kill-player-immediately-button", KillPlayerImmediately);
         BindButton(root, "slow-motion-button", ToggleSlowMotion);
         BindButton(root, "debug-time-scale-apply", ApplyDebugTimeScale);
         BindButton(root, "debug-bpm-apply", ApplyDebugBpm);
@@ -706,7 +861,7 @@ public class PlayerDebugToolkitHUD : MonoBehaviour
         {
             cameraFollow.DebugSetProfile(null, false);
             SetDebugMenuVisible(false);
-        }) { text = cameraFollow.IsDebugProfileOverride ? "SCENE DEFAULT" : "SCENE DEFAULT [ACTIVE]" };
+        }) { text = cameraFollow.IsDebugProfileOverride ? "MOVESET DEFAULT" : "MOVESET DEFAULT [ACTIVE]" };
         debugSubmenuList.Add(sceneButton);
         CameraFollowProfile[] profiles = Resources.LoadAll<CameraFollowProfile>("CameraFollowProfiles");
         System.Array.Sort(profiles, (a, b) => string.Compare(a.name, b.name, System.StringComparison.OrdinalIgnoreCase));
@@ -729,6 +884,10 @@ public class PlayerDebugToolkitHUD : MonoBehaviour
         debugSubmenuList.style.display = DisplayStyle.None;
         debugGizmoList.style.display = DisplayStyle.Flex;
         BindGizmoToggle("gizmo-debug-hud", DebugGizmoGroup.DebugHud);
+        BindGizmoToggle("gizmo-enemy-grab", DebugGizmoGroup.EnemyGrab);
+        BindGizmoToggle("gizmo-enemy-health", DebugGizmoGroup.EnemyHealth);
+        Toggle lockOnOnly = debugGizmoList.Q<Toggle>("gizmo-enemy-health-lockon");
+        lockOnOnly?.SetValueWithoutNotify(enemyHealthLockOnOnly);
         BindGizmoToggle("gizmo-enemy-aggression", DebugGizmoGroup.EnemyAggression);
         BindGizmoToggle("gizmo-player-current-attack", DebugGizmoGroup.PlayerCurrentAttack);
         BindGizmoToggle("gizmo-player-bpm", DebugGizmoGroup.PlayerAttackBpm);
@@ -761,6 +920,15 @@ public class PlayerDebugToolkitHUD : MonoBehaviour
         if (debugGizmoList == null || boundGizmoRoot == debugGizmoList) return;
         boundGizmoRoot = debugGizmoList;
         RegisterGizmoToggle("gizmo-debug-hud", DebugGizmoGroup.DebugHud);
+        RegisterGizmoToggle("gizmo-enemy-grab", DebugGizmoGroup.EnemyGrab);
+        RegisterGizmoToggle("gizmo-enemy-health", DebugGizmoGroup.EnemyHealth);
+        Toggle lockOnOnly = debugGizmoList.Q<Toggle>("gizmo-enemy-health-lockon");
+        lockOnOnly?.RegisterValueChangedCallback(evt =>
+        {
+            enemyHealthLockOnOnly = evt.newValue;
+            PlayerPrefs.SetInt(EnemyHealthLockOnKey, evt.newValue ? 1 : 0);
+            PlayerPrefs.Save();
+        });
         RegisterGizmoToggle("gizmo-enemy-aggression", DebugGizmoGroup.EnemyAggression);
         RegisterGizmoToggle("gizmo-player-current-attack", DebugGizmoGroup.PlayerCurrentAttack);
         RegisterGizmoToggle("gizmo-player-bpm", DebugGizmoGroup.PlayerAttackBpm);
@@ -882,6 +1050,14 @@ public class PlayerDebugToolkitHUD : MonoBehaviour
         if (!Debug.isDebugBuild || playerHealth == null) return;
         playerHealth.DebugKillPlayer();
         SetActionStatus("Player killed.");
+    }
+
+    private void KillPlayerImmediately()
+    {
+        if (!Debug.isDebugBuild || playerHealth == null ||
+            !playerHealth.TryGetComponent(out PlayerGameOver gameOver)) return;
+        gameOver.DebugDieImmediately();
+        SetActionStatus("Player killed immediately.");
     }
 
     private void ToggleSlowMotion()

@@ -101,6 +101,7 @@ public sealed class EnemyDebug : MonoBehaviour
         aggressionStyle = new GUIStyle(GUI.skin.label)
         {
             alignment = TextAnchor.MiddleCenter,
+            font = DamageNumberSettings.Instance.Style.font,
             fontStyle = FontStyle.Bold,
             fontSize = 24
         };

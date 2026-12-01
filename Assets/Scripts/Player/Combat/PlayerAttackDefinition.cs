@@ -245,8 +245,8 @@ public sealed class PlayerAttackDefinition : ScriptableObject
     [Tooltip("Dano base em unidades, convertido pelo valor global de dano do jogador antes de Heat.")]
     [InspectorName("Dano base (unidades)")]
     [Min(0)] public int baseDamage = 10;
-    [Tooltip("Dano base de Poise antes das regras de Heat.")]
-    [Min(0)] public int basePoiseDamage = 10;
+    [Tooltip("Multiplica o dano de Poise baseado no dano base do ataque. 1 usa o mesmo valor; valores menores ou maiores reduzem ou aumentam o Poise causado.")]
+    [Min(0f)] public float poiseMultiplier = 1f;
 
     [Header("Movement")]
     [Tooltip("Permite que o jogador se mova durante todas as fases do ataque usando a porcentagem de velocidade do moveset. Quando ativo, ignora o perfil de movimento.")]

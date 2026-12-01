@@ -55,6 +55,29 @@ public sealed class EnemyAttackController : MonoBehaviour
 
     public bool HasAvailableOpening() => selector != null && selector.HasOpening();
 
+    internal bool TryPlanOpening(out EnemyMoveNode node, out bool requiresDirector)
+    {
+        node = null;
+        requiresDirector = false;
+        return selector != null && selector.TryPlanOpening(out node, out requiresDirector);
+    }
+
+    internal bool CanKeepPlannedOpening(EnemyMoveNode node) =>
+        node != null && selector != null && selector.CanPlan(node.attack);
+
+    internal bool IsPlannedOpeningReady(EnemyMoveNode node) =>
+        node != null && selector != null && selector.IsValid(node.attack);
+
+    internal bool TryBeginPlannedOpening(EnemyMoveNode node, bool requiresDirector)
+    {
+        if (!IsPlannedOpeningReady(node)) return false;
+        if (requiresDirector && !EnemyDirector.RequestAttackTurn(owner)) return false;
+        attacksInSequence = 0;
+        if (BeginOrQueueAttack(node, null)) return true;
+        if (requiresDirector) EnemyDirector.ReleaseAttackTurn(owner);
+        return false;
+    }
+
     public bool HasAvailableAttackWithTag(string tag) => selector != null &&
         selector.HasValidAttackWithTag(tag);
 
@@ -85,6 +108,27 @@ public sealed class EnemyAttackController : MonoBehaviour
             return true;
         if (needsDirector)
             EnemyDirector.ReleaseAttackTurn(owner);
+        return false;
+    }
+
+    /// <summary>Solicita uma abertura especifica respeitando suas condicoes e o Director.</summary>
+    public bool TryBeginOpening(EnemyAttackDefinition attack)
+    {
+        if (attack == null || selector == null || moveset?.openings == null)
+            return false;
+        foreach (EnemyMovesetOpening opening in moveset.openings)
+        {
+            EnemyMoveNode node = opening == null ? null : moveset.FindNode(opening.targetNodeId);
+            if (node == null || node.attack != attack || opening.selectionWeight <= 0f ||
+                !selector.IsValid(attack))
+                continue;
+            if (opening.requiresDirectorAuthorization && !EnemyDirector.RequestAttackTurn(owner))
+                return false;
+            attacksInSequence = 0;
+            if (BeginOrQueueAttack(node, null)) return true;
+            if (opening.requiresDirectorAuthorization) EnemyDirector.ReleaseAttackTurn(owner);
+            return false;
+        }
         return false;
     }
 
@@ -208,6 +252,7 @@ public sealed class EnemyAttackController : MonoBehaviour
         if (CurrentAttack == null) return;
         TickMovement();
         hitboxes.Tick(PhaseProgress);
+        if (owner.IsGrabbing) return;
         phaseTimer -= Time.deltaTime;
         bool endEarly = owner.ShouldEndAttackActivePhaseEarly(CurrentAttack);
         if (endEarly || phaseTimer <= 0f)
@@ -220,6 +265,7 @@ public sealed class EnemyAttackController : MonoBehaviour
             if (!endEarly)
                 TickMovementAtPhaseEnd();
             hitboxes.Tick(1f);
+            if (owner.IsGrabbing) return;
             EnterRecovery();
         }
     }
@@ -236,7 +282,19 @@ public sealed class EnemyAttackController : MonoBehaviour
             BeginContinuation();
             return;
         }
-        if (phaseTimer <= 0f) FinishOrContinue();
+        if (phaseTimer <= 0f && !owner.ShouldHoldAttackRecoveryPhase(CurrentAttack))
+            FinishOrContinue();
+    }
+
+    internal float RecoveryElapsed => recoveryElapsed;
+
+    internal void RewindRecoveryTime(float seconds)
+    {
+        if (CurrentAttack == null || CurrentPhase != EnemyAttackPhase.Recovery)
+            return;
+        float duration = Mathf.Max(0f, CurrentAttack.RecoveryDuration);
+        recoveryElapsed = Mathf.Max(0f, Mathf.Min(recoveryElapsed, duration) - Mathf.Max(0f, seconds));
+        phaseTimer = duration - recoveryElapsed;
     }
 
     private void TickMovement()
@@ -352,6 +410,7 @@ public sealed class EnemyAttackController : MonoBehaviour
 
     public void CancelAttack()
     {
+        owner?.CancelEnemyGrab();
         EnemyAttackRuntime ended = CurrentAttack;
         if (!string.IsNullOrWhiteSpace(queuedSpecialAttackId))
         {

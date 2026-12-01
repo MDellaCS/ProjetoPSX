@@ -35,12 +35,11 @@ public sealed class EnemyHealth : MonoBehaviour
     [Min(1)] [SerializeField] private int maxPoise = 60;
 
     [Header("Stagger")]
-    [Tooltip("Tempo em que Stagger impede o inimigo de agir.")]
-    [Min(0f)] [SerializeField] private float staggerDuration = .8f;
-    [Tooltip("Forca horizontal aplicada ao receber Stagger.")]
-    [Min(0f)] [SerializeField] private float staggerKnockbackForce = 8f;
-    [Tooltip("Duracao do deslocamento causado por Stagger.")]
-    [Min(0f)] [SerializeField] private float staggerKnockbackDuration = .2f;
+    [Tooltip("Perfil que define a duracao e o deslocamento do stagger deste inimigo.")]
+    [SerializeField] private EnemyStaggerProfile staggerProfile;
+
+    private float StaggerDuration => staggerProfile != null ? staggerProfile.staggerDuration : 1f;
+    private float StaggerKnockbackDistance => staggerProfile != null ? staggerProfile.staggerKnockbackDistance : .14f;
 
     [Header("Visual Feedback")]
     [Tooltip("Cor aplicada enquanto o inimigo esta bloqueando ataques.")]
@@ -168,8 +167,13 @@ public sealed class EnemyHealth : MonoBehaviour
         Vector3 impactPosition = default,
         bool hasImpactPosition = false,
         Transform attacker = null,
-        Vector3 particleImpactDirection = default)
+        Vector3 particleImpactDirection = default,
+        CombatReactionType deathReaction = CombatReactionType.DefaultStagger,
+        float deathLaunchSpeed = 0f,
+        PlayerAttackRuntime playerAttackRuntime = null)
     {
+        Vector3 inheritedVelocity = movement.EntityCharacterController != null
+            ? movement.EntityCharacterController.velocity : Vector3.zero;
         damageDealt = 0;
         poiseResult = default;
         if (IsDead) return false;
@@ -178,7 +182,7 @@ public sealed class EnemyHealth : MonoBehaviour
                 attackerPosition))
             return false;
         if (fromPlayerAttack && dodge != null &&
-            dodge.TryAvoidPlayerAttack(playerAttackReach, damage))
+            dodge.TryAvoidPlayerAttack(playerAttackReach, damage, playerAttackRuntime))
             return false;
         if (fromPlayerAttack)
             movement.CancelSlideLaunchHorizontalImpulse();
@@ -209,11 +213,33 @@ public sealed class EnemyHealth : MonoBehaviour
                     resolvedDirection, impactPosition, hasImpactPosition,
                     attackerPosition, fromPlayerAttack,
                     particleImpactDirection);
+                if (poiseResult.CanReact)
+                {
+                    bool forwards = deathReaction == CombatReactionType.LaunchForwards ||
+                        deathReaction == CombatReactionType.LaunchUpForwards;
+                    bool backwards = deathReaction == CombatReactionType.LaunchBackwards;
+                    if ((forwards || backwards) && movement.CanBeLaunchedForwards)
+                    {
+                        Vector3 launchDirection = transform.position - attackerPosition;
+                        launchDirection.y = 0f;
+                        if (launchDirection.sqrMagnitude < .0001f)
+                            launchDirection = resolvedDirection;
+                        if (backwards) launchDirection = -launchDirection;
+                        Vector3 launchVelocity = launchDirection.normalized *
+                            CombatPoiseSystem.Instance.CalculateLaunchForce(damageDealt);
+                        inheritedVelocity.x = launchVelocity.x;
+                        inheritedVelocity.z = launchVelocity.z;
+                    }
+                    if ((deathReaction == CombatReactionType.LaunchUp ||
+                        deathReaction == CombatReactionType.LaunchUpForwards) &&
+                        movement.CanBeLaunchedUp)
+                        inheritedVelocity.y = deathLaunchSpeed;
+                }
                 owner.RaiseHealthChanged();
                 CombatParticleSystem.ReportEnemyDamage(owner, damageDealt,
                     true, particleDirection, impactPosition, hasImpactPosition, gore,
-                    finalHitDamage, MaxHealth);
-                Die(damageDealt, resolvedDirection, particleDirection);
+                    finalHitDamage, MaxHealth, inheritedVelocity);
+                Die(damageDealt, resolvedDirection, particleDirection, inheritedVelocity);
                 return true;
             }
         }
@@ -233,17 +259,16 @@ public sealed class EnemyHealth : MonoBehaviour
 
     public void ApplyPoiseStagger(Vector3 attackerPosition, bool superStagger)
     {
-        if (IsDead) return;
+        if (IsDead || !owner.AllowsStagger) return;
         ClearGrappleStaggerLock();
         dodge?.CancelDodge();
         owner.CancelTaunt();
         bool wasAlreadyStaggered = owner.CurrentState == EnemyBase.State.Staggered;
         isGuardBreakStagger = false;
-        movement.ApplyKnockback(attackerPosition, staggerKnockbackForce,
-            staggerKnockbackDuration);
+        movement.ApplyKnockback(attackerPosition, StaggerKnockbackDistance);
         attacks.CancelAttack();
         brain.CancelReposition();
-        staggerTimer = staggerDuration * (superStagger ? 2f : 1f);
+        staggerTimer = StaggerDuration * (superStagger ? 2f : 1f);
         owner.CurrentState = EnemyBase.State.Staggered;
         if (!wasAlreadyStaggered)
             guard?.NotifyStaggerStarted();
@@ -314,11 +339,10 @@ public sealed class EnemyHealth : MonoBehaviour
 
     internal void ApplyGuardBreakStagger(Vector3 attackerPosition, float duration)
     {
-        if (IsDead || movement.IsLaunched)
+        if (IsDead || !owner.AllowsStagger || movement.IsLaunched)
             return;
 
-        movement.ApplyKnockback(attackerPosition, staggerKnockbackForce,
-            staggerKnockbackDuration);
+        movement.ApplyKnockback(attackerPosition, StaggerKnockbackDistance);
         attacks.CancelAttack();
         brain.CancelReposition();
         staggerTimer = Mathf.Max(0f, duration);
@@ -330,7 +354,7 @@ public sealed class EnemyHealth : MonoBehaviour
     /// <summary>Aplica o Stagger fixo de uma colisao contra superficie.</summary>
     internal void ApplyStaticImpactStagger(float duration)
     {
-        if (IsDead) return;
+        if (IsDead || !owner.AllowsStagger) return;
         dodge?.CancelDodge();
         owner.CancelTaunt();
         attacks.CancelAttack();
@@ -444,13 +468,13 @@ public sealed class EnemyHealth : MonoBehaviour
     }
 
     private void Die(int lethalDamage, Vector3 impactDirection,
-        Vector3 particleImpactDirection)
+        Vector3 particleImpactDirection, Vector3 inheritedVelocity)
     {
         if (IsDead) return;
         GetComponent<PracticeDummy>()?.CreateRespawnInstance();
         IsDead = true;
         GetComponentInChildren<EnemyBodyPartDeathParticles>(true)?.EmitDeathParts(
-            particleImpactDirection, lethalDamage);
+            particleImpactDirection, lethalDamage, inheritedVelocity);
         owner.RaiseDied();
         Destroy(gameObject);
     }

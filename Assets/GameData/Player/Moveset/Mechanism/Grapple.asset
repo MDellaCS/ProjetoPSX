@@ -16,12 +16,13 @@ MonoBehaviour:
   kind: 0
   context: 0
   windupDuration: 0.03
-  activeDuration: 0.4
+  activeDuration: 0.25
   recoveryDuration: 0
   cooldownDuration: 0.65
   holdActiveUntilGrounded: 0
   baseDamage: 3
-  basePoiseDamage: 20
+  poiseMultiplier: 1
+  allowMovementWhileAttacking: 0
   movementProfile: {fileID: 11400000, guid: 726fc32666db41c3bae0b1a91738b02f, type: 2}
   movement:
     forwardDistance: 0.6
@@ -95,7 +96,7 @@ MonoBehaviour:
     primaryAnchorId: 
     secondaryAnchorId: 
     startLocalPosition: {x: 0.36, y: 0.36, z: 0}
-    endLocalPosition: {x: 0, y: 0.36, z: 15}
+    endLocalPosition: {x: 0, y: 0.36, z: 16}
     startLocalEuler: {x: 0, y: 0, z: 0}
     endLocalEuler: {x: 0, y: 0, z: 0}
     orbitStartAngleDegrees: 0
@@ -182,7 +183,7 @@ MonoBehaviour:
     capsuleAxis: 2
     boxSize: {x: 1, y: 1, z: 1}
     activeStartNormalized: 0
-    activeEndNormalized: 0.5
+    activeEndNormalized: 1
     trajectoryRepeats: 0
     alternateRepeatSide: 0
     hitGroup: 0

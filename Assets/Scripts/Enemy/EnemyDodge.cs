@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using UnityEngine;
 using UnityEngine.Serialization;
 
@@ -27,12 +28,27 @@ public sealed class EnemyDodge : MonoBehaviour
     [Tooltip("Mudanca em pontos percentuais na agressividade a cada salto concluido. Valor positivo aumenta, negativo reduz e 0 mantem a agressividade.")]
     [SerializeField] private float aggressionChangePerDodge;
 
+    [Tooltip("Impede iniciar esquivas durante a recuperacao dos ataques ou enquanto estiver em stagger.")]
+    [SerializeField] private bool blockDuringRecoveryAndStagger;
+    [Tooltip("Aplica a penalidade global de chance de esquiva enquanto estiver no ar.")]
+    [SerializeField] private bool applyAirborneChanceMultiplier = true;
+
+    [Header("Extensoes")]
+    [Tooltip("Modulo opcional que controla o movimento da esquiva. Vazio usa o salto para tras padrao.")]
+    [SerializeField] private EnemyDodgeMovement movementOverride;
+    [Tooltip("Chance de solicitar o ataque escolhido apos terminar a esquiva. Zero desativa a tentativa.")]
+    [Range(0f, 100f)] [SerializeField] private float followupAttackChance;
+    [Tooltip("Ataque a solicitar apos a esquiva. Deve ser uma abertura valida do moveset e obter autorizacao normal do Director.")]
+    [SerializeField] private EnemyAttackDefinition followupAttack;
+
     [Header("Retreat")]
     [Tooltip("Distancia fixa adicionada a cada salto para tras.")]
     [Min(0f)] [SerializeField] private float baseHopDistance = .4f;
     [Tooltip("Multiplica o alcance horizontal real da hitbox do ataque do jogador, incluindo sua distancia ao centro do player, para definir a distancia de cada salto.")]
     [FormerlySerializedAs("attackRadiusDistanceMultiplier")]
     [Min(0f)] [SerializeField] private float attackReachDistanceMultiplier = 1.5f;
+    [Tooltip("Distancia maxima de cada salto, incluindo desvio lateral, em metros. Zero remove o limite.")]
+    [Min(0f)] [SerializeField] private float maximumHopDistance;
     [Tooltip("Deslocamento lateral minimo, em metros, aplicado aleatoriamente a cada salto de esquiva. Valores negativos vao para a esquerda e positivos para a direita do inimigo.")]
     [SerializeField] private float minimumLateralDodgeOffset = -.25f;
     [Tooltip("Deslocamento lateral maximo, em metros, aplicado aleatoriamente a cada salto de esquiva. Valores negativos vao para a esquerda e positivos para a direita do inimigo.")]
@@ -48,14 +64,12 @@ public sealed class EnemyDodge : MonoBehaviour
     private EnemyDecisions brain;
     private EnemyMovement movement;
     private EnemyAttackController attacks;
-    private float hopTimeRemaining;
-    private float hopDistance;
-    private float currentHopTravelDistance;
     private float cooldownRemaining;
     private float protectionRemaining;
-    private float continuationTimeRemaining;
-    private Vector3 currentHopDirection;
-    private int continuationsStarted;
+    private IEnemyDodgeMovement activeMovement;
+    private DefaultDodgeMovement defaultMovement;
+    private sealed class DodgeDecision { public bool accepted; }
+    private readonly ConditionalWeakTable<PlayerAttackRuntime, DodgeDecision> attackDecisions = new();
 
     internal bool IsDodging => owner != null &&
         owner.CurrentState == EnemyBase.State.Dodging;
@@ -77,25 +91,44 @@ public sealed class EnemyDodge : MonoBehaviour
     {
         cooldownRemaining = Mathf.Max(0f, cooldownRemaining - Time.deltaTime);
         if (!IsDodging)
+        {
+            if (activeMovement != null)
+            {
+                activeMovement.End(true);
+                activeMovement = null;
+                cooldownRemaining = dodgeCooldown;
+            }
             protectionRemaining = Mathf.Max(0f,
                 protectionRemaining - Time.deltaTime);
+        }
     }
 
-    internal bool TryAvoidPlayerAttack(float attackReach, int incomingDamage)
+    internal bool TryAvoidPlayerAttack(float attackReach, int incomingDamage,
+        PlayerAttackRuntime attackRuntime = null)
     {
         if (!isActiveAndEnabled || owner == null ||
             !owner.CanPracticeDummyDodge)
-            return false;
+            return RejectAttack(attackRuntime);
+        if (blockDuringRecoveryAndStagger &&
+            (owner.CurrentState == EnemyBase.State.Recovery ||
+             owner.CurrentState == EnemyBase.State.Staggered))
+            return RejectAttack(attackRuntime);
         // Agua funda: sem esquiva (configuravel no WaterProfile).
         if (owner.Water != null && !owner.Water.AllowsDash)
-            return false;
-        if (owner != null && owner.CurrentState == EnemyBase.State.Taunting)
-            return false;
+            return RejectAttack(attackRuntime);
+        if (owner.CurrentState == EnemyBase.State.Taunting)
+            return RejectAttack(attackRuntime);
         if (IsAvoidingPlayerAttacks)
+        {
+            if (attackRuntime != null && !attackDecisions.TryGetValue(attackRuntime, out _))
+                attackDecisions.Add(attackRuntime, new DodgeDecision { accepted = true });
             return true;
+        }
+        if (attackRuntime != null && attackDecisions.TryGetValue(attackRuntime, out DodgeDecision prior))
+            return prior.accepted;
         // Durante o puxao do grapple o movimento e controlado externamente.
-        if (owner != null && owner.IsGrapplePulled)
-            return false;
+        if (owner.IsGrapplePulled)
+            return RejectAttack(attackRuntime);
         if (owner == null || owner.IsDead || brain == null ||
             movement == null || movement.IsLaunchedForwards ||
             !CanInterruptCurrentState() ||
@@ -104,20 +137,24 @@ public sealed class EnemyDodge : MonoBehaviour
             !EnemyDirector.CanDodgeIncomingDamage(
                 incomingDamage, owner.MaxHealth))
         {
-            return false;
+            return RejectAttack(attackRuntime);
         }
 
 
-        bool isAirborne = movement.IsLaunched || !movement.IsGrounded;
+        bool isAirborne = movement.IsLaunched || movement.IsLaunchedForwards;
         float effectiveChance = dodgeChanceOnHit *
-            EnemyDirector.GetDodgeChanceMultiplier(isAirborne);
-        if (Random.value * 100f >= effectiveChance)
+            (applyAirborneChanceMultiplier ? EnemyDirector.GetDodgeChanceMultiplier(isAirborne) : 1f);
+        bool accepted = Random.value * 100f < effectiveChance;
+        EnemyDodgeMovement customMovement = movementOverride != null && movementOverride.isActiveAndEnabled
+            ? movementOverride : null;
+        if (accepted && customMovement != null &&
+            !customMovement.CanBegin(owner, movement, brain.Target, attackReach))
+            accepted = false;
+        if (attackRuntime != null)
+            attackDecisions.Add(attackRuntime, new DodgeDecision { accepted = accepted });
+        if (!accepted)
             return false;
 
-        hopDistance = baseHopDistance +
-            Mathf.Max(0f, attackReach) * attackReachDistanceMultiplier;
-        continuationsStarted = 0;
-        continuationTimeRemaining = 0f;
         if (owner.CurrentState == EnemyBase.State.Guarding)
             owner.CancelGuardForDodge();
         if (owner.CurrentState == EnemyBase.State.Staggered)
@@ -126,8 +163,17 @@ public sealed class EnemyDodge : MonoBehaviour
         brain.CancelReposition();
         movement.PrepareForDodge();
         owner.CurrentState = EnemyBase.State.Dodging;
-        StartHop();
+        defaultMovement ??= new DefaultDodgeMovement(this);
+        activeMovement = customMovement != null ? customMovement : defaultMovement;
+        activeMovement.Begin(owner, movement, brain.Target, attackReach);
         return true;
+    }
+
+    private bool RejectAttack(PlayerAttackRuntime attackRuntime)
+    {
+        if (attackRuntime != null && !attackDecisions.TryGetValue(attackRuntime, out _))
+            attackDecisions.Add(attackRuntime, new DodgeDecision { accepted = false });
+        return false;
     }
 
     private bool CanInterruptCurrentState()
@@ -146,99 +192,129 @@ public sealed class EnemyDodge : MonoBehaviour
 
     internal Vector3 TickDodge()
     {
-        if (!IsDodging)
+        if (!IsDodging || activeMovement == null)
             return Vector3.zero;
-
-        if (continuationTimeRemaining > 0f)
-        {
-            continuationTimeRemaining -= Time.deltaTime;
-            if (continuationTimeRemaining <= 0f)
-                StartHop();
-            else
-            {
-                FacePlayer();
-                return Vector3.zero;
-            }
-        }
-
-        FacePlayer();
-        Vector3 retreatVelocity = currentHopDirection *
-            (currentHopTravelDistance / Mathf.Max(.01f, hopDuration));
-        hopTimeRemaining -= Time.deltaTime;
-        if (hopTimeRemaining <= 0f)
-        {
-            owner?.OnDodgeHopCompleted(tauntChanceBoostAfterDodge,
-                aggressionChangePerDodge);
-            if (continuationsStarted < maximumContinuations &&
-                Random.value * 100f < continuationChance)
-            {
-                continuationsStarted++;
-                continuationTimeRemaining = continuationInterval;
-                if (continuationTimeRemaining <= 0f)
-                    StartHop();
-            }
-            else
-                FinishDodge();
-        }
+        Vector3 velocity = activeMovement.Tick(out bool finished);
+        if (finished)
+            FinishDodge();
         if (owner != null && owner.Water != null)
-            retreatVelocity *= owner.Water.DashDistanceMultiplier;
-        return retreatVelocity;
-    }
-
-    private void FacePlayer()
-    {
-        Vector3 towardPlayer = brain.Target != null
-            ? brain.Target.position - transform.position : transform.forward;
-        towardPlayer.y = 0f;
-        if (towardPlayer.sqrMagnitude <= .0001f)
-            towardPlayer = transform.forward;
-        towardPlayer.Normalize();
-        movement.FaceDirection(towardPlayer);
+            velocity *= owner.Water.DashDistanceMultiplier;
+        return velocity;
     }
 
     internal void CancelDodge()
     {
-        // Uma interrupcao externa tambem remove a protecao residual, mesmo
-        // se o ultimo salto tiver acabado neste mesmo frame.
         protectionRemaining = 0f;
+        if (activeMovement != null)
+        {
+            activeMovement.End(true);
+            activeMovement = null;
+        }
         if (!IsDodging)
             return;
-        hopTimeRemaining = 0f;
-        continuationTimeRemaining = 0f;
         cooldownRemaining = dodgeCooldown;
         owner.CurrentState = EnemyBase.State.Combat;
-    }
-
-    private void StartHop()
-    {
-        continuationTimeRemaining = 0f;
-        hopTimeRemaining = Mathf.Max(.01f, hopDuration);
-        Vector3 towardPlayer = brain.Target != null
-            ? brain.Target.position - transform.position : transform.forward;
-        towardPlayer.y = 0f;
-        if (towardPlayer.sqrMagnitude <= .0001f)
-            towardPlayer = transform.forward;
-        towardPlayer.Normalize();
-
-        float lateralOffset = Random.Range(
-            Mathf.Min(minimumLateralDodgeOffset, maximumLateralDodgeOffset),
-            Mathf.Max(minimumLateralDodgeOffset, maximumLateralDodgeOffset));
-        Vector3 hopOffset = -towardPlayer * hopDistance +
-            Vector3.Cross(Vector3.up, towardPlayer) * lateralOffset;
-        currentHopTravelDistance = hopOffset.magnitude;
-        currentHopDirection = currentHopTravelDistance > .0001f
-            ? hopOffset / currentHopTravelDistance : -towardPlayer;
-        if (movement.IsGrounded)
-            movement.SetVerticalVelocity(hopVerticalSpeed);
     }
 
     private void FinishDodge()
     {
-        hopTimeRemaining = 0f;
-        continuationTimeRemaining = 0f;
+        activeMovement?.End(false);
+        activeMovement = null;
         protectionRemaining = protectionAfterDodge;
         cooldownRemaining = dodgeCooldown;
         owner.CurrentState = EnemyBase.State.Combat;
         brain.ScheduleNextDecision();
+        if (followupAttack != null && followupAttackChance > 0f &&
+            Random.value * 100f < followupAttackChance)
+            attacks?.TryBeginOpening(followupAttack);
+    }
+
+    private sealed class DefaultDodgeMovement : IEnemyDodgeMovement
+    {
+        private readonly EnemyDodge settings;
+        private EnemyBase enemy;
+        private EnemyMovement locomotion;
+        private Transform target;
+        private float hopDistance;
+        private float hopTimeRemaining;
+        private float continuationTimeRemaining;
+        private float currentHopTravelDistance;
+        private Vector3 currentHopDirection;
+        private int continuationsStarted;
+
+        public DefaultDodgeMovement(EnemyDodge settings) => this.settings = settings;
+
+        public void Begin(EnemyBase enemy, EnemyMovement movement, Transform target, float attackReach)
+        {
+            this.enemy = enemy;
+            locomotion = movement;
+            this.target = target;
+            hopDistance = settings.baseHopDistance + Mathf.Max(0f, attackReach) * settings.attackReachDistanceMultiplier;
+            continuationsStarted = 0;
+            continuationTimeRemaining = 0f;
+            StartHop();
+        }
+
+        public Vector3 Tick(out bool finished)
+        {
+            finished = false;
+            if (continuationTimeRemaining > 0f)
+            {
+                continuationTimeRemaining -= Time.deltaTime;
+                if (continuationTimeRemaining <= 0f) StartHop();
+                else { FacePlayer(); return Vector3.zero; }
+            }
+            FacePlayer();
+            Vector3 velocity = currentHopDirection *
+                (currentHopTravelDistance / Mathf.Max(.01f, settings.hopDuration));
+            if (settings.maximumHopDistance > 0f && Time.deltaTime > 0f)
+                velocity *= Mathf.Clamp01(hopTimeRemaining / Time.deltaTime);
+            hopTimeRemaining -= Time.deltaTime;
+            if (hopTimeRemaining <= 0f)
+            {
+                enemy.OnDodgeHopCompleted(settings.tauntChanceBoostAfterDodge, settings.aggressionChangePerDodge);
+                if (continuationsStarted < settings.maximumContinuations &&
+                    Random.value * 100f < settings.continuationChance)
+                {
+                    continuationsStarted++;
+                    continuationTimeRemaining = settings.continuationInterval;
+                    if (continuationTimeRemaining <= 0f) StartHop();
+                }
+                else finished = true;
+            }
+            return velocity;
+        }
+
+        public void End(bool interrupted)
+        {
+            hopTimeRemaining = 0f;
+            continuationTimeRemaining = 0f;
+        }
+
+        private Vector3 TowardPlayer()
+        {
+            Vector3 direction = target != null ? target.position - enemy.transform.position : enemy.transform.forward;
+            direction.y = 0f;
+            if (direction.sqrMagnitude <= .0001f) direction = enemy.transform.forward;
+            return direction.normalized;
+        }
+
+        private void FacePlayer() => locomotion.FaceDirection(TowardPlayer());
+
+        private void StartHop()
+        {
+            continuationTimeRemaining = 0f;
+            hopTimeRemaining = Mathf.Max(.01f, settings.hopDuration);
+            Vector3 towardPlayer = TowardPlayer();
+            float lateralOffset = Random.Range(
+                Mathf.Min(settings.minimumLateralDodgeOffset, settings.maximumLateralDodgeOffset),
+                Mathf.Max(settings.minimumLateralDodgeOffset, settings.maximumLateralDodgeOffset));
+            Vector3 offset = -towardPlayer * hopDistance + Vector3.Cross(Vector3.up, towardPlayer) * lateralOffset;
+            if (settings.maximumHopDistance > 0f)
+                offset = Vector3.ClampMagnitude(offset, settings.maximumHopDistance);
+            currentHopTravelDistance = offset.magnitude;
+            currentHopDirection = currentHopTravelDistance > .0001f ? offset / currentHopTravelDistance : -towardPlayer;
+            if (locomotion.IsGrounded) locomotion.SetVerticalVelocity(settings.hopVerticalSpeed);
+        }
     }
 }

@@ -103,3 +103,18 @@
     border-bottom-left-radius: 9px;
     border-bottom-right-radius: 9px;
 }
+
+/* Debug: estes valores pertencem ao F3 e usam a fonte padrao de debug. */
+.debug-resource-value {
+    display: none;
+    color: rgb(235, 235, 235);
+    font-size: 16px;
+    -unity-font-definition: url("project://database/Assets/TextMesh%20Pro/Examples%20%26%20Extras/Fonts/Roboto-Bold.ttf");
+    -unity-text-align: upper-center;
+}
+.debug-heat-value {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 100%;
+}

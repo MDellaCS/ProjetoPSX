@@ -1,22 +1,20 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.UIElements;
 
 /// <summary>
 /// Camada central de apresentacao para impactos de combate.
-/// Ela nao altera Time.timeScale: congela localmente a simulacao e os
-/// Animators dos envolvidos, sem parar a camera, HUD ou outros combatentes.
+/// Oferece hitstop local, Timejump e pausa global do tempo de gameplay,
+/// mantendo a apresentacao da camera e da interface independentes.
 /// </summary>
 [DisallowMultipleComponent]
 public class CombatImpactSystem : MonoBehaviour
 {
-    [Serializable]
-    public struct ImpactProfile
+    private sealed class PendingImpact
     {
-        [Tooltip("Tempo em segundos reais que o gameplay e os visuais dos envolvidos ficam congelados.")]
-        [Min(0f)] public float hitstopDuration;
-        [Tooltip("Duracao em segundos reais do tremor de camera causado pelo impacto.")]
-        [Min(0f)] public float cameraShakeDuration;
+        public float resolveAt;
+        public Action resolve;
     }
 
     private sealed class FrozenAnimator
@@ -33,7 +31,11 @@ public class CombatImpactSystem : MonoBehaviour
         public float gameplayElapsed;
     }
 
+    private static readonly System.Random shakeRandom = new();
     private static CombatImpactSystem instance;
+    private float globalHitstopEndsAt;
+    private CombatTimejumpVisuals timejumpVisuals;
+    private readonly List<PendingImpact> pendingImpacts = new();
     private static readonly List<FrozenAnimator> frozenAnimators = new();
     private static readonly List<FrozenGameplay> frozenGameplay = new();
     private static readonly Dictionary<Transform, float> completedGameplayFreezeTime = new();
@@ -50,39 +52,41 @@ public class CombatImpactSystem : MonoBehaviour
         instance = null;
     }
 
-    [Header("Player Attack Impact")]
-    [SerializeField] private ImpactProfile lightAttackImpact = new ImpactProfile
+    private CombatHitstopSettings hitstopSettings;
+    private CombatHitstopSettings HitstopSettings
     {
-        hitstopDuration = .005f,
-        cameraShakeDuration = .015f
-    };
-    [SerializeField] private ImpactProfile heavyAttackImpact = new ImpactProfile
-    {
-        hitstopDuration = .2f,
-        cameraShakeDuration = .1f
-    };
+        get
+        {
+            if (hitstopSettings == null)
+            {
+                hitstopSettings = Resources.Load<CombatHitstopSettings>("Systems/Combat/CombatHitstopSettings");
+                if (hitstopSettings == null)
+                {
+                    hitstopSettings = ScriptableObject.CreateInstance<CombatHitstopSettings>();
+                    hitstopSettings.hideFlags = HideFlags.HideAndDontSave;
+                }
+            }
+            return hitstopSettings;
+        }
+    }
 
-    [Header("Global Camera Shake")]
-    [Tooltip("Curva global do impacto. X=0 e o inicio do shake; X=1 e o fim.")]
-    [SerializeField] private AnimationCurve impactShakeIntensity =
-        AnimationCurve.Linear(0f, 1f, 1f, 0f);
-    [Tooltip("Dano efetivamente causado que atinge a intensidade maxima de tremor. Danos menores escalam proporcionalmente.")]
-    [Min(1f)] [SerializeField] private float damageForMaximumShake = 500f;
-    [Tooltip("Deslocamento maximo da camera quando o dano de referencia e atingido.")]
-    [Min(0f)] [SerializeField] private float maximumShakeDistance = .25f;
-    [Tooltip("Rotacao maxima de Yaw causada pelo golpe quando o dano de referencia e atingido.")]
-    [Min(0f)] [SerializeField] private float maximumShakeYaw = 4f;
-
-    [Header("Enemy Attack Impact")]
-    [SerializeField] private ImpactProfile enemyAttackImpact = new ImpactProfile
+    private CombatImpactSystemSettings settings;
+    private CombatImpactSystemSettings Settings
     {
-        hitstopDuration = .035f,
-        cameraShakeDuration = .08f
-    };
-    [Tooltip("Dano usado como referencia para um inimigo atingir a intensidade maxima adicional.")]
-    [Min(1f)] [SerializeField] private float enemyDamageReference = 30f;
-    [Tooltip("Hitstop adicional quando o ataque inimigo atinge o dano de referencia.")]
-    [Min(0f)] [SerializeField] private float maxEnemyDamageHitstopBonus = .025f;
+        get
+        {
+            if (settings == null)
+            {
+                settings = Resources.Load<CombatImpactSystemSettings>("Systems/Combat/CombatImpactSystemSettings");
+                if (settings == null)
+                {
+                    settings = ScriptableObject.CreateInstance<CombatImpactSystemSettings>();
+                    settings.hideFlags = HideFlags.HideAndDontSave;
+                }
+            }
+            return settings;
+        }
+    }
 
     public static CombatImpactSystem Instance
     {
@@ -116,6 +120,11 @@ public class CombatImpactSystem : MonoBehaviour
     private void LateUpdate()
     {
         float now = Time.unscaledTime;
+        if (globalHitstopEndsAt > 0f && now >= globalHitstopEndsAt)
+        {
+            globalHitstopEndsAt = 0f;
+            GameTimeScaleEffects.EndGlobalHitstop();
+        }
         for (int index = frozenAnimators.Count - 1; index >= 0; index--)
         {
             FrozenAnimator frozen = frozenAnimators[index];
@@ -127,8 +136,8 @@ public class CombatImpactSystem : MonoBehaviour
 
             if (now >= frozen.restoreAt)
             {
-                frozen.animator.speed = frozen.originalSpeed;
                 frozenAnimators.RemoveAt(index);
+                frozen.animator.speed = frozen.originalSpeed;
                 continue;
             }
 
@@ -158,10 +167,24 @@ public class CombatImpactSystem : MonoBehaviour
                 elapsed + frozen.gameplayElapsed;
             frozenGameplay.RemoveAt(index);
         }
+
+        if (GamePauseController.IsPaused) return;
+        for (int index = 0; index < pendingImpacts.Count;)
+        {
+            if (now < pendingImpacts[index].resolveAt) { index++; continue; }
+            Action resolve = pendingImpacts[index].resolve;
+            pendingImpacts.RemoveAt(index);
+            resolve?.Invoke();
+        }
     }
 
     private void OnDisable()
     {
+        if (globalHitstopEndsAt > 0f)
+        {
+            globalHitstopEndsAt = 0f;
+            GameTimeScaleEffects.EndGlobalHitstop();
+        }
         foreach (FrozenAnimator frozen in frozenAnimators)
         {
             if (frozen.animator != null)
@@ -170,6 +193,44 @@ public class CombatImpactSystem : MonoBehaviour
         frozenAnimators.Clear();
         frozenGameplay.Clear();
         completedGameplayFreezeTime.Clear();
+        pendingImpacts.Clear();
+    }
+
+    internal static bool TrySchedulePlayerImpact(Transform attacker, Transform target,
+        bool heavy, int damage, Action resolve)
+    {
+        CombatImpactSystem system = Instance;
+        return system.TryScheduleImpact(attacker, target, heavy
+            ? system.HitstopSettings.heavyAttack : system.HitstopSettings.lightAttack,
+            damage, resolve);
+    }
+
+    internal static bool TryScheduleEnemyImpact(Transform attacker, Transform target,
+        int damage, Action resolve)
+    {
+        CombatImpactSystem system = Instance;
+        return system.TryScheduleImpact(attacker, target,
+            system.HitstopSettings.receivedDamage, damage, resolve);
+    }
+
+    internal static bool TryScheduleEnvironmentalImpact(Transform target,
+        int damage, Action resolve)
+    {
+        CombatImpactSystem system = Instance;
+        return system.TryScheduleImpact(null, target,
+            system.HitstopSettings.heavyAttack, damage, resolve);
+    }
+
+    private bool TryScheduleImpact(Transform attacker, Transform target,
+        CombatHitstopSettings.HitstopProfile profile, int damage, Action resolve)
+    {
+        if (HitstopSettings.timing != CombatHitstopSettings.HitstopTiming.Antes || resolve == null)
+            return false;
+        float duration = GetHitstopDuration(profile, damage);
+        if (duration <= 0f) return false;
+        StartHitstop(attacker, target, profile, duration);
+        pendingImpacts.Add(new PendingImpact { resolveAt = Time.unscaledTime + duration, resolve = resolve });
+        return true;
     }
 
     public static void ReportPlayerAttackImpact(
@@ -177,19 +238,23 @@ public class CombatImpactSystem : MonoBehaviour
         Transform target,
         bool isHeavy,
         int damageDealt,
-        bool requestCameraShake = true)
+        bool requestCameraShake = true,
+        bool skipHitstop = false)
     {
         CombatImpactSystem system = Instance;
-        ImpactProfile profile = isHeavy
-            ? system.heavyAttackImpact
-            : system.lightAttackImpact;
+        CombatHitstopSettings.HitstopProfile hitstop = isHeavy
+            ? system.HitstopSettings.heavyAttack : system.HitstopSettings.lightAttack;
+        float shakeDuration = isHeavy
+            ? system.Settings.heavyShakeDuration : system.Settings.lightShakeDuration;
         system.PlayImpact(
             attacker,
             target,
-            profile,
+            hitstop,
+            shakeDuration,
             damageDealt,
             null,
-            requestCameraShake
+            requestCameraShake,
+            skipHitstop
         );
     }
 
@@ -257,22 +322,20 @@ public class CombatImpactSystem : MonoBehaviour
         Transform attacker,
         Transform target,
         Vector3 attackerPosition,
-        int damage)
+        int damage,
+        bool skipHitstop = false)
     {
         CombatImpactSystem system = Instance;
-        float normalizedDamage = Mathf.Clamp01(
-            Mathf.Max(0, damage) / system.enemyDamageReference
-        );
-        ImpactProfile profile = system.enemyAttackImpact;
-        profile.hitstopDuration +=
-            system.maxEnemyDamageHitstopBonus * normalizedDamage;
+        CombatHitstopSettings.HitstopProfile hitstop = system.HitstopSettings.receivedDamage;
         system.PlayImpact(
             attacker,
             target,
-            profile,
+            hitstop,
+            system.Settings.heavyShakeDuration,
             damage,
             attackerPosition,
-            true
+            true,
+            skipHitstop
         );
     }
 
@@ -282,7 +345,7 @@ public class CombatImpactSystem : MonoBehaviour
     /// apenas a vitima porque nao existe um combatente atacante.
     /// </summary>
     public static void ReportHeavyEnvironmentalImpact(Transform target,
-        Vector3 impactDirection, int damageDealt)
+        Vector3 impactDirection, int damageDealt, bool skipHitstop = false)
     {
         if (target == null)
             return;
@@ -302,48 +365,136 @@ public class CombatImpactSystem : MonoBehaviour
         system.PlayImpact(
             null,
             target,
-            system.heavyAttackImpact,
+            system.HitstopSettings.heavyAttack,
+            system.Settings.heavyShakeDuration,
             damageDealt,
             target.position - impactDirection,
-            true
+            true,
+            skipHitstop
         );
     }
 
     private void PlayImpact(
         Transform attacker,
         Transform target,
-        ImpactProfile profile,
+        CombatHitstopSettings.HitstopProfile hitstop,
+        float shakeDuration,
         int damageDealt,
         Vector3? explicitAttackerPosition,
-        bool requestCameraShake)
+        bool requestCameraShake,
+        bool skipHitstop)
     {
-        FreezePresentation(attacker, profile.hitstopDuration);
-        FreezePresentation(target, profile.hitstopDuration);
-        FreezeGameplay(attacker, profile.hitstopDuration);
-        FreezeGameplay(target, profile.hitstopDuration);
+        if (!skipHitstop)
+            StartHitstop(attacker, target, hitstop, GetHitstopDuration(hitstop, damageDealt));
 
         if (target == null || !requestCameraShake)
             return;
 
         Vector3 origin = explicitAttackerPosition ??
             (attacker != null ? attacker.position : target.position);
-        Vector3 attackDirection = target.position - origin;
-        attackDirection.y = 0f;
+        PlayCameraShake(target.position - origin, damageDealt, shakeDuration);
+    }
 
+    private static float GetHitstopDuration(CombatHitstopSettings.HitstopProfile hitstop, int damage)
+    {
+        float bonus = Mathf.Clamp01(Mathf.Max(0, damage) /
+            Mathf.Max(1f, hitstop.damageForMaximumBonus)) *
+            Mathf.Max(0f, hitstop.maximumDamageBonus);
+        return Mathf.Max(0f, hitstop.duration) + bonus;
+    }
+
+    private void StartHitstop(Transform attacker, Transform target,
+        CombatHitstopSettings.HitstopProfile hitstop, float duration)
+    {
+        if (HitstopSettings.timejump)
+        {
+            CombatTimejumpVisuals visuals = GetTimejumpVisuals();
+            if (visuals != null)
+            {
+                if (HitstopSettings.mode == CombatHitstopSettings.HitstopMode.Global)
+                    visuals.HoldGlobal(duration);
+                else
+                {
+                    if (hitstop.affectAttacker) visuals.HoldParticipant(attacker, duration);
+                    if (hitstop.affectTarget && target != attacker) visuals.HoldParticipant(target, duration);
+                }
+            }
+        }
+        else if (HitstopSettings.mode == CombatHitstopSettings.HitstopMode.Global)
+        {
+            if (duration > 0f)
+            {
+                GameTimeScaleEffects.BeginGlobalHitstop();
+                globalHitstopEndsAt = Mathf.Max(globalHitstopEndsAt, Time.unscaledTime + duration);
+            }
+        }
+        else
+        {
+            if (hitstop.affectAttacker) ApplyHitstop(attacker, duration);
+            if (hitstop.affectTarget && target != attacker) ApplyHitstop(target, duration);
+        }
+
+    }
+
+    private void PlayCameraShake(Vector3 attackDirection, int damageDealt, float shakeDuration)
+    {
+        attackDirection.y = 0f;
         if (CameraEffectStack.Instance != null)
         {
             float normalizedDamage = Mathf.Clamp01(
                 Mathf.Max(0, damageDealt) /
-                Mathf.Max(1f, damageForMaximumShake)
+                Mathf.Max(1f, Settings.damageForMaximumShake)
             );
+            float exponent = Settings.damageShakeScaling switch
+            {
+                CombatImpactSystemSettings.DamageShakeScaling.Quadratic => 2f,
+                CombatImpactSystemSettings.DamageShakeScaling.Cubic => 3f,
+                CombatImpactSystemSettings.DamageShakeScaling.Exponential =>
+                    Mathf.Max(.01f, Settings.shakeDamageExponent),
+                _ => 1f
+            };
+            float strength = Mathf.Pow(normalizedDamage, exponent);
+            float variation = Mathf.Clamp01(Settings.shakeAmplitudeVariation);
+            strength *= (1f - variation + 2f * variation * (float)shakeRandom.NextDouble());
+            float directionVariation = Mathf.Clamp(Settings.shakeDirectionVariation, 0f, 180f);
+            attackDirection = Quaternion.AngleAxis(
+                ((float)shakeRandom.NextDouble() * 2f - 1f) * directionVariation,
+                Vector3.up) * attackDirection;
             CameraEffectStack.Instance.AddDirectionalImpulse(
                 attackDirection,
-                maximumShakeDistance * normalizedDamage,
-                maximumShakeYaw * normalizedDamage,
-                profile.cameraShakeDuration,
-                impactShakeIntensity
+                Settings.maximumShakeDistance * strength,
+                Settings.maximumShakeYaw * strength,
+                shakeDuration,
+                Settings.impactShakeIntensity,
+                Settings.shakeOscillation,
+                Settings.shakeOscillationFrequency
             );
         }
+    }
+
+    private CombatTimejumpVisuals GetTimejumpVisuals()
+    {
+        if (timejumpVisuals != null) return timejumpVisuals;
+        GameObject host = new("Combat Timejump Visuals");
+        host.SetActive(false);
+        host.transform.SetParent(transform, false);
+        host.AddComponent<PanelRenderer>();
+        timejumpVisuals = host.AddComponent<CombatTimejumpVisuals>();
+        if (!timejumpVisuals.Initialize())
+        {
+            Debug.LogError("Timejump: assets de interface nao encontrados em Resources/TimejumpHUD.");
+            Destroy(host);
+            timejumpVisuals = null;
+            return null;
+        }
+        host.SetActive(true);
+        return timejumpVisuals;
+    }
+
+    private static void ApplyHitstop(Transform participant, float duration)
+    {
+        FreezePresentation(participant, duration);
+        FreezeGameplay(participant, duration);
     }
 
     private static void FreezePresentation(Transform root, float duration)

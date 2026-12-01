@@ -15,13 +15,14 @@ MonoBehaviour:
   attackId: L8
   kind: 0
   context: 0
-  windupDuration: 0.7
+  windupDuration: 0.6
   activeDuration: 0.25
   recoveryDuration: 0.6
   cooldownDuration: 0
   holdActiveUntilGrounded: 0
-  baseDamage: 40
-  basePoiseDamage: 120
+  baseDamage: 20
+  poiseMultiplier: 3
+  allowMovementWhileAttacking: 0
   movementProfile: {fileID: 11400000, guid: 726fc32666db41c3bae0b1a91738b02f, type: 2}
   movement:
     forwardDistance: 0
@@ -101,7 +102,7 @@ MonoBehaviour:
     orbitStartAngleDegrees: 191.9
     orbitEndAngleDegrees: -26.4
     orbitStartDistance: 0
-    orbitEndDistance: 13.9
+    orbitEndDistance: 14
     orbitHeight: 0.36
     orbitAngleCurve:
       serializedVersion: 2
@@ -199,7 +200,7 @@ MonoBehaviour:
     endLocalEuler: {x: 0, y: 0, z: 0}
     orbitStartAngleDegrees: -26.4
     orbitEndAngleDegrees: -112.7
-    orbitStartDistance: 13.9
+    orbitStartDistance: 14
     orbitEndDistance: 0
     orbitHeight: 0.36
     orbitAngleCurve:

@@ -13,6 +13,7 @@ public sealed class DamageNumber : MonoBehaviour
     private static readonly Dictionary<Transform, DamageNumber> active = new();
     private readonly List<Hit> hits = new();
     private Transform target;
+    private bool isEnemy;
     private Vector3 lastWorldPosition;
     private DamageNumberStyle style;
     private long total;
@@ -32,10 +33,27 @@ public sealed class DamageNumber : MonoBehaviour
         {
             display = new GameObject("Damage Numbers").AddComponent<DamageNumber>();
             display.target = target;
+            display.isEnemy = target.GetComponent<EnemyBase>() != null;
             display.lastWorldPosition = target.position + style.spawnOffset;
             active[target] = display;
         }
         display.AddHit(damage, style);
+    }
+
+    internal static bool TryGetEnemyValues(Transform target, out string lastDamage,
+        out string totalDamage, out float opacity)
+    {
+        lastDamage = totalDamage = string.Empty;
+        opacity = 0f;
+        if (target == null || !active.TryGetValue(target, out DamageNumber display) ||
+            display == null || !display.isEnemy || display.style == null ||
+            display.hits.Count == 0 || Time.time >= display.totalExpiresAt)
+            return false;
+        lastDamage = display.hits[display.hits.Count - 1].text;
+        totalDamage = display.totalText;
+        opacity = Mathf.Clamp01((display.totalExpiresAt - Time.time) /
+            Mathf.Max(.01f, display.style.lifetime));
+        return true;
     }
 
     private void AddHit(int damage, DamageNumberStyle currentStyle)
@@ -69,7 +87,7 @@ public sealed class DamageNumber : MonoBehaviour
 
     private void OnGUI()
     {
-        if (!DebugGizmoSettings.Enabled(DebugGizmoGroup.DamageNumbers) || style == null)
+        if (isEnemy || !DebugGizmoSettings.Enabled(DebugGizmoGroup.DamageNumbers) || style == null)
             return;
         Camera gameCamera = Camera.main;
         if (gameCamera == null) return;

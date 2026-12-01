@@ -21,7 +21,7 @@ MonoBehaviour:
   cooldownDuration: 0
   holdActiveUntilGrounded: 1
   baseDamage: 20
-  basePoiseDamage: 3
+  poiseMultiplier: 1
   movementProfile: {fileID: 11400000, guid: 726fc32666db41c3bae0b1a91738b02f, type: 2}
   movement:
     forwardDistance: 0

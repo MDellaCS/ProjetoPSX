@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::RetroEnvironmentProfile
   ambientSkyColor: {r: 1, g: 1, b: 1, a: 1}
   ambientGroundColor: {r: 0.38679248, g: 0.38679248, b: 0.38679248, a: 1}
-  ambientIntensity: 1.2
+  ambientIntensity: 1.05
   unityReflectionIntensity: 0
   skyboxMaterial: {fileID: 2100000, guid: dce117d90756ce1448b402a3e1e941a3, type: 2}
   fogProfile: {fileID: 11400000, guid: 141f33ad6f06f3e44b02a32daacc4032, type: 2}

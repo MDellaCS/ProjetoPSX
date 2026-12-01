@@ -20,9 +20,10 @@ MonoBehaviour:
   recoveryDuration: 0.35
   cooldownDuration: 0
   holdActiveUntilGrounded: 0
-  baseDamage: 20
-  basePoiseDamage: 80
-  movementProfile: {fileID: 11400000, guid: 726fc32666db41c3bae0b1a91738b02f, type: 2}
+  baseDamage: 5
+  poiseMultiplier: 4
+  allowMovementWhileAttacking: 0
+  movementProfile: {fileID: 11400000, guid: b1c3a9a1301321a4c9cc63093bf8c531, type: 2}
   movement:
     forwardDistance: 2
     startNormalized: 0

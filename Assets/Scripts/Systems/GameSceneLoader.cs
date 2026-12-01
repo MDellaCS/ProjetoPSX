@@ -54,7 +54,11 @@ public sealed class GameSceneLoader : MonoBehaviour
     private bool isLoading;
     private bool suppressMainMenuForNextSceneLoad;
     private bool skipWorldCaptureForNextLoad;
+    private bool skipLoadingPresentation;
     private string pendingSpawnId;
+    private bool pendingSpawnPose;
+    private Vector3 pendingSpawnPosition;
+    private Quaternion pendingSpawnRotation;
     private List<string> sceneCyclePaths;
     private LoadingScreenHUD loadingScreen;
 
@@ -62,12 +66,25 @@ public sealed class GameSceneLoader : MonoBehaviour
     public string GameplayScenePath => gameplayScenePath;
     public string DefaultSpawnId => defaultSpawnId;
     public bool CanLoadSavedScene(string scenePath) => CanLoadScene(ResolveScenePath(scenePath));
-    public void LoadSavedScene(string scenePath, string spawnId)
+    public void LoadSavedScene(string scenePath, string spawnId) =>
+        LoadSavedScene(scenePath, spawnId, false);
+
+    public void LoadSavedScene(string scenePath, string spawnId, bool immediate)
     {
         if (isLoading || !isActiveAndEnabled || !CanLoadSavedScene(scenePath)) return;
         suppressMainMenuForNextSceneLoad = true;
         skipWorldCaptureForNextLoad = true;
+        skipLoadingPresentation = immediate;
         LoadScene(scenePath, spawnId);
+    }
+    public void LoadSavedSceneAtPose(string scenePath, Vector3 position, Quaternion rotation,
+        bool immediate = false)
+    {
+        if (isLoading || !isActiveAndEnabled || !CanLoadSavedScene(scenePath)) return;
+        pendingSpawnPose = true;
+        pendingSpawnPosition = position;
+        pendingSpawnRotation = rotation;
+        LoadSavedScene(scenePath, null, immediate);
     }
     public bool HasStartupSceneConfigured
     {
@@ -244,10 +261,13 @@ public sealed class GameSceneLoader : MonoBehaviour
     }
 
     /// <summary>Recarrega somente a fase atual; GameRoot e Player permanecem.</summary>
-    public void ReloadCurrentScene()
+    public void ReloadCurrentScene() => ReloadCurrentScene(false);
+
+    public void ReloadCurrentScene(bool immediate)
     {
         if (isLoading) return;
         suppressMainMenuForNextSceneLoad = !PauseMenuHUD.IsMainMenuOpen;
+        skipLoadingPresentation = immediate;
         LoadScene(SceneManager.GetActiveScene().path, defaultSpawnId);
     }
 
@@ -271,7 +291,7 @@ public sealed class GameSceneLoader : MonoBehaviour
             GameWorldSaveState.CaptureCurrentObjects();
         skipWorldCaptureForNextLoad = false;
         ResolveLoadingScreen();
-        if (loadingScreen != null)
+        if (loadingScreen != null && !skipLoadingPresentation)
             loadingScreen.Show();
         StartCoroutine(LoadSceneRoutine(resolvedScenePath));
     }
@@ -279,7 +299,7 @@ public sealed class GameSceneLoader : MonoBehaviour
     private IEnumerator LoadSceneRoutine(string scenePath)
     {
         isLoading = true;
-        if (loadingScreen != null)
+        if (loadingScreen != null && !skipLoadingPresentation)
             yield return loadingScreen.WaitForFadeInComplete();
 
         AsyncOperation operation;
@@ -301,6 +321,7 @@ public sealed class GameSceneLoader : MonoBehaviour
                 loadingScreen.HideAfterSceneReady();
         }
         isLoading = false;
+        skipLoadingPresentation = false;
     }
 
     private static bool CanLoadScene(string scenePath)
@@ -367,7 +388,7 @@ public sealed class GameSceneLoader : MonoBehaviour
         BindSceneCutscenesToPersistentCamera(scene);
         pendingSpawnId = null;
         ResolveLoadingScreen();
-        if (loadingScreen != null)
+        if (loadingScreen != null && !skipLoadingPresentation)
             loadingScreen.HideAfterSceneReady();
     }
 
@@ -383,16 +404,18 @@ public sealed class GameSceneLoader : MonoBehaviour
         bool loadedFromSave)
     {
         ResolvePlayer();
+        bool usingCheckpointPose = pendingSpawnPose;
         ScenePlayerSpawnPoint spawn = ScenePlayerSpawnPoint.FindForScene(scene,
             spawnId);
-        if (player != null && spawn != null)
+        if (player != null && (spawn != null || pendingSpawnPose))
         {
+            Vector3 position = pendingSpawnPose ? pendingSpawnPosition : spawn.transform.position;
+            Quaternion rotation = pendingSpawnPose ? pendingSpawnRotation : spawn.transform.rotation;
             PlayerCharacterController controller =
                 player.GetComponent<PlayerCharacterController>();
             if (controller != null)
             {
-                controller.Teleport(spawn.transform.position,
-                    spawn.transform.rotation);
+                controller.Teleport(position, rotation);
             }
             else
             {
@@ -402,13 +425,13 @@ public sealed class GameSceneLoader : MonoBehaviour
                     legacyController.enabled;
                 if (wasEnabled)
                     legacyController.enabled = false;
-                player.SetPositionAndRotation(spawn.transform.position,
-                    spawn.transform.rotation);
+                player.SetPositionAndRotation(position, rotation);
                 if (wasEnabled)
                     legacyController.enabled = true;
             }
         }
 
+        pendingSpawnPose = false;
         CameraFollow cameraFollow = CameraFollow.Instance != null
             ? CameraFollow.Instance : FindAnyObjectByType<CameraFollow>();
         string configuredMainMenuPath =
@@ -439,7 +462,7 @@ public sealed class GameSceneLoader : MonoBehaviour
             if (cameraFollow != null)
             {
                 cameraFollow.ExitStaticMenuCamera(player);
-                if (spawn != null && spawn.InitialCameraTrigger != null)
+                if (!usingCheckpointPose && spawn != null && spawn.InitialCameraTrigger != null)
                     cameraFollow.ActivateCameraTrigger(spawn.InitialCameraTrigger);
             }
         }

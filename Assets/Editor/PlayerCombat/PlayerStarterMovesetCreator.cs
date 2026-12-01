@@ -17,7 +17,7 @@ public static class PlayerStarterMovesetCreator
         EnsureFolder("Assets", "GameData");
         EnsureFolder("Assets/GameData", "Player");
         EnsureFolder("Assets/GameData/Player", "Moveset");
-        PlayerAttackDefinition light = CreateAttack("L1", PlayerAttackKind.Light, 10, 50, .05f, .08f, .05f, .2f);
+        PlayerAttackDefinition light = CreateAttack("L1", PlayerAttackKind.Light, 10, .05f, .08f, .05f, .2f);
         light.hitboxes.Add(new PlayerHitboxTrackDefinition
         {
             shape = PlayerHitboxShape.Capsule,
@@ -27,7 +27,7 @@ public static class PlayerStarterMovesetCreator
         });
         AssetDatabase.CreateAsset(light, $"{Folder}/L1.asset");
 
-        PlayerAttackDefinition heavy = CreateAttack("H1", PlayerAttackKind.Heavy, 120, 60, .5f, .03f, .35f, 1f);
+        PlayerAttackDefinition heavy = CreateAttack("H1", PlayerAttackKind.Heavy, 120, .5f, .03f, .35f, 1f);
         heavy.generatesHeatOnHit = false;
         heavy.hitboxes.Add(new PlayerHitboxTrackDefinition
         {
@@ -94,11 +94,11 @@ public static class PlayerStarterMovesetCreator
     }
 
     private static PlayerAttackDefinition CreateAttack(string id, PlayerAttackKind kind,
-        int damage, int poise, float windup, float active, float recovery, float movement)
+        int damage, float windup, float active, float recovery, float movement)
     {
         PlayerAttackDefinition attack = ScriptableObject.CreateInstance<PlayerAttackDefinition>();
         attack.attackId = id; attack.kind = kind; attack.context = PlayerAttackContext.Ground;
-        attack.baseDamage = damage; attack.basePoiseDamage = poise;
+        attack.baseDamage = damage;
         attack.windupDuration = windup; attack.activeDuration = active; attack.recoveryDuration = recovery;
         PlayerAttackMovementProfile profile = ScriptableObject.CreateInstance<PlayerAttackMovementProfile>();
         profile.movement.forwardDistance = movement;

@@ -227,9 +227,7 @@ Shader "Projeto PSX/Retro Lit"
                 {
                     // Apenas luzes locais do RetroLightSystem controlam a emissao reativa.
                     half brightness = dot(local, half3(0.299, 0.587, 0.114));
-                    half response = saturate(brightness / max(_ReactiveGlowThreshold, 0.01h));
-                    if (_ReactiveGlowMode > 1.5)
-                        response = 1.0h - response;
+                    half response = RetroReactiveGlowResponse(brightness, _ReactiveGlowThreshold, _ReactiveGlowMode);
                     emission += emissionMask * _ReactiveGlowColor.rgb * (_ReactiveGlowMax * response);
                 }
                 half3 color = albedo.rgb * (ambient + main * shadow + local) + emission + shine;
@@ -318,8 +316,7 @@ Shader "Projeto PSX/Retro Lit"
                     local *= GetScreenSpaceAmbientOcclusion(GetNormalizedScreenSpaceUV(input.positionCS)).directAmbientOcclusion;
                 #endif
                 half brightness = dot(local, half3(0.299, 0.587, 0.114));
-                half response = saturate(brightness / max(_ReactiveGlowThreshold, 0.01h));
-                if (_ReactiveGlowMode > 1.5) response = 1.0h - response;
+                half response = RetroReactiveGlowResponse(brightness, _ReactiveGlowThreshold, _ReactiveGlowMode);
                 half3 mask = SAMPLE_TEXTURE2D(_EmissionMap, sampler_EmissionMap, input.uv).rgb;
                 return half4(mask * _ReactiveGlowColor.rgb * (_ReactiveGlowMax * response), 1);
             }

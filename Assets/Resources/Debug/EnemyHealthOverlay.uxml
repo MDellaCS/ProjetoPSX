@@ -1,0 +1,10 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <ui:VisualElement name="enemy-health" class="debug-enemy-health" picking-mode="Ignore">
+        <ui:Label name="enemy-last-damage" class="debug-enemy-damage debug-enemy-damage-left" picking-mode="Ignore" />
+        <ui:Label name="enemy-total-damage" class="debug-enemy-damage debug-enemy-damage-right" picking-mode="Ignore" />
+        <ui:VisualElement class="debug-enemy-health-track" picking-mode="Ignore">
+            <ui:VisualElement name="enemy-health-fill" class="debug-enemy-health-fill" picking-mode="Ignore" />
+        </ui:VisualElement>
+        <ui:Label name="enemy-health-value" class="debug-enemy-health-value" picking-mode="Ignore" />
+    </ui:VisualElement>
+</ui:UXML>

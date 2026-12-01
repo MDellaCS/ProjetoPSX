@@ -84,6 +84,12 @@ public sealed class PlayerMovesetDefinition : ScriptableObject
 {
     [Tooltip("Nome curto exibido no F3 para identificar este moveset durante os testes.")]
     public string displayName = "Moveset";
+    [Tooltip("Perfil de enquadramento usado pela camera enquanto este moveset estiver ativo. Sem perfil, a camera usa seus valores padrao.")]
+    [SerializeField] private CameraFollowProfile cameraFollowProfile;
+    public CameraFollowProfile CameraFollowProfile => cameraFollowProfile;
+    [Tooltip("Perfil de luz local do jogador enquanto este moveset estiver ativo. Sem perfil, o jogador nao emite luz local.")]
+    [SerializeField] private LocalLightProfile lightProfile;
+    public LocalLightProfile LightProfile => lightProfile;
     [Tooltip("Escolhe o recurso defensivo do moveset. Heat usa o sistema de calor; Health usa uma barra de vida tradicional e desativa as mecanicas de calor.")]
     public PlayerResourceMode resourceMode = PlayerResourceMode.Heat;
     [Tooltip("Configura as protecoes de dano do VitalOil neste moveset.")]

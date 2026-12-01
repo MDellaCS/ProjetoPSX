@@ -157,58 +157,38 @@ public sealed class CombatPoiseSystem : MonoBehaviour
     public const float StaticSurfaceMass = 999999f;
     private static CombatPoiseSystem instance;
 
-    [Header("Global Poise Regeneration")]
-    [Tooltip("Tempo sem receber qualquer golpe antes de o Poise poder comecar a regenerar.")]
-    [Min(0f)] [SerializeField] private float poiseRegenDelay = 3f;
-    [Tooltip("Porcentagem do Poise maximo regenerada por segundo. Ex.: 0.05 regenera 5% por segundo.")]
-    [Min(0f)] [SerializeField] private float poiseRegenMaxPercentPerSecond = .05f;
-    [Tooltip("Quantidade fixa de Poise regenerada por segundo, somada a parcela percentual.")]
-    [Min(0f)] [SerializeField] private float poiseRegenFlatPerSecond = 5f;
+    private CombatPoiseSystemSettings settings;
+    private CombatPoiseSystemSettings Settings
+    {
+        get
+        {
+            if (settings == null)
+            {
+                settings = Resources.Load<CombatPoiseSystemSettings>("Systems/Combat/CombatPoiseSystemSettings");
+                if (settings == null)
+                {
+                    settings = ScriptableObject.CreateInstance<CombatPoiseSystemSettings>();
+                    settings.hideFlags = HideFlags.HideAndDontSave;
+                }
+            }
+            return settings;
+        }
+    }
 
-    [Header("Global Launch Forwards e Down")]
-    [Tooltip("Forca de Launch Forwards e Launch Down gerada por cada ponto de dano realmente causado, antes dos limites minimo e maximo.")]
-    [Min(0f)] [SerializeField] private float launchForwardsForcePerDamageDealt = .42f;
-    [Tooltip("Menor forca permitida para Launch Forwards e Launch Down. Tambem e usada por Self Launch Down, que nao depende de dano.")]
-    [Min(0f)] [SerializeField] private float minimumLaunchForce = 8f;
-    [Tooltip("Maior forca permitida para Launch Forwards e Launch Down, impedindo que golpes de dano extremo lancem longe demais.")]
-    [Min(0f)] [SerializeField] private float maximumLaunchForce = 35f;
-    [Tooltip("Velocidade horizontal perdida por segundo durante Launch Forwards.")]
-    [Min(.01f)] [SerializeField] private float launchForwardsDeceleration = 20f;
-    [Header("Impactos e Splats Globais")]
-    [Tooltip("Velocidade relativa minima para uma colisao causar dano, Poise e Stagger. Vale para parede, chao e inimigos arremessados.")]
-    [Min(0f)] [SerializeField] private float minimumImpactSpeed = 10f;
-    [Tooltip("Dano causado por cada unidade de intensidade de impacto calculada pela massa e velocidade relativa.")]
-    [Min(0f)] [SerializeField] private float impactDamagePerIntensity = 15f;
-    [Tooltip("Poise causado por cada unidade de intensidade de impacto calculada pela massa e velocidade relativa.")]
-    [Min(0f)] [SerializeField] private float impactPoisePerIntensity = 20f;
-    [Tooltip("Intervalo global, por inimigo, entre aplicacoes de dano e Poise por colisao. Durante a protecao a fisica, o deslocamento e o stagger do impacto continuam funcionando normalmente.")]
-    [Min(0f)] [SerializeField] private float enemyCollisionDamageProtectionDuration = .5f;
-    [Tooltip("Tempo de Stagger aplicado apos um Wall Splat ou Floor Splat. Colisoes entre inimigos usam a reacao de Poise normal.")]
-    [Min(0f)] [SerializeField] private float staticImpactStunDuration = 3f;
-    [Tooltip("Camadas que contam como superficies estaticas para Wall Splat. O chao usa a mesma fisica ao pousar apos um Launch.")]
-    [SerializeField] private LayerMask staticImpactLayers = ~0;
-
-    [Header("Global Aerial Reactions")]
-    [Tooltip("Velocidade vertical aplicada ao manter um alvo em Juggle.")]
-    [Min(0f)] [SerializeField] private float juggleLiftSpeed = 2f;
-    [Tooltip("Multiplicador temporario de gravidade usado durante Juggle.")]
-    [Range(0f, 1f)] [SerializeField] private float juggleGravityMultiplier = .3f;
-    [Tooltip("Duracao da gravidade modificada aplicada por cada Juggle.")]
-    [Min(0f)] [SerializeField] private float juggleDuration = .2f;
-
-    public float RegenDelay => poiseRegenDelay;
-    public float RegenMaxPercentPerSecond => poiseRegenMaxPercentPerSecond;
-    public float RegenFlatPerSecond => poiseRegenFlatPerSecond;
-    public float LaunchForwardsDeceleration => launchForwardsDeceleration;
-    public float MinimumImpactSpeed => minimumImpactSpeed;
+    public float RegenDelay => Settings.poiseRegenDelay;
+    public float RegenMaxPercentPerSecond => Settings.poiseRegenMaxPercentPerSecond;
+    public float RegenFlatPerSecond => Settings.poiseRegenFlatPerSecond;
+    public float LaunchForwardsDeceleration =>
+        Mathf.Max(.01f, Settings.launchForwardsDeceleration);
+    public float MinimumImpactSpeed => Settings.minimumImpactSpeed;
     public float EnemyCollisionDamageProtectionDuration =>
-        enemyCollisionDamageProtectionDuration;
-    public float StaticImpactStunDuration => staticImpactStunDuration;
-    public LayerMask StaticImpactLayers => staticImpactLayers;
-    public float MinimumLaunchForce => Mathf.Min(minimumLaunchForce, maximumLaunchForce);
-    public float JuggleLiftSpeed => juggleLiftSpeed;
-    public float JuggleGravityMultiplier => juggleGravityMultiplier;
-    public float JuggleDuration => juggleDuration;
+        Settings.enemyCollisionDamageProtectionDuration;
+    public float StaticImpactStunDuration => Settings.staticImpactStunDuration;
+    public LayerMask StaticImpactLayers => Settings.staticImpactLayers;
+    public float LaunchForce => Mathf.Max(0f, Settings.launchForce);
+    public float JuggleLiftSpeed => Settings.juggleLiftSpeed;
+    public float JuggleGravityMultiplier => Settings.juggleGravityMultiplier;
+    public float JuggleDuration => Settings.juggleDuration;
 
     public static CombatPoiseSystem Instance
     {
@@ -227,11 +207,14 @@ public sealed class CombatPoiseSystem : MonoBehaviour
     /// <summary>Calcula a forca compartilhada por Launch Forwards e Launch Down.</summary>
     public float CalculateLaunchForce(int damageDealt)
     {
-        float minimum = MinimumLaunchForce;
-        float maximum = Mathf.Max(minimum, maximumLaunchForce);
-        float damageForce = Mathf.Max(0, damageDealt) *
-            launchForwardsForcePerDamageDealt;
-        return Mathf.Clamp(damageForce, minimum, maximum);
+        // Em 25 de dano, a curva chega ao ponto medio entre os percentuais.
+        float damage = Mathf.Max(0, damageDealt);
+        float normalizedDamage = damage / (damage + 25f);
+        float minimumPercent = Mathf.Max(0f, Settings.minimumLaunchForcePercent);
+        float maximumPercent = Mathf.Max(minimumPercent,
+            Settings.maximumLaunchForcePercent);
+        return LaunchForce * Mathf.Lerp(minimumPercent, maximumPercent,
+            normalizedDamage) * .01f;
     }
 
     /// <summary>
@@ -265,9 +248,9 @@ public sealed class CombatPoiseSystem : MonoBehaviour
     {
         float safeIntensity = Mathf.Max(0f, intensity);
         damage = Mathf.Max(0, Mathf.RoundToInt(safeIntensity *
-            impactDamagePerIntensity));
+            Settings.impactDamagePerIntensity));
         poiseDamage = Mathf.Max(0, Mathf.RoundToInt(safeIntensity *
-            impactPoisePerIntensity));
+            Settings.impactPoisePerIntensity));
     }
 
     private void Awake()

@@ -3,7 +3,7 @@ using UnityEngine;
 [CreateAssetMenu(menuName = "Projeto PSX/Lighting/Retro Bloom Settings", fileName = "RetroBloomSettings")]
 public sealed class RetroBloomSettings : ScriptableObject
 {
-    [Tooltip("Ativa o halo global apenas nos materiais Retro Lit com emissao reativa ligada.")]
+    [Tooltip("Ativa o halo global dos materiais com emissao reativa e das gotas iluminadas da chuva.")]
     public bool enabled = true;
     [Tooltip("Forca global do halo. Zero desliga o efeito; valores altos produzem brilho intenso.")]
     [Range(0f, 8f)] public float intensity = 1f;

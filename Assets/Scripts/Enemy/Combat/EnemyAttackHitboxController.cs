@@ -166,16 +166,35 @@ public sealed class EnemyAttackHitboxController : MonoBehaviour
                 ? overlapBuffer[index].GetComponentInParent<PlayerHealth>() : null;
             if (player == null)
                 continue;
+            if (strike.grab != null && strike.grab.enabled)
+            {
+                if (owner.TryBeginGrab(player, runtime))
+                {
+                    hitGroups.Add(group);
+                    return;
+                }
+                continue;
+            }
             int damage = runtime.Damage;
             int poise = runtime.PoiseDamage;
-            runtime.HitTargetPosition = player.transform.position;
+            EnemyAttackRuntime hitRuntime = runtime;
+            Vector3 attackerPosition = owner.AttackOrigin;
+            Transform attackerTransform = transform;
+            hitRuntime.HitTargetPosition = player.transform.position;
+            bool scheduled = player.CanReceiveCombatDamage && CombatImpactSystem.TryScheduleEnemyImpact(attackerTransform,
+                player.transform, damage, () =>
+                {
+                    if (player != null && player.TakeDamage(damage, attackerPosition,
+                        poise, strike.reaction, true, attackerTransform,
+                        hitRuntime.Definition.causesHeavyStagger, true))
+                        hitRuntime.HitConfirmed = true;
+                });
             // Um golpe posterior ignorado (i-frames, bloqueio) nao deve
             // desfazer um acerto ja confirmado neste ataque.
-            if (player.TakeDamage(damage,
-                owner.AttackOrigin, poise,
+            if (!scheduled && player.TakeDamage(damage, attackerPosition, poise,
                 strike.reaction, true, transform,
-                runtime.Definition.causesHeavyStagger))
-                runtime.HitConfirmed = true;
+                hitRuntime.Definition.causesHeavyStagger))
+                hitRuntime.HitConfirmed = true;
             hitGroups.Add(group);
             repeatTimes[group] = Time.time + track.repeatHitInterval;
             return;

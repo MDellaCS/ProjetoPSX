@@ -15,10 +15,14 @@
                 <ui:VisualElement name="vital-oil-loss" class="vital-oil-loss" />
                 <ui:VisualElement name="vital-oil-fill" class="vital-oil-fill" />
             </ui:VisualElement>
+            <!-- Debug: valores exibidos somente com F3 ativo. -->
+            <ui:Label name="debug-vital-oil-value" class="debug-resource-value" picking-mode="Ignore" />
         </ui:VisualElement>
         <ui:VisualElement name="heat-thermometer">
             <ui:VisualElement name="thermometer-main-row">
                 <ui:VisualElement name="thermometer-hot-notches" class="thermometer-notch-group" />
+                <!-- Debug: valores exibidos somente com F3 ativo. -->
+                <ui:Label name="debug-heat-value" class="debug-resource-value debug-heat-value" picking-mode="Ignore" />
             </ui:VisualElement>
         </ui:VisualElement>
         <ui:VisualElement name="heat-multiplier" picking-mode="Ignore">

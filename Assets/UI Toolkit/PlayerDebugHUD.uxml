@@ -1,5 +1,6 @@
 <ui:UXML xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" noNamespaceSchemaLocation="../../UIElementsSchema/UIElements.xsd" editor-extension-mode="False">
     <Style src="PlayerDebugHUD.uss" />
+    <ui:VisualElement name="debug-enemy-health-layer" class="debug-enemy-health-layer" picking-mode="Ignore" />
     <ui:Label name="water-state-label" text="FUNDA" picking-mode="Ignore" />
     <ui:VisualElement name="debug-panel" picking-mode="Ignore">
         <ui:Label name="debug-text" text="DEBUG HUD" />
@@ -69,6 +70,7 @@
         </ui:VisualElement>
         <ui:VisualElement class="debug-menu-row">
             <ui:Button name="kill-player-button" text="KILL PLAYER" class="debug-danger" />
+            <ui:Button name="kill-player-immediately-button" text="KILL IMMEDIATELY" class="debug-danger" />
             <ui:Button name="next-moveset-button" text="NEXT MOVESET" />
             <ui:Button name="select-scene-button" text="SELECT SCENE" />
             <ui:Button name="reload-scene-button" text="RELOAD SCENE" />
@@ -92,6 +94,9 @@
             <ui:VisualElement class="debug-gizmo-group">
                 <ui:Label text="COMBAT" class="debug-gizmo-heading" />
                 <ui:Toggle name="gizmo-debug-hud" label="Player debug HUD" />
+                <ui:Toggle name="gizmo-enemy-grab" label="Enemy grab escape" />
+                <ui:Toggle name="gizmo-enemy-health" label="Enemy health bars" />
+                <ui:Toggle name="gizmo-enemy-health-lockon" label="Enemy health: lock-on only" />
                 <ui:Toggle name="gizmo-enemy-aggression" label="Enemy aggression data" />
                 <ui:Toggle name="gizmo-player-current-attack" label="Player current attack" />
                 <ui:Toggle name="gizmo-player-bpm" label="Player attack BPM" />
@@ -139,4 +144,5 @@
             <ui:VisualElement name="cutscene-timeline-fill" />
         </ui:VisualElement>
     </ui:VisualElement>
+    <ui:Label name="debug-enemy-grab" class="debug-enemy-grab" picking-mode="Ignore" />
 </ui:UXML>

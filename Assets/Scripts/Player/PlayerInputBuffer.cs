@@ -84,7 +84,7 @@ public class PlayerInputBuffer : MonoBehaviour
             ClearBufferedInputs();
             return;
         }
-        if (playerState != null && playerState.IsSwinging())
+        if (playerState != null && (playerState.IsSwinging() || playerState.IsGrabbed()))
         {
             ClearBufferedInputs();
             return;
@@ -116,7 +116,7 @@ public class PlayerInputBuffer : MonoBehaviour
             ClearBufferedInputs();
             return false;
         }
-        if (playerState != null && playerState.IsSwinging())
+        if (playerState != null && (playerState.IsSwinging() || playerState.IsGrabbed()))
         {
             ClearBufferedInputs();
             return false;

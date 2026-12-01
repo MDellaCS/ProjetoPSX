@@ -1,0 +1,117 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a1000000000000000000000000000001, type: 3}
+  m_Name: FlyerTeleportDive
+  m_EditorClassIdentifier: Assembly-CSharp::EnemyAttackDefinition
+  attackId: FlyerTeleportDive
+  kind: 2
+  context: 2
+  animationStateId: FlyerTeleportDive
+  tags:
+  - TeleportDive
+  specialQueueId: Marionette.TeleportDive
+  windupDuration: 0.8
+  activeDuration: 0.3
+  recoveryDuration: 1
+  baseDamage: 25
+  poiseMultiplier: 1
+  causesHeavyStagger: 1
+  grab:
+    enabled: 0
+    duration: 4
+    damageDelay: 1
+    damagePerSecond: 2
+    failureDamage: 8
+    escapeTarget: 20
+    progressPerPress: 2
+    progressDecayPerSecond: 1
+    stickThreshold: 0.5
+  movement:
+    approachTargetUntilPreferredRange: 0
+    approachSpeed: 0
+    approachTimeout: 6
+    forwardDistance: 0
+    lateralDistance: 0
+    startNormalized: 0
+    endNormalized: 1
+    movementCurve:
+      serializedVersion: 2
+      m_Curve: []
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    faceTargetDuringWindup: 1
+    faceTargetDuringActive: 0
+    stopAtDistancePastTargetOnHit: 0
+    distancePastTargetOnHit: 1
+  requirements:
+    minimumRange: 3
+    maximumRange: 40
+    selfContext: 2
+    targetContext: 2
+    maximumTargetAngle: 180
+    requiresLineOfSight: 0
+    lineOfSightBlockingLayers:
+      serializedVersion: 2
+      m_Bits: 4294967295
+    minimumAggressionPercent: 0
+    maximumAggressionPercent: 100
+    preferredRange: 5
+  reaction: 5
+  usesExtendedArmHitbox: 0
+  hitboxes:
+  - shape: 1
+    anchorMode: 0
+    trajectoryMode: 0
+    primaryAnchorId: 
+    secondaryAnchorId: 
+    startLocalPosition: {x: 0, y: -0.56, z: 0}
+    endLocalPosition: {x: 0, y: -0.56, z: 0}
+    startLocalEuler: {x: 0, y: 0, z: 0}
+    endLocalEuler: {x: 0, y: 0, z: 0}
+    orbitStartAngleDegrees: 0
+    orbitEndAngleDegrees: 360
+    orbitStartDistance: 1
+    orbitEndDistance: 1
+    orbitHeight: 0
+    orbitAngleCurve:
+      serializedVersion: 2
+      m_Curve: []
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    orbitDistanceCurve:
+      serializedVersion: 2
+      m_Curve: []
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    orbitStartRadius: 0.5
+    orbitEndRadius: 0.5
+    orbitRadiusCurve:
+      serializedVersion: 2
+      m_Curve: []
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    radius: 2
+    capsuleHeight: 2.76
+    capsuleAxis: 1
+    boxSize: {x: 2.5, y: 2.5, z: 2.5}
+    activeStartNormalized: 0
+    activeEndNormalized: 1
+    hitGroup: 0
+    allowRepeatHits: 0
+    repeatHitInterval: 0.1
+  legacyStrikes: []
+  extendedArmMigrationVersion: 0
+  attackDataVersion: 1

@@ -46,14 +46,14 @@ MonoBehaviour:
   minimumSize: 0.03
   maximumSize: 0.07
   lifetime: 0.65
-  baseSpeed: 2
-  speedPerDamage: 0.02
+  baseSpeed: 1
+  speedPerDamage: 0.01
   randomSpeed: 1
-  upwardSpeed: 4
+  upwardSpeed: 1
   useScatter: 1
   scatterRadius: 0.6
   mass: 1
-  linearDamping: 1.8
-  angularDamping: 0.3
+  linearDamping: 4.03
+  angularDamping: 0.75
   cottonGravityMultiplier: 0.042
   cottonWindForce: 1

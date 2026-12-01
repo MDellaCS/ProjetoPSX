@@ -21,6 +21,9 @@ MonoBehaviour:
   - targetNodeId: Push
     selectionWeight: 20
     requiresDirectorAuthorization: 1
+  - targetNodeId: RagDollGrab
+    selectionWeight: 3
+    requiresDirectorAuthorization: 1
   - targetNodeId: ArmSwing1
     selectionWeight: 80
     requiresDirectorAuthorization: 1
@@ -28,6 +31,9 @@ MonoBehaviour:
     selectionWeight: 20
     requiresDirectorAuthorization: 1
   nodes:
+  - nodeId: RagDollGrab
+    attack: {fileID: 11400000, guid: 75c5b498c776433fa5e81ada728b48c7, type: 2}
+    transitions: []
   - nodeId: Push
     attack: {fileID: 11400000, guid: b1000000000000000000000000000003, type: 2}
     transitions: []

@@ -20,6 +20,7 @@ public sealed class CameraEffectStack : MonoBehaviour
 
     public static CameraEffectStack Instance { get; private set; }
 
+    private static readonly System.Random shakeRandom = new();
     private readonly Dictionary<string, CameraModifier> modifiers = new();
     private readonly List<YawImpulse> yawImpulses = new();
     private CinemachineCamera gameplayCamera;
@@ -72,7 +73,9 @@ public sealed class CameraEffectStack : MonoBehaviour
         float distance,
         float yawDegrees,
         float duration,
-        AnimationCurve intensity)
+        AnimationCurve intensity,
+        float oscillation = 0f,
+        float oscillationFrequency = 0f)
     {
         float shakeScale = GameSettingsService.Applied.cameraShake;
         distance *= shakeScale;
@@ -83,6 +86,8 @@ public sealed class CameraEffectStack : MonoBehaviour
             return;
 
         direction.Normalize();
+        intensity = CreateImpactCurve(intensity, duration, oscillation,
+            oscillationFrequency);
 
         if (distance > 0f)
         {
@@ -113,6 +118,36 @@ public sealed class CameraEffectStack : MonoBehaviour
                 intensity = intensity
             });
         }
+    }
+
+    private static AnimationCurve CreateImpactCurve(AnimationCurve envelope,
+        float duration, float oscillation, float frequency)
+    {
+        float amount = Mathf.Clamp01(oscillation);
+        if (amount <= 0f || frequency <= 0f)
+            return envelope;
+
+        int segments = Mathf.Clamp(Mathf.CeilToInt(duration * frequency * 8f), 16, 128);
+        float phase = (float)shakeRandom.NextDouble() * Mathf.PI * 2f;
+        Keyframe[] keys = new Keyframe[segments + 1];
+        for (int i = 0; i <= segments; i++)
+        {
+            float progress = (float)i / segments;
+            float baseStrength = envelope != null
+                ? envelope.Evaluate(progress) : 1f - progress;
+            float wave = Mathf.Sin(phase + progress * duration * frequency * Mathf.PI * 2f);
+            float strength = i == segments ? 0f : baseStrength * (1f - amount + amount * wave);
+            keys[i] = new Keyframe(progress, strength);
+        }
+        for (int i = 0; i <= segments; i++)
+        {
+            float incoming = i > 0 ? (keys[i].value - keys[i - 1].value) * segments :
+                (keys[1].value - keys[0].value) * segments;
+            float outgoing = i < segments ? (keys[i + 1].value - keys[i].value) * segments : incoming;
+            keys[i].inTangent = incoming;
+            keys[i].outTangent = outgoing;
+        }
+        return new AnimationCurve(keys);
     }
 
     internal CameraEffectFrame Evaluate()

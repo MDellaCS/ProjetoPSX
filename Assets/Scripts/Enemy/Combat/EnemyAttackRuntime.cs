@@ -30,7 +30,7 @@ public sealed class EnemyAttackRuntime
         Node = node;
         Definition = node.attack;
         Damage = CombatUnitSettings.EnemyDamage(Definition.baseDamage);
-        PoiseDamage = Definition.basePoiseDamage;
+        PoiseDamage = Mathf.Max(0, Mathf.RoundToInt(Damage * Mathf.Max(0f, Definition.poiseMultiplier)));
         WindupDuration = Mathf.Max(0f,
             (windupDurationOverride ?? Definition.windupDuration) * windupMultiplier);
         ActiveDuration = Definition.activeDuration * activeMultiplier;

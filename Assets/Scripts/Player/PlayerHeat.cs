@@ -2,7 +2,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using System.Collections.Generic;
 
-public class PlayerHeat : MonoBehaviour
+public class PlayerHeat : MonoBehaviour, ISerializationCallbackReceiver
 {
     public const float HeatPerNotch = 10f;
 
@@ -22,14 +22,23 @@ public class PlayerHeat : MonoBehaviour
     }
 
     private enum BurnPhase { None, PreExplosion, ExplosionStun, Rage, Burning, RecoveryStun }
+    private enum DamageScalingMode { Linear, Quadratico, Cubico, Exponencial }
 
     [Header("Heat Notches")]
     [Tooltip("Limite positivo inicial de Heat, antes dos upgrades. Cada 10 Heat equivale a um notch de poder; Carga adiciona capacidade acima deste limite.")]
     [Min(1f)] public float maxHeat = 100f;
 
-    [Header("Heavy Attack Power")]
-    [Tooltip("Aumento do multiplicador de dano por notch de Heat. Afeta ataques pesados e o dano recebido; por exemplo, 0,5 resulta em 2x com dois notches.")]
+    [Header("Heat Damage Multipliers")]
+    [Tooltip("Formato do aumento de dano causado por pesados conforme os notches de Heat. Linear usa n, quadratico n ao quadrado, cubico n ao cubo e exponencial 2 elevado a n menos 1.")]
+    [SerializeField] private DamageScalingMode dealtDamageScaling = DamageScalingMode.Linear;
+    [Tooltip("Coeficiente do aumento de dano causado por ataques pesados. Multiplica o resultado do modo de escalonamento escolhido; no modo linear, 0,5 resulta em 2x com dois notches.")]
+    [InspectorName("Dano causado por notch")]
     [Min(0f)] [SerializeField] private float damageMultiplierPerNotch = .5f;
+    [Tooltip("Formato do aumento de dano recebido conforme os notches de Heat. Linear usa n, quadratico n ao quadrado, cubico n ao cubo e exponencial 2 elevado a n menos 1.")]
+    [SerializeField] private DamageScalingMode receivedDamageScaling = DamageScalingMode.Linear;
+    [Tooltip("Coeficiente do aumento de dano recebido. Multiplica o resultado do modo de escalonamento escolhido; no modo linear, 0,5 resulta em 2x com dois notches.")]
+    [InspectorName("Dano recebido por notch")]
+    [Min(0f)] [SerializeField] private float receivedDamageMultiplierPerNotch = -1f;
 
     [Header("Light Attack Heat")]
     [Tooltip("Heat gerado por cada ponto de dano realmente retirado da vida do inimigo por um ataque leve marcado para gerar Heat.")]
@@ -103,6 +112,10 @@ public class PlayerHeat : MonoBehaviour
     public bool HasRageUnlocked => rageDuration > 0f;
     public float BurnMovementSpeedMultiplier => burnMovementSpeedMultiplier;
     public float HeavyDamageMultiplier => GetHeavyDamageMultiplier();
+    public float ReceivedDamageMultiplier => !IsHeatModeActive ? 1f :
+        CalculateDamageMultiplier(GetHeavyPowerNotches(currentHeat),
+            receivedDamageMultiplierPerNotch < 0f ? damageMultiplierPerNotch : receivedDamageMultiplierPerNotch,
+            receivedDamageScaling);
     public float HeavyPoiseMultiplier => GetHeavyPoiseMultiplier();
     public bool IsHeatModeActive
     {
@@ -114,6 +127,14 @@ public class PlayerHeat : MonoBehaviour
         }
     }
 
+
+    public void OnBeforeSerialize() { }
+
+    public void OnAfterDeserialize()
+    {
+        if (receivedDamageMultiplierPerNotch < 0f)
+            receivedDamageMultiplierPerNotch = Mathf.Max(0f, damageMultiplierPerNotch);
+    }
 
     private void Start()
     {
@@ -348,10 +369,10 @@ public class PlayerHeat : MonoBehaviour
     {
         if (baseDamage <= 0)
             return 0;
-        if (!IsHeatModeActive)
-            return Mathf.RoundToInt(baseDamage * Mathf.Max(0f, damageMultiplier));
-
-        return Mathf.RoundToInt(baseDamage * Mathf.Max(0f, damageMultiplier));
+        float multiplier = Mathf.Max(0f, damageMultiplier);
+        if ((double)baseDamage * multiplier >= int.MaxValue)
+            return int.MaxValue;
+        return Mathf.RoundToInt(baseDamage * multiplier);
     }
 
     public int CalculateHeavyPoiseDamage(int basePoiseDamage, float poiseMultiplier)
@@ -367,7 +388,26 @@ public class PlayerHeat : MonoBehaviour
 
     private float GetHeavyDamageMultiplier(float notch)
     {
-        return 1f + Mathf.Max(0f, notch) * Mathf.Max(0f, damageMultiplierPerNotch);
+        return CalculateDamageMultiplier(notch, damageMultiplierPerNotch, dealtDamageScaling);
+    }
+
+    private static float CalculateDamageMultiplier(float notch, float coefficient,
+        DamageScalingMode mode)
+    {
+        float n = Mathf.Max(0f, notch);
+        float rate = Mathf.Max(0f, coefficient);
+        if (mode == DamageScalingMode.Linear)
+            return 1f + n * rate;
+        if (rate == 0f) return 1f;
+
+        double scaled = mode switch
+        {
+            DamageScalingMode.Quadratico => (double)n * n,
+            DamageScalingMode.Cubico => (double)n * n * n,
+            DamageScalingMode.Exponencial => System.Math.Pow(2.0, n) - 1.0,
+            _ => n
+        };
+        return (float)System.Math.Min(int.MaxValue, 1.0 + scaled * rate);
     }
 
     private float GetHeavyPoiseMultiplier()

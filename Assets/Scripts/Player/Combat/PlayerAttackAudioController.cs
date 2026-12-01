@@ -91,6 +91,25 @@ public sealed class PlayerAttackAudioController : MonoBehaviour
         currentRuntime = null;
     }
 
+    internal int GetHitCycle(PlayerHitboxTrackDefinition track) =>
+        track != null && activeTrackCycles.TryGetValue(track, out int cycle) ? cycle : -1;
+
+    internal void NotifyDeferredHit(PlayerAttackRuntime runtime,
+        PlayerHitboxTrackDefinition track, int cycle, Component target, Vector3 position)
+    {
+        if (runtime == null || track == null || cycle < 0 ||
+            !runtime.MarkDeferredHitSound(track.hitGroup, cycle)) return;
+        if (runtime == currentRuntime)
+        {
+            StopGroupStartSound((track.hitGroup, cycle));
+            hitSoundPlayedGroups.Add((track.hitGroup, cycle));
+        }
+        GameplayAttackAudioSet audioSet = SfxAudio.CurrentSettings
+            .GetPlayerAttackAudio(runtime.Definition.kind);
+        GameplayAudioSurfaceType surface = GameplayAudioSurface.GetSurfaceType(target);
+        SfxAudio.Play(audioSet != null ? audioSet.GetHitCue(surface) : null, position);
+    }
+
     internal void NotifyHit(PlayerAttackRuntime runtime,
         PlayerHitboxTrackDefinition track, Component target, Vector3 position)
     {

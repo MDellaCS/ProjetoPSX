@@ -22,7 +22,7 @@ MonoBehaviour:
   activeDuration: 0.165
   recoveryDuration: 0.7
   baseDamage: 45
-  basePoiseDamage: 100
+  poiseMultiplier: 1
   causesHeavyStagger: 0
   movement:
     approachTargetUntilPreferredRange: 0

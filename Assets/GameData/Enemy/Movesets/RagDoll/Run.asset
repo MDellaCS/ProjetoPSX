@@ -19,12 +19,15 @@ MonoBehaviour:
   tags: []
   specialQueueId: RagDoll.Run
   windupDuration: 1.5
-  activeDuration: 8
-  recoveryDuration: 6
-  baseDamage: 30
-  basePoiseDamage: 999
+  activeDuration: 7
+  recoveryDuration: 5
+  baseDamage: 8
+  poiseMultiplier: 1
   causesHeavyStagger: 1
   movement:
+    approachTargetUntilPreferredRange: 0
+    approachSpeed: 0
+    approachTimeout: 6
     forwardDistance: 36
     lateralDistance: 0
     startNormalized: 0.1
@@ -53,11 +56,13 @@ MonoBehaviour:
       m_PreInfinity: 2
       m_PostInfinity: 2
       m_RotationOrder: 4
-    faceTargetDuringWindup: 1
+    faceTargetDuringWindup: 0
     faceTargetDuringActive: 1
+    stopAtDistancePastTargetOnHit: 0
+    distancePastTargetOnHit: 1
   requirements:
-    minimumRange: 11
-    maximumRange: 16
+    minimumRange: 13
+    maximumRange: 19
     selfContext: 2
     targetContext: 0
     maximumTargetAngle: 20
@@ -74,8 +79,8 @@ MonoBehaviour:
   - shape: 0
     anchorMode: 0
     trajectoryMode: 0
-    primaryAnchorId:
-    secondaryAnchorId:
+    primaryAnchorId: 
+    secondaryAnchorId: 
     startLocalPosition: {x: 0, y: 0, z: 0.5}
     endLocalPosition: {x: 0, y: 0, z: 0.5}
     startLocalEuler: {x: 0, y: 0, z: 0}
@@ -105,15 +110,15 @@ MonoBehaviour:
       m_PreInfinity: 2
       m_PostInfinity: 2
       m_RotationOrder: 4
-    radius: 1.3
+    radius: 1.5
     capsuleHeight: 1
     capsuleAxis: 2
     boxSize: {x: 1, y: 1, z: 1}
     activeStartNormalized: 0
     activeEndNormalized: 0.85
-    sweep: 1
-    sweepStepDistance: 0.25
     hitGroup: 0
     allowRepeatHits: 1
     repeatHitInterval: 2
+  legacyStrikes: []
+  extendedArmMigrationVersion: 0
   attackDataVersion: 1

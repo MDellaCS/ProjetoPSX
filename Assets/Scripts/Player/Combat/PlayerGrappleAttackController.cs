@@ -161,7 +161,9 @@ public sealed class PlayerGrappleAttackController : MonoBehaviour
     internal bool ResolveHit(PlayerAttackRuntime runtime,
         PlayerAttackDefinition strike, EnemyBase enemy,
         float attackReach, Vector3 impactPosition, Vector3 impactDirection,
-        PlayerHitboxTrackDefinition hitboxTrack, Collider impactCollider)
+        PlayerHitboxTrackDefinition hitboxTrack, Collider impactCollider,
+        bool skipHitstop = false, int delayedHitCycle = -1,
+        int? contactDamage = null, Vector3? contactAttackerPosition = null)
     {
         if (runtime == null || !runtime.IsGrappleAttack || strike == null ||
             enemy == null || enemy.IsDead || isPulling)
@@ -174,23 +176,42 @@ public sealed class PlayerGrappleAttackController : MonoBehaviour
         float falloff = strike.damageFalloff != null
             ? strike.damageFalloff.Evaluate(distanceFromPlayer)
             : 1f;
-        int damage = Mathf.RoundToInt(runtime.Damage * falloff);
+        int damage = contactDamage ?? Mathf.RoundToInt(runtime.Damage * falloff);
+        Vector3 attackerPosition = contactAttackerPosition ?? transform.position;
+        int hitCycle = !skipHitstop
+            ? GetComponent<PlayerAttackAudioController>()?.GetHitCycle(hitboxTrack) ?? -1
+            : delayedHitCycle;
+        if (!skipHitstop && CombatImpactSystem.TrySchedulePlayerImpact(
+            transform, enemy.transform, runtime.Definition.kind == PlayerAttackKind.Heavy,
+            damage, () =>
+            {
+                if (this != null && enemy != null && !enemy.IsDead)
+                    ResolveHit(runtime, strike, enemy, attackReach, impactPosition,
+                        impactDirection, hitboxTrack, impactCollider, true, hitCycle,
+                        damage, attackerPosition);
+            }))
+            return true;
         int poiseDamage = runtime.PoiseDamage;
         PlayerAttackType type = runtime.Definition.kind == PlayerAttackKind.Heavy
             ? PlayerAttackType.Heavy : PlayerAttackType.Light;
 
-        bool connected = enemy.TakeDamage(damage, transform.position,
+        bool connected = enemy.TakeDamage(damage, attackerPosition,
             poiseDamage, out int damageDealt, out _, true, type, attackReach,
-            impactDirection, impactPosition, true, transform);
+            impactDirection, impactPosition, true, transform,
+            playerAttackRuntime: runtime);
         if (!connected)
             return false;
 
         runtime.HitConfirmed = true;
-        GetComponent<PlayerAttackAudioController>()?.NotifyHit(runtime,
-            hitboxTrack, impactCollider != null ? impactCollider : enemy,
-            impactPosition);
+        PlayerAttackAudioController attackAudio = GetComponent<PlayerAttackAudioController>();
+        Component audioTarget = impactCollider != null ? impactCollider : enemy;
+        if (skipHitstop)
+            attackAudio?.NotifyDeferredHit(runtime, hitboxTrack, hitCycle, audioTarget, impactPosition);
+        else
+            attackAudio?.NotifyHit(runtime, hitboxTrack, audioTarget, impactPosition);
         CombatImpactSystem.ReportPlayerAttackImpact(transform, enemy.transform,
-            runtime.Definition.kind == PlayerAttackKind.Heavy, damageDealt, true);
+            runtime.Definition.kind == PlayerAttackKind.Heavy, damageDealt, true,
+            skipHitstop);
 
         if (heat != null && heat.IsHeatModeActive &&
             runtime.Definition.kind == PlayerAttackKind.Light &&

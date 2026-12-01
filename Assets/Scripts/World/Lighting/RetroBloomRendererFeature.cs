@@ -3,6 +3,7 @@ using UnityEngine.Rendering;
 using UnityEngine.Rendering.RenderGraphModule;
 using UnityEngine.Rendering.RenderGraphModule.Util;
 using UnityEngine.Rendering.Universal;
+using UnityEngine.Experimental.Rendering;
 
 public sealed class RetroBloomRendererFeature : ScriptableRendererFeature
 {
@@ -36,7 +37,7 @@ public sealed class RetroBloomRendererFeature : ScriptableRendererFeature
         private static readonly ShaderTagId MaskTag = new("ReactiveGlowMask");
         private RetroBloomSettings settings;
         private Material material;
-        private sealed class MaskData { public RendererListHandle list; }
+        private sealed class MaskData { public RendererListHandle opaque; public RendererListHandle transparent; }
         private sealed class CompositeData { public TextureHandle texture; public Material material; public float intensity; public float radius; }
 
         public void Setup(RetroBloomSettings value, Material effectMaterial)
@@ -53,19 +54,29 @@ public sealed class RetroBloomRendererFeature : ScriptableRendererFeature
             var lights = frameData.Get<UniversalLightData>();
             var desc = graph.GetTextureDesc(resources.activeColorTexture);
             desc.name = "Retro Bloom Mask";
+            desc.colorFormat = GraphicsFormat.R16G16B16A16_SFloat;
             desc.clearBuffer = true;
             desc.clearColor = Color.clear;
             var mask = graph.CreateTexture(desc);
             var drawing = RenderingUtils.CreateDrawingSettings(MaskTag, rendering, camera, lights, camera.defaultOpaqueSortFlags);
             var filter = new FilteringSettings(RenderQueueRange.opaque);
             var list = graph.CreateRendererList(new RendererListParams(rendering.cullResults, drawing, filter));
+            var transparentDrawing = RenderingUtils.CreateDrawingSettings(MaskTag, rendering, camera, lights, SortingCriteria.CommonTransparent);
+            var transparentFilter = new FilteringSettings(RenderQueueRange.transparent);
+            var transparentList = graph.CreateRendererList(new RendererListParams(rendering.cullResults, transparentDrawing, transparentFilter));
             using (var builder = graph.AddRasterRenderPass<MaskData>("Retro Bloom Mask", out var data))
             {
-                data.list = list;
+                data.opaque = list;
+                data.transparent = transparentList;
                 builder.UseRendererList(list);
+                builder.UseRendererList(transparentList);
                 builder.SetRenderAttachment(mask, 0, AccessFlags.Write);
                 builder.SetRenderAttachmentDepth(resources.activeDepthTexture, AccessFlags.Read);
-                builder.SetRenderFunc(static (MaskData pass, RasterGraphContext ctx) => ctx.cmd.DrawRendererList(pass.list));
+                builder.SetRenderFunc(static (MaskData pass, RasterGraphContext ctx) =>
+                {
+                    ctx.cmd.DrawRendererList(pass.opaque);
+                    ctx.cmd.DrawRendererList(pass.transparent);
+                });
             }
 
             int divisor = Mathf.Clamp(settings.downsample, 2, 8);

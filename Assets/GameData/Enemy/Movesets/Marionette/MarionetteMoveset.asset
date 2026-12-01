@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a1000000000000000000000000000002, type: 3}
+  m_Name: MarionetteMoveset
+  m_EditorClassIdentifier: Assembly-CSharp::EnemyMovesetDefinition
+  lightWindupActiveRotationSpeed: 240
+  heavyWindupActiveRotationSpeed: 180
+  specialWindupActiveRotationSpeed: 120
+  extendedArmHitboxRadius: 0.25
+  maximumAttacksPerSequence: 5
+  openings:
+  - targetNodeId: FlyerTeleportDive
+    selectionWeight: 100
+    requiresDirectorAuthorization: 1
+  nodes:
+  - nodeId: FlyerTeleportDive
+    attack: {fileID: 11400000, guid: 3d749c8a874f476da2a1b5a77e2b2e66, type: 2}
+    transitions: []

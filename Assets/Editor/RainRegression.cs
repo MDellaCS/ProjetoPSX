@@ -29,7 +29,16 @@ public static class RainRegression
                 configured.transparency = .5f;
                 configured.cameraSafeRadius = 2f;
                 configured.cameraSafeFade = .75f;
+                configured.lightOpacity = .4f;
+                configured.lightColorInfluence = .8f;
+                configured.lightGlowIntensity = 2f;
+                configured.onlyVisibleEmission = false;
+                configured.requireSkyExposure = false;
+                configured.maxEmissionDistance = 0f;
+                configured.maxRainLights = 3;
                 var type = typeof(CameraRain);
+                // Simula a perda do bloco gerenciado ao recarregar scripts com as particulas preservadas.
+                type.GetField("properties", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).SetValue(rain, null);
                 type.GetMethod("Configure", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).Invoke(rain, new object[] { configured });
                 type.GetField("rate", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).SetValue(rain, 200f);
                 particles.Play();
@@ -50,8 +59,32 @@ public static class RainRegression
                 }
                 var block = new MaterialPropertyBlock();
                 particles.GetComponent<ParticleSystemRenderer>().GetPropertyBlock(block);
-                if (maxAngle - minAngle < 5f || maxDirection - minDirection < 5f || Mathf.Abs(block.GetFloat("_RainSafeRadius") - 2f) > .001f || Mathf.Abs(block.GetFloat("_RainSafeFade") - .75f) > .001f || Mathf.Abs(particles.main.startColor.color.a - configured.color.a * .5f) > .001f)
+                Vector4 lightInfluence = block.GetVector("_RainLightInfluence");
+                if (block.GetFloat("_RainMaxLights") != 3f || Mathf.Abs(lightInfluence.x - .4f) > .001f || Mathf.Abs(lightInfluence.y - .8f) > .001f ||
+                    Mathf.Abs(lightInfluence.z - configured.color.a * .5f) > .001f || Mathf.Abs(lightInfluence.w - 2f) > .001f)
+                    throw new System.Exception("Influencia das luzes na chuva invalida.");
+                if (maxAngle - minAngle < 5f || maxDirection - minDirection < 5f || Mathf.Abs(block.GetFloat("_RainSafeRadius") - 2f) > .001f || Mathf.Abs(block.GetFloat("_RainSafeFade") - .75f) > .001f || Mathf.Abs(particles.main.startColor.color.a - 1f) > .001f)
                     throw new System.Exception("Variacao, transparencia ou area segura invalidas.");
+                var roof = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                try
+                {
+                    roof.layer = 30;
+                    roof.transform.position = new Vector3(0f, 5f, 0f);
+                    roof.transform.localScale = new Vector3(10f, 1f, 10f);
+                    Physics.SyncTransforms();
+                    configured.shelterLayers = 1 << 30;
+                    configured.skyCellSize = 1f;
+                    configured.skyCheckDistance = 20f;
+                    configured.skyOpeningRadius = 1f;
+                    configured.minimumSkyOpenness = 1f;
+                    type.GetField("remainingSkyChecks", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).SetValue(rain, 2);
+                    var check = type.GetMethod("HasSkyExposure", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+                    bool covered = (bool)check.Invoke(rain, new object[] { configured, Vector3.zero });
+                    bool exposed = (bool)check.Invoke(rain, new object[] { configured, new Vector3(20f, 0f, 0f) });
+                    if (covered || !exposed)
+                        throw new System.Exception("Verificacao de cobertura nao distinguiu teto e ceu aberto.");
+                }
+                finally { Object.DestroyImmediate(roof); }
                 Debug.Log($"RAIN_REGRESSION: 200 gotas, angulo {minAngle:F1} a {maxAngle:F1}, direcao {minDirection:F1} a {maxDirection:F1}; transparencia e area segura validas.");
             }
             finally { Object.DestroyImmediate(configured); }

@@ -12,6 +12,7 @@ public static class GamePauseController
     private static float timeScaleBeforePause = 1f;
 
     public static bool IsPaused => owners.Count > 0;
+    internal static float ScaleBeforePause => timeScaleBeforePause;
     public static event Action<bool> PauseChanged;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -34,6 +35,12 @@ public static class GamePauseController
         timeScaleBeforePause = Time.timeScale;
         Time.timeScale = 0f;
         PauseChanged?.Invoke(true);
+    }
+
+    internal static void RestoreScaleAfterGlobalHitstop(float scale)
+    {
+        if (IsPaused)
+            timeScaleBeforePause = scale;
     }
 
     public static void ReleasePause(object owner)

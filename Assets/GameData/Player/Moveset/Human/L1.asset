@@ -20,7 +20,7 @@ MonoBehaviour:
   recoveryDuration: 0.08
   holdActiveUntilGrounded: 0
   baseDamage: 10
-  basePoiseDamage: 5
+  poiseMultiplier: 1
   movementProfile: {fileID: 11400000, guid: 726fc32666db41c3bae0b1a91738b02f, type: 2}
   movement:
     forwardDistance: 0.7

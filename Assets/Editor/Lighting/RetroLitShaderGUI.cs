@@ -31,8 +31,8 @@ public sealed class RetroLitShaderGUI : ShaderGUI
         "Cor do brilho reativo. O mapa de emissao tambem controla onde ele aparece.");
     private static readonly GUIContent ReactiveGlowMax = new("Intensidade maxima da emissao",
         "Brilho maximo da emissao reativa. Valores acima de 1 podem produzir halo quando HDR e Bloom estiverem ativos.");
-    private static readonly GUIContent ReactiveGlowThreshold = new("Luz para resposta completa",
-        "Quantidade de iluminacao necessaria para atingir o maximo em Light ou apagar em Dark. Valores maiores exigem mais luz.");
+    private static readonly GUIContent ReactiveGlowThreshold = new("Limiar da resposta a luz",
+        "Controla a resposta a iluminacao fraca: valores maiores reduzem a emissao em areas pouco iluminadas. A intensidade continua variando gradualmente acima do limiar.");
     private static readonly GUIContent AlphaClip = new("Alpha Clip",
         "Descarta pixels com alpha abaixo do limite (folhagem, grades). Nao ha transparencia parcial.");
     private static readonly GUIContent Cutoff = new("Alpha Cutoff", "Limite de alpha do recorte.");

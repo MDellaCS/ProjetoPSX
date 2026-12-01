@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bd221f24b7ec4700b4ff5908418e9ef4, type: 3}
+  m_Name: VolumeGizmoTextSettings
+  m_EditorClassIdentifier: Assembly-CSharp::VolumeGizmoTextSettings
+  enabled: 1
+  wordWidth: 3.82
+  horizontalSpacing: 2.046
+  rowSpacing: 2.47
+  tilt: 4.6
+  speed: 0.3
+  outline: 1.67
+  opacity: 0.491

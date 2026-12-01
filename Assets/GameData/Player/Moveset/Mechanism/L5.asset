@@ -20,8 +20,9 @@ MonoBehaviour:
   recoveryDuration: 0.08
   cooldownDuration: 0
   holdActiveUntilGrounded: 0
-  baseDamage: 10
-  basePoiseDamage: 10
+  baseDamage: 8
+  poiseMultiplier: 1
+  allowMovementWhileAttacking: 0
   movementProfile: {fileID: 11400000, guid: 726fc32666db41c3bae0b1a91738b02f, type: 2}
   movement:
     forwardDistance: 0.6
@@ -101,7 +102,7 @@ MonoBehaviour:
     orbitStartAngleDegrees: 80
     orbitEndAngleDegrees: -15
     orbitStartDistance: 0
-    orbitEndDistance: 9.8
+    orbitEndDistance: 10
     orbitHeight: 0.36
     orbitAngleCurve:
       serializedVersion: 2
@@ -151,8 +152,8 @@ MonoBehaviour:
       m_PreInfinity: 2
       m_PostInfinity: 2
       m_RotationOrder: 4
-    orbitStartRadius: 0.85
-    orbitEndRadius: 0.85
+    orbitStartRadius: 1
+    orbitEndRadius: 1
     orbitRadiusCurve:
       serializedVersion: 2
       m_Curve:
@@ -199,7 +200,7 @@ MonoBehaviour:
     endLocalEuler: {x: 0, y: 0, z: 0}
     orbitStartAngleDegrees: -15
     orbitEndAngleDegrees: -80
-    orbitStartDistance: 9.8
+    orbitStartDistance: 10
     orbitEndDistance: 0
     orbitHeight: 0.36
     orbitAngleCurve:
@@ -250,8 +251,8 @@ MonoBehaviour:
       m_PreInfinity: 2
       m_PostInfinity: 2
       m_RotationOrder: 4
-    orbitStartRadius: 0.85
-    orbitEndRadius: 0.85
+    orbitStartRadius: 1
+    orbitEndRadius: 1
     orbitRadiusCurve:
       serializedVersion: 2
       m_Curve:

@@ -10,7 +10,7 @@ public class PlayerHealth : MonoBehaviour
     [Min(1)] public int maxHealth = 100;
     private int currentHealth;
     [Tooltip("VitalOil maximo do moveset Mechanism. Ao chegar a zero, o jogador morre.")]
-    [Min(1)] [SerializeField] private int maxVitalOil = 100;
+    [Min(1)] [SerializeField] private int maxVitalOil = 1500;
     private int currentVitalOil;
     private float pityCooldownRemaining;
 
@@ -74,6 +74,7 @@ public class PlayerHealth : MonoBehaviour
         ? Mathf.Max(0f, staggerTimer) : 0f;
     public bool IsHeavyStaggered => playerState != null && playerState.IsHeavyStaggered();
     public bool IsDamageImmune => IsHeavyStaggered;
+    internal bool CanReceiveCombatDamage => playerState != null && !playerState.IsDead() && !playerState.IsHeavyStaggered();
     public bool CanExitHeavyStaggerEarly => IsHeavyStaggered &&
         staggerTimer <= activeStaggerDuration *
             (1f - Mathf.Clamp01(heavyStaggerMinimumDurationPercent)) + .0001f;
@@ -154,6 +155,9 @@ public class PlayerHealth : MonoBehaviour
     {
         if (!Debug.isDebugBuild) return;
         godMode = !godMode;
+        if (!godMode && currentVitalOil == 0 && playerState != null &&
+            !playerState.IsDead() && movesetController != null && !movesetController.UsesHealth)
+            playerState.ChangeState(PlayerState.State.Dead);
         PlayerPrefs.SetInt(DebugGodModeKey, godMode ? 1 : 0);
         PlayerPrefs.Save();
     }
@@ -297,7 +301,8 @@ public class PlayerHealth : MonoBehaviour
         CombatReactionType requestedReaction,
         bool causedByEnemy = false,
         Transform attacker = null,
-        bool causesHeavyStagger = false
+        bool causesHeavyStagger = false,
+        bool skipHitstop = false
     )
     {
         if (playerState.IsDead() || playerState.IsHeavyStaggered())
@@ -327,35 +332,32 @@ public class PlayerHealth : MonoBehaviour
         PlayerMovesetController activeMoveset = movesetController != null
             ? movesetController : GetComponent<PlayerMovesetController>();
         bool usesHealth = activeMoveset != null && activeMoveset.UsesHealth;
-        // GodMode protege somente o recurso final. O golpe ainda confirma
-        // dano, mantém o combate ativo, gera feedback e reduz Poise, podendo
-        // provocar stagger ou outras reações normalmente.
-        if (!godMode)
+        // GodMode permite receber dano normalmente, mas impede a morte por Vital Oil zerado.
+        float previousHeat = playerHeat != null ? playerHeat.CurrentHeat : 0f;
+        int previousHealth = currentHealth;
+        int previousVitalOil = currentVitalOil;
+        float remaining = Mathf.Max(0, damage);
+        if (!usesHealth && playerHeat != null)
         {
-            float previousHeat = playerHeat != null ? playerHeat.CurrentHeat : 0f;
-            int previousHealth = currentHealth;
-            int previousVitalOil = currentVitalOil;
-            float remaining = Mathf.Max(0, damage);
-            if (!usesHealth && playerHeat != null)
-            {
-                remaining *= playerHeat.HeavyDamageMultiplier;
-                float absorbed = Mathf.Min(playerHeat.CurrentHeat, remaining);
-                playerHeat.RemoveHeat(absorbed);
-                remaining -= absorbed;
-            }
-            if (usesHealth)
-                currentHealth = Mathf.Max(0, currentHealth - Mathf.CeilToInt(remaining));
-            else
-                currentVitalOil = Mathf.Max(0, currentVitalOil - ApplyPityMechanic(
-                    Mathf.CeilToInt(remaining), activeMoveset != null ? activeMoveset.Moveset : null));
-            float heatLost = playerHeat != null ? Mathf.Max(0f, previousHeat - playerHeat.CurrentHeat) : 0f;
-            int healthLost = previousHealth - currentHealth;
-            int vitalOilLost = previousVitalOil - currentVitalOil;
-            if (heatLost > 0f || healthLost > 0 || vitalOilLost > 0)
-                ResourcesLostToDamage?.Invoke(heatLost, healthLost, vitalOilLost);
-            if (usesHealth ? currentHealth == 0 : currentVitalOil == 0)
-                playerState.ChangeState(PlayerState.State.Dead);
+            remaining *= playerHeat.ReceivedDamageMultiplier;
+            float absorbed = Mathf.Min(playerHeat.CurrentHeat, remaining);
+            playerHeat.RemoveHeat(absorbed);
+            remaining -= absorbed;
         }
+        // Escalas altas podem ultrapassar o limite representavel pelo dano inteiro.
+        int finalDamage = remaining >= int.MaxValue ? int.MaxValue : Mathf.CeilToInt(remaining);
+        if (usesHealth)
+            currentHealth = Mathf.Max(0, currentHealth - finalDamage);
+        else
+            currentVitalOil = Mathf.Max(0, currentVitalOil - ApplyPityMechanic(
+                finalDamage, activeMoveset != null ? activeMoveset.Moveset : null));
+        float heatLost = playerHeat != null ? Mathf.Max(0f, previousHeat - playerHeat.CurrentHeat) : 0f;
+        int healthLost = previousHealth - currentHealth;
+        int vitalOilLost = previousVitalOil - currentVitalOil;
+        if (heatLost > 0f || healthLost > 0 || vitalOilLost > 0)
+            ResourcesLostToDamage?.Invoke(heatLost, healthLost, vitalOilLost);
+        if (usesHealth ? currentHealth == 0 : currentVitalOil == 0 && !godMode)
+            playerState.ChangeState(PlayerState.State.Dead);
         CombatPoiseHitResult poiseHit = poise.ReceiveHit(poiseDamage, maxPoise);
 
         // O impacto pertence ao dano confirmado; knockback e stagger
@@ -366,7 +368,8 @@ public class PlayerHealth : MonoBehaviour
                 attacker,
                 transform,
                 attackerPosition,
-                damage
+                damage,
+                skipHitstop
             );
         }
 
@@ -382,7 +385,7 @@ public class PlayerHealth : MonoBehaviour
         if (playerState.IsBurnStunned() || playerState.IsBurnWalking())
             return true;
 
-        if (!poiseHit.CanReact)
+        if (playerState.IsGrabbed() || !poiseHit.CanReact)
             return true;
 
         ApplyPoiseReaction(poiseHit, requestedReaction, attackerPosition,

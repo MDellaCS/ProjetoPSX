@@ -68,6 +68,11 @@ public static class GameSaveService
     private static double sessionPlayedSeconds;
     private static double savedPlayTimeBase;
     private static string activeCampaignId;
+    private static SaveData respawnState;
+    private static bool respawnHasPose;
+    private static Vector3 respawnPosition;
+    private static Quaternion respawnRotation;
+    private static string currentCheckpointId;
 
     public static int ActiveManualSlot => activeManualSlot;
     public static bool HasAnySave
@@ -84,6 +89,9 @@ public static class GameSaveService
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetSession()
     {
+        respawnState = null;
+        respawnHasPose = false;
+        currentCheckpointId = null;
         int storedSlot = PlayerPrefs.GetInt(ActiveSlotKey, AutomaticSlotIndex);
         activeManualSlot = IsManualSlotValid(storedSlot)
             ? storedSlot : AutomaticSlotIndex;
@@ -123,6 +131,9 @@ public static class GameSaveService
             return false;
         }
 
+        respawnState = null;
+        respawnHasPose = false;
+        currentCheckpointId = null;
         ResetPlayerCampaign(player);
         GameWorldSaveState.ResetForNewGame();
         CollectableItem.ResetAllForNewGame();
@@ -159,6 +170,8 @@ public static class GameSaveService
             return false;
         }
         WriteManual(slot, data);
+        respawnState = data;
+        respawnHasPose = false;
         SaveData checkpoint = ReadCheckpoint();
         if (checkpoint != null && checkpoint.campaignId == activeCampaignId)
         {
@@ -184,6 +197,49 @@ public static class GameSaveService
         Write(CheckpointKey, data);
         PlayerPrefs.Save();
         return true;
+    }
+
+    /// <summary>Registra um ponto de retorno somente durante a sessao atual.</summary>
+    public static bool SetSessionCheckpoint(GameObject player, GameSaveCheckpoint checkpoint, Transform spawn)
+    {
+        if (player == null || checkpoint == null || spawn == null) return false;
+        string checkpointId = CheckpointId(checkpoint);
+        if (currentCheckpointId == checkpointId || !CanSave(out _)) return false;
+        SaveData data = Capture(player, activeManualSlot,
+            SceneManager.GetActiveScene().path, string.Empty, checkpoint.LocationName);
+        if (data == null) return false;
+        respawnState = data;
+        respawnPosition = spawn.position;
+        respawnRotation = spawn.rotation;
+        respawnHasPose = true;
+        currentCheckpointId = checkpointId;
+        return true;
+    }
+
+    public static bool IsCurrentCheckpoint(GameSaveCheckpoint checkpoint) =>
+        checkpoint != null && currentCheckpointId != null &&
+        currentCheckpointId == CheckpointId(checkpoint);
+
+    private static string CheckpointId(GameSaveCheckpoint checkpoint)
+    {
+        Transform current = checkpoint.transform;
+        string path = string.Empty;
+        while (current != null)
+        {
+            path = "/" + current.GetSiblingIndex() + ":" + current.name + path;
+            current = current.parent;
+        }
+        return checkpoint.gameObject.scene.path + path;
+    }
+
+    public static bool RestoreAfterDeath(out string error, bool immediate = false)
+    {
+        if (respawnState == null)
+        {
+            error = "Nenhum checkpoint ou save foi registrado nesta sessao.";
+            return false;
+        }
+        return LoadData(respawnState, out error, true, immediate);
     }
 
     public static bool LoadManual(int slot, out SaveData data, out string error)
@@ -219,6 +275,9 @@ public static class GameSaveService
         PlayerPrefs.DeleteKey(CheckpointKey);
         PlayerPrefs.DeleteKey(CheckpointKey + ".backup");
         PlayerPrefs.DeleteKey(ActiveSlotKey);
+        respawnState = null;
+        respawnHasPose = false;
+        currentCheckpointId = null;
         activeManualSlot = AutomaticSlotIndex;
         sessionPlayedSeconds = 0d;
         savedPlayTimeBase = 0d;
@@ -235,7 +294,8 @@ public static class GameSaveService
             : $"{time.Minutes:00}:{time.Seconds:00}";
     }
 
-    private static bool LoadData(SaveData data, out string error)
+    private static bool LoadData(SaveData data, out string error, bool afterDeath = false,
+        bool immediate = false)
     {
         GameSceneLoader loader = UnityEngine.Object.FindAnyObjectByType<GameSceneLoader>();
         if (loader == null || !loader.isActiveAndEnabled || loader.IsLoading ||
@@ -254,7 +314,16 @@ public static class GameSaveService
             return false;
         }
 
+        bool usePose = afterDeath && respawnHasPose;
+        Vector3 position = respawnPosition;
+        Quaternion rotation = respawnRotation;
         Restore(player, data);
+        respawnState = data;
+        if (!afterDeath)
+        {
+            respawnHasPose = false;
+            currentCheckpointId = null;
+        }
         activeManualSlot = IsManualSlotValid(data.slotIndex)
             ? data.slotIndex : AutomaticSlotIndex;
         activeCampaignId = string.IsNullOrEmpty(data.campaignId)
@@ -274,7 +343,10 @@ public static class GameSaveService
         savedPlayTimeBase = Math.Max(0d, data.playedSeconds);
         sessionPlayedSeconds = 0d;
         PlayerPrefs.Save();
-        loader.LoadSavedScene(data.scenePath, data.spawnId);
+        if (usePose)
+            loader.LoadSavedSceneAtPose(data.scenePath, position, rotation, immediate);
+        else
+            loader.LoadSavedScene(data.scenePath, data.spawnId, immediate);
         error = null;
         return true;
     }

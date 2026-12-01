@@ -17,8 +17,7 @@ public sealed class PlayerLockOn : MonoBehaviour
     [Min(.01f)] [SerializeField] private float mouseProgressInterval = .3f;
     [Tooltip("Progresso minimo em pixels na direcao inicial durante cada intervalo. Zero desativa a exigencia de progresso.")]
     [Min(0f)] [SerializeField] private float mouseMinimumProgress = 5f;
-    [Tooltip("Atraso antes de procurar outro alvo apos uma morte, em segundos.")]
-    [Min(0f)] [SerializeField] private float deathDelay = .2f;
+    [HideInInspector] [SerializeField] private float deathDelay = .2f;
     [Tooltip("Velocidade maxima de giro para o alvo durante a preparacao do ataque, em graus por segundo.")]
     [Min(0f)] [SerializeField] private float magnetismSpeed = 540f;
     [Tooltip("Angulo maximo usado na consulta de magnetismo por direcao. Ataques com lock-on ignoram esse limite.")]
@@ -42,10 +41,10 @@ public sealed class PlayerLockOn : MonoBehaviour
     [Range(0f, 1f)] [SerializeField] private float lockOnSwitchVolume = 1f;
 
     private Camera view;
-    private float nextSwitch, deathTimer;
+    private float nextSwitch;
     private Vector2 accumulatedMouse, mouseStartDirection;
     private float mouseProgressCheckpoint, mouseProgressDeadline;
-    private bool waitingForDeath, stickReleased = true;
+    private bool stickReleased = true;
     private bool isQuitting;
     private bool soundLockActive;
     private EnemyBase target;
@@ -62,11 +61,11 @@ public sealed class PlayerLockOn : MonoBehaviour
                 soundLockActive = true;
                 if (!isQuitting) SfxAudio.Play(lockOnStartSound, lockOnStartVolume);
             }
-            else if (ReferenceEquals(target, null) && !waitingForDeath)
+            else if (ReferenceEquals(target, null))
                 FinishLockSound();
         }
     }
-    public bool IsActive => Target != null || waitingForDeath || soundLockActive;
+    public bool IsActive => Target != null || soundLockActive;
     public float MagnetismSpeed => magnetismSpeed;
     public float CameraTargetWeight => Mathf.Clamp01(cameraTargetWeight);
     internal Vector2 MouseSwitchProgress => accumulatedMouse;
@@ -76,19 +75,34 @@ public sealed class PlayerLockOn : MonoBehaviour
     internal Vector2 StickSwitchInput => debugStick;
     internal float StickSwitchDeadZone => Mathf.Clamp01(stickDeadZone);
     internal bool SwitchOnCooldown => Time.time < nextSwitch;
+    // Usa o mesmo progresso e os mesmos limites da troca real de alvo.
+    internal Vector2 SwitchPreviewInput
+    {
+        get
+        {
+            if (Target == null || Time.time < nextSwitch ||
+                GamePauseController.IsPaused || CutsceneController.IsPlayerControlLocked)
+                return Vector2.zero;
+            if (GameInput.LookIsMouseDelta)
+                return Vector2.ClampMagnitude(accumulatedMouse / MouseSwitchThreshold, 1f);
+            return stickReleased
+                ? Vector2.ClampMagnitude(debugStick / Mathf.Max(.01f, stickDeadZone), 1f)
+                : Vector2.zero;
+        }
+    }
 
     private void OnValidate()
     {
         lossRange = Mathf.Max(acquisitionRange + .01f, lossRange);
         mouseProgressInterval = Mathf.Max(.01f, mouseProgressInterval);
         mouseMinimumProgress = Mathf.Max(0f, mouseMinimumProgress);
+        deathDelay = Mathf.Max(0f, deathDelay);
     }
     private void OnEnable() { EnemyBase.EnemyDied += HandleDeath; }
     private void OnApplicationQuit() => isQuitting = true;
     private void OnDisable()
     {
         EnemyBase.EnemyDied -= HandleDeath;
-        waitingForDeath = false;
         ResetMouseProgress();
         debugStick = Vector2.zero;
         Target = null;
@@ -103,9 +117,7 @@ public sealed class PlayerLockOn : MonoBehaviour
     private void HandleDeath(EnemyBase enemy)
     {
         if (enemy != Target) return;
-        ResetMouseProgress();
-        debugStick = Vector2.zero;
-        waitingForDeath = true; Target = null; deathTimer = deathDelay;
+        ReplaceLostTarget(enemy);
     }
 
     private void Update()
@@ -114,7 +126,7 @@ public sealed class PlayerLockOn : MonoBehaviour
         if (view == null || !view.isActiveAndEnabled) view = Camera.main;
         if (GameInput.LockOnPressed)
         {
-            if (IsActive) { waitingForDeath = false; Target = null; FinishLockSound(); }
+            if (IsActive) { Target = null; FinishLockSound(); }
             else Target = FindBest();
             ResetMouseProgress();
             debugStick = Vector2.zero;
@@ -122,33 +134,20 @@ public sealed class PlayerLockOn : MonoBehaviour
             stickReleased = true;
             return;
         }
-        if (waitingForDeath)
-        {
-            deathTimer -= Time.deltaTime;
-            if (deathTimer <= 0f)
-            {
-                waitingForDeath = false;
-                Target = FindBest();
-                if (Target == null) FinishLockSound();
-            }
-            return;
-        }
         if (Target == null)
         {
-            ResetMouseProgress();
-            debugStick = Vector2.zero;
-            // Um objeto destruido compara igual a null na Unity, mas ainda
-            // precisa finalizar o alvo para reproduzir o som uma unica vez.
-            if (!ReferenceEquals(target, null)) Target = null;
+            // Objetos destruidos ainda precisam liberar ou substituir a referencia.
+            if (!ReferenceEquals(target, null)) ReplaceLostTarget(target);
             return;
         }
-        if (Target.IsDead)
+        if (Target.IsDead || !Target.CanBeCombatTarget || Target.IsSpawning ||
+            !PlayerLockOnSelection.WithinLossRange(
+                (Target.LockOnAimPoint - transform.position).sqrMagnitude,
+                acquisitionRange, lossRange))
         {
-            ResetMouseProgress();
-            waitingForDeath = true; Target = null; deathTimer = deathDelay; return;
+            ReplaceLostTarget(Target);
+            return;
         }
-        if ((!Target.CanBeCombatTarget || Target.IsSpawning) || !PlayerLockOnSelection.WithinLossRange((Target.LockOnAimPoint - transform.position).sqrMagnitude, acquisitionRange, lossRange))
-        { ResetMouseProgress(); debugStick = Vector2.zero; Target = null; return; }
         CheckMouseProgress();
         Vector2 look = GameInput.Look;
         if (GameInput.LookIsMouseDelta)
@@ -178,6 +177,13 @@ public sealed class PlayerLockOn : MonoBehaviour
                 nextSwitch = Time.time + switchInterval;
             }
         }
+    }
+
+    private void ReplaceLostTarget(EnemyBase previousTarget)
+    {
+        ResetMouseProgress();
+        debugStick = Vector2.zero;
+        Target = FindBest(previousTarget);
     }
 
     private void ResetMouseProgress()
@@ -226,12 +232,14 @@ public sealed class PlayerLockOn : MonoBehaviour
         viewport = view.WorldToViewportPoint(enemy.LockOnAimPoint);
         return viewport.z > 0f && viewport.x >= 0f && viewport.x <= 1f && viewport.y >= 0f && viewport.y <= 1f;
     }
-    private EnemyBase FindBest()
+    private EnemyBase FindBest(EnemyBase excluded = null)
     {
+        if (view == null || !view.isActiveAndEnabled) view = Camera.main;
         EnemyBase best = null; float score = float.PositiveInfinity, bestDistance = float.PositiveInfinity;
         foreach (EnemyBase enemy in EnemyBase.ActiveEnemies)
         {
-            if (!Candidate(enemy, out Vector3 p, out float distance)) continue;
+            if (ReferenceEquals(enemy, excluded) ||
+                !Candidate(enemy, out Vector3 p, out float distance)) continue;
             float s = (p.x - .5f) * (p.x - .5f) + (p.y - .5f) * (p.y - .5f);
             if (PlayerLockOnSelection.IsBetter(s, distance, score, bestDistance))
             { best = enemy; score = s; bestDistance = distance; }

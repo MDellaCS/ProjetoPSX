@@ -84,6 +84,53 @@ public sealed class EnemyAttackSelector
         return false;
     }
 
+    /// <summary>Sorteia uma abertura sem usar distancia, direcao ou visibilidade como peso.</summary>
+    public bool TryPlanOpening(out EnemyMoveNode selected, out bool requiresDirectorAuthorization)
+    {
+        selected = null;
+        requiresDirectorAuthorization = false;
+        if (moveset?.openings == null) return false;
+        float total = 0f;
+        foreach (EnemyMovesetOpening opening in moveset.openings)
+        {
+            EnemyMoveNode node = opening == null ? null : moveset.FindNode(opening.targetNodeId);
+            if (node != null && opening.selectionWeight > 0f && CanPlan(node.attack))
+                total += opening.selectionWeight;
+        }
+        if (total <= 0f) return false;
+        float choice = Random.value * total;
+        foreach (EnemyMovesetOpening opening in moveset.openings)
+        {
+            EnemyMoveNode node = opening == null ? null : moveset.FindNode(opening.targetNodeId);
+            if (node == null || opening.selectionWeight <= 0f || !CanPlan(node.attack)) continue;
+            choice -= opening.selectionWeight;
+            if (choice > 0f) continue;
+            selected = node;
+            requiresDirectorAuthorization = opening.requiresDirectorAuthorization;
+            return true;
+        }
+        return false;
+    }
+
+    public bool CanPlan(EnemyAttackDefinition attack)
+    {
+        if (!CanKeepPlan(attack)) return false;
+        EnemyAttackRequirements rules = attack.requirements;
+        return brain.EffectiveAggressionPercent >= rules.minimumAggressionPercent &&
+            brain.EffectiveAggressionPercent <= rules.maximumAggressionPercent &&
+            owner.CanSelectAttack(attack);
+    }
+
+    public bool CanKeepPlan(EnemyAttackDefinition attack)
+    {
+        if (attack == null || brain.Target == null || attack.requirements == null)
+            return false;
+        EnemyAttackRequirements rules = attack.requirements;
+        return MatchesContext(attack.context, movement.IsGrounded) &&
+            MatchesContext(rules.selfContext, movement.IsGrounded) &&
+            MatchesContext(rules.targetContext, IsTargetGrounded());
+    }
+
     public bool TrySelectContinuation(EnemyAttackRuntime runtime,
         out EnemyMoveNode selectedNode, out float delayAfterActive,
         bool sequenceLimitReached = false)

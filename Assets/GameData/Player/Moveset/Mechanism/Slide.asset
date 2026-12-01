@@ -20,8 +20,9 @@ MonoBehaviour:
   recoveryDuration: 0
   cooldownDuration: 0
   holdActiveUntilGrounded: 0
-  baseDamage: 0
-  basePoiseDamage: 30
+  baseDamage: 2
+  poiseMultiplier: 10
+  allowMovementWhileAttacking: 0
   movementProfile: {fileID: 11400000, guid: 726fc32666db41c3bae0b1a91738b02f, type: 2}
   movement:
     forwardDistance: 0
@@ -92,8 +93,8 @@ MonoBehaviour:
   - shape: 0
     anchorMode: 0
     trajectoryMode: 0
-    primaryAnchorId:
-    secondaryAnchorId:
+    primaryAnchorId: 
+    secondaryAnchorId: 
     startLocalPosition: {x: 0, y: -0.24, z: 0.51}
     endLocalPosition: {x: 0, y: -0.24, z: 0.51}
     startLocalEuler: {x: 0, y: 0, z: 0}
@@ -184,9 +185,10 @@ MonoBehaviour:
     activeStartNormalized: 0
     activeEndNormalized: 1
     trajectoryRepeats: 0
-    sweep: 1
-    sweepStepDistance: 0.18
+    alternateRepeatSide: 0
     hitGroup: 0
     allowRepeatHits: 0
     repeatHitInterval: 0.5
+  legacyStrikes: []
+  extendedArmMigrationVersion: 0
   attackDataVersion: 1

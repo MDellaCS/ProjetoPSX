@@ -1,5 +1,5 @@
 :root {
-    -unity-font-definition: url("project://database/Assets/Fonts/Crimson%20Text/CrimsonText-Regular.ttf");
+    -unity-font-definition: url("project://database/Assets/TextMesh%20Pro/Examples%20%26%20Extras/Fonts/Roboto-Bold.ttf");
 }
 
 #debug-panel {
@@ -320,3 +320,70 @@
 .debug-bpm-intervals { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
 .debug-bpm-interval { position: absolute; width: 90px; translate: -50% 0; -unity-text-align: middle-center; color: rgb(255, 225, 130); background-color: rgba(25, 35, 40, 0.9); font-size: 20px; }
 #debug-bpm-input { min-width: 180px; margin-right: 8px; color: rgb(230, 240, 232); font-size: 18px; }
+
+.debug-enemy-health-layer {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+}
+.debug-enemy-health {
+    position: absolute;
+    width: 220px;
+    height: 50px;
+}
+.debug-enemy-damage {
+    position: absolute;
+    top: 0;
+    width: 62px;
+    height: 22px;
+    color: white;
+    font-size: 18px;
+    -unity-font-style: bold;
+}
+.debug-enemy-damage-left {
+    left: 48px;
+    -unity-text-align: lower-left;
+}
+.debug-enemy-damage-right {
+    left: 110px;
+    -unity-text-align: lower-right;
+}
+.debug-enemy-health-track {
+    position: absolute;
+    left: 48px;
+    top: 22px;
+    width: 124px;
+    height: 6px;
+    background-color: rgb(0, 0, 0);
+}
+.debug-enemy-health-fill {
+    height: 100%;
+    background-color: rgb(225, 0, 0);
+}
+.debug-enemy-health-value {
+    position: absolute;
+    left: 48px;
+    top: 28px;
+    width: 124px;
+    color: white;
+    font-size: 16px;
+    -unity-font-style: bold;
+    -unity-text-align: upper-center;
+}
+
+.debug-enemy-grab {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    translate: -50% -50%;
+    display: none;
+    min-width: 170px;
+    padding: 6px;
+    background-color: rgba(0, 0, 0, 0.8);
+    color: rgb(255, 255, 255);
+    font-size: 20px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+}

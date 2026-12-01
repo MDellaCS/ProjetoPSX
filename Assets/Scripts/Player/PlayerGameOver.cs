@@ -42,6 +42,20 @@ public class PlayerGameOver : MonoBehaviour
         }
     }
 
+    public void DebugDieImmediately()
+    {
+        if (!Debug.isDebugBuild || restartRequested || playerState == null) return;
+        GameSceneLoader loader = FindAnyObjectByType<GameSceneLoader>();
+        if (loader != null && loader.IsLoading) return;
+        if (!deathDetected)
+        {
+            deathDetected = true;
+            if (corpseRun == null) corpseRun = CorpseRun.EnsureOn(gameObject);
+            if (corpseRun != null) corpseRun.HandlePlayerDeath();
+        }
+        RestartGame(true);
+    }
+
     private IEnumerator RestartAfterLoading()
     {
         LoadingScreenHUD loadingScreen = LoadingScreenHUD.Instance;
@@ -57,10 +71,14 @@ public class PlayerGameOver : MonoBehaviour
             loadingScreen.HideAfterSceneReady();
     }
 
-    private void RestartGame()
+    private void RestartGame(bool immediate = false)
     {
         restartRequested = true;
         SplashTextMessages.Reset();
+
+        GameTimeScaleEffects.ResetForGameRestart();
+        if (GameSaveService.RestoreAfterDeath(out _, immediate))
+            return;
 
         // O Player vive no GameRoot persistente e nao e recriado ao recarregar
         // uma fase. Limpa primeiro os estados da campanha anterior.
@@ -81,12 +99,18 @@ public class PlayerGameOver : MonoBehaviour
         GameSceneLoader loader = FindAnyObjectByType<GameSceneLoader>();
         if (loader != null)
         {
-            loader.ReloadCurrentScene();
+            loader.ReloadCurrentScene(immediate);
             restartRequested = false;
             return;
         }
 
         restartRequested = false;
+        if (immediate)
+        {
+            UnityEngine.SceneManagement.SceneManager.LoadSceneAsync(
+                UnityEngine.SceneManagement.SceneManager.GetActiveScene().path);
+            return;
+        }
         LoadingScreenHUD loadingScreen = LoadingScreenHUD.Instance;
         if (loadingScreen != null)
             loadingScreen.LoadSceneWithoutSceneLoader(

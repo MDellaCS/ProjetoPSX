@@ -23,7 +23,7 @@ public sealed class PersistentGameRoot : MonoBehaviour
         // Este sistema e deliberadamente global: o Player pode trocar de
         // cena, entrar em stagger ou perder a IA do inimigo sem voltar a
         // permitir que duas entidades terrestres se empilhem.
-        if (GetComponent<GroundEntitySeparationSystem>() == null)
+        if (GetComponentInChildren<GroundEntitySeparationSystem>() == null)
             gameObject.AddComponent<GroundEntitySeparationSystem>();
     }
 

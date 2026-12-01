@@ -44,7 +44,7 @@ public sealed class EnemyReactionController : MonoBehaviour
     public bool Apply(CombatPoiseHitResult poiseHit,
         CombatReactionRequest request)
     {
-        if (!poiseHit.CanReact || owner.IsDead)
+        if (!poiseHit.CanReact || owner.IsDead || !owner.AllowsPoiseReaction)
             return false;
 
         CombatReactionType reaction = ResolveAllowedReaction(request.Type);

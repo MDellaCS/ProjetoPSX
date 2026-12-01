@@ -21,7 +21,7 @@ MonoBehaviour:
   activeDuration: 0.2
   recoveryDuration: 1.5
   baseDamage: 25
-  basePoiseDamage: 20
+  poiseMultiplier: 1
   movement:
     forwardDistance: 2
     lateralDistance: 0

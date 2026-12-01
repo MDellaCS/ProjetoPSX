@@ -17,14 +17,17 @@ MonoBehaviour:
   context: 0
   animationStateId: ArmSwing3
   tags: []
-  specialQueueId:
+  specialQueueId: 
   windupDuration: 0.6
   activeDuration: 0.1
-  recoveryDuration: 2
-  baseDamage: 15
-  basePoiseDamage: 20
+  recoveryDuration: 1
+  baseDamage: 5
+  poiseMultiplier: 1
   causesHeavyStagger: 0
   movement:
+    approachTargetUntilPreferredRange: 0
+    approachSpeed: 0
+    approachTimeout: 6
     forwardDistance: 0.5
     lateralDistance: 0
     startNormalized: 0
@@ -55,9 +58,11 @@ MonoBehaviour:
       m_RotationOrder: 4
     faceTargetDuringWindup: 1
     faceTargetDuringActive: 0
+    stopAtDistancePastTargetOnHit: 0
+    distancePastTargetOnHit: 1
   requirements:
     minimumRange: 0
-    maximumRange: 2
+    maximumRange: 1.7
     selfContext: 2
     targetContext: 2
     maximumTargetAngle: 120
@@ -67,15 +72,15 @@ MonoBehaviour:
       m_Bits: 4294967295
     minimumAggressionPercent: 0
     maximumAggressionPercent: 100
-    preferredRange: 0.5
+    preferredRange: 0.3
   reaction: 0
   usesExtendedArmHitbox: 1
   hitboxes:
   - shape: 0
     anchorMode: 0
     trajectoryMode: 0
-    primaryAnchorId:
-    secondaryAnchorId:
+    primaryAnchorId: 
+    secondaryAnchorId: 
     startLocalPosition: {x: -0.53, y: 0.36, z: 1}
     endLocalPosition: {x: 0.66, y: 0.3, z: 1}
     startLocalEuler: {x: 0, y: 0, z: 0}
@@ -105,15 +110,15 @@ MonoBehaviour:
       m_PreInfinity: 2
       m_PostInfinity: 2
       m_RotationOrder: 4
-    radius: 0.7
+    radius: 1
     capsuleHeight: 1
     capsuleAxis: 2
     boxSize: {x: 1, y: 1, z: 1}
     activeStartNormalized: 0
     activeEndNormalized: 1
-    sweep: 1
-    sweepStepDistance: 0.25
     hitGroup: 1
     allowRepeatHits: 0
     repeatHitInterval: 0.1
+  legacyStrikes: []
+  extendedArmMigrationVersion: 0
   attackDataVersion: 1

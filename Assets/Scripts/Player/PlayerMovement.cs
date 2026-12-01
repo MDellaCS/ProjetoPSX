@@ -288,6 +288,9 @@ public partial class PlayerMovement : MonoBehaviour
             CombatImpactSystem.IsGameplayFrozen(this))
             return;
 
+        if (playerState != null && playerState.IsGrabbed())
+            return;
+
         if (playerState != null && playerState.IsClimbingLadder())
         {
             DesiredDirection = ReadMovementDirection();
@@ -536,9 +539,14 @@ public partial class PlayerMovement : MonoBehaviour
         isDashJump = false;
         BreakMomentumIfDashingOpposite();
 
-        // O Dash soma um impulso ao momentum atual. Consequentemente, dar
-        // Dash na mesma direcao acelera o player; no sentido oposto, elimina
-        // o momentum anterior antes de aplicar o novo impulso.
+        // O ataque desacelera o movimento: garanta a velocidade de caminhada
+        // na direcao do dash antes de somar o impulso, sem limitar momentum maior.
+        float forwardSpeed = Vector3.Dot(horizontalVelocity, DesiredDirection);
+        float minimumForwardSpeed = Mathf.Max(0f, GetMovementSpeed());
+        if (forwardSpeed < minimumForwardSpeed)
+            horizontalVelocity += DesiredDirection * (minimumForwardSpeed - forwardSpeed);
+
+        // O impulso continua acumulando com o momentum existente e respeita a agua.
         horizontalVelocity += DesiredDirection * GetDashImpulse() *
             (waterSensor != null ? waterSensor.DashDistanceMultiplier : 1f);
     }
@@ -1538,7 +1546,8 @@ public partial class PlayerMovement : MonoBehaviour
 
     private void CommitMovement()
     {
-        if (!hasPendingMovementCommit || controller == null ||
+        if ((playerState != null && playerState.IsGrabbed()) ||
+            !hasPendingMovementCommit || controller == null ||
             !controller.enabled || !gameObject.activeInHierarchy)
         {
             pendingLocomotionDisplacement = Vector3.zero;

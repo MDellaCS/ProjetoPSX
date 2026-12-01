@@ -35,6 +35,21 @@ public static class GameInput
 
     public static Vector2 Move => ReadVector2("Move");
     public static Vector2 Look => ReadVector2("Look");
+    /// <summary>Conta novos acionamentos dos botoes vinculados ao movimento.</summary>
+    public static int MovementButtonsPressed()
+    {
+        if (DebugMenuBlocksGameplay || CutsceneController.IsPlayerControlLocked ||
+            LoadingScreenHUD.BlocksGameplayInput) return 0;
+        EnsureInitialized();
+        InputAction action = gameplay?.FindAction("Move");
+        if (action == null || !action.enabled) return 0;
+        int count = 0;
+        foreach (var control in action.controls)
+            if (control is UnityEngine.InputSystem.Controls.ButtonControl button &&
+                button.wasPressedThisFrame) count++;
+        return count;
+    }
+
     public static bool LockOnPressed => Pressed("LockOn");
     public static bool LookIsMouseDelta
     {

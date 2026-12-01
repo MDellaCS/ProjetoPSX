@@ -104,6 +104,10 @@ public sealed class EnemyDecisions : MonoBehaviour
     private float actionMovementSpeed;
     private RepositionMode repositionMode;
     private bool isChasing;
+    private EnemyMoveNode plannedOpening;
+    private bool plannedOpeningNeedsDirector;
+    internal bool HasPlannedOpening => plannedOpening != null;
+    internal bool PlannedOpeningReady => attacks != null && attacks.IsPlannedOpeningReady(plannedOpening);
     private float commitmentTimer;
     private float commitmentCooldownTimer;
     private bool isEncounterEngaged;
@@ -263,13 +267,21 @@ public sealed class EnemyDecisions : MonoBehaviour
     internal void TickCombat()
     {
         if (target == null)
+        {
+            plannedOpening = null;
             return;
+        }
         tacticalIdleTimer = 0f;
+        if (plannedOpening != null)
+        {
+            TickPlannedOpening();
+            return;
+        }
         TickOrbitDirection();
         decisionTimer -= Time.deltaTime;
         if (decisionTimer <= 0f)
             ChooseCombatAction();
-        if (owner.CurrentState != EnemyBase.State.Combat)
+        if (plannedOpening != null || owner.CurrentState != EnemyBase.State.Combat)
             return;
 
         if (repositionTimer > 0f)
@@ -294,33 +306,18 @@ public sealed class EnemyDecisions : MonoBehaviour
             return;
         if (taunt != null && taunt.TryStartFromDecision())
             return;
-        bool hasOpening = attacks.HasAvailableOpening();
         float aggression = EffectiveAggressionPercent / 100f;
-        if (commitmentTimer > 0f)
-        {
-            if (hasOpening)
-            {
-                if (!attacks.TryBeginSelectedOpening())
-                    BeginSupportReposition();
-            }
-            else
-                BeginChase();
-            return;
-        }
-
-        if (canChooseTacticalIdle && !skipIdle &&
+        if (commitmentTimer <= 0f && canChooseTacticalIdle && !skipIdle &&
             Random.value * 100f < instanceTacticalIdleChancePercent)
         {
             BeginTacticalIdle();
             return;
         }
 
-        if (hasOpening)
+        if (attacks.TryPlanOpening(out plannedOpening, out plannedOpeningNeedsDirector))
         {
-            if (attacks.TryBeginSelectedOpening())
-                TryStartCommitment();
-            else
-                BeginSupportReposition();
+            TryStartCommitment();
+            TickPlannedOpening();
             return;
         }
 
@@ -353,6 +350,54 @@ public sealed class EnemyDecisions : MonoBehaviour
             : Random.value < .5f
                 ? RepositionMode.StrafeLeft
                 : RepositionMode.StrafeRight);
+    }
+
+    private void TickPlannedOpening()
+    {
+        if (!attacks.CanKeepPlannedOpening(plannedOpening))
+        {
+            plannedOpening = null;
+            DecideImmediately();
+            movement.Move(Vector3.zero);
+            return;
+        }
+
+        EnemyAttackRequirements rules = plannedOpening.attack.requirements;
+        float distance = DistanceToTarget();
+        if (distance > rules.maximumRange)
+        {
+            Vector3 desired = DirectionToTarget();
+            if (useCohesiveGroupPositioning)
+                desired += GetGroupSeparationDirection() * instanceGroupSeparationStrength;
+            movement.MoveTowardDirection(desired, movement.FastSpeed);
+            return;
+        }
+        if (distance < rules.minimumRange)
+        {
+            Vector3 desired = -DirectionToTarget();
+            if (useCohesiveGroupPositioning)
+                desired += GetGroupSeparationDirection() * instanceGroupSeparationStrength;
+            movement.MoveWithTargetFacing(desired, movement.StandardSpeed);
+            return;
+        }
+
+        movement.FaceTarget();
+        if (attacks.IsPlannedOpeningReady(plannedOpening))
+        {
+            if (attacks.TryBeginPlannedOpening(plannedOpening, plannedOpeningNeedsDirector))
+                plannedOpening = null;
+            else
+                movement.Move(Vector3.zero);
+            return;
+        }
+        // Mantem a escolha e procura uma posicao com angulo ou visao melhores.
+        if (useCohesiveGroupPositioning)
+        {
+            actionMovementSpeed = movement.StandardSpeed;
+            TickCohesiveMovement(false);
+        }
+        else
+            movement.StrafeTarget(orbitDirection, movement.StandardSpeed);
     }
 
     private void BeginTacticalIdle()
@@ -512,7 +557,7 @@ public sealed class EnemyDecisions : MonoBehaviour
         return Mathf.Max(.1f, instancePreferredOrbitDistance * leadScale);
     }
 
-    private Vector3 GetGroupSeparationDirection()
+    internal Vector3 GetGroupSeparationDirection()
     {
         float radius = instanceGroupSeparationRadius;
         if (radius <= .001f)
@@ -592,6 +637,7 @@ public sealed class EnemyDecisions : MonoBehaviour
 
     internal void OnAttackStarted()
     {
+        plannedOpening = null;
         isChasing = false;
         repositionTimer = 0f;
         repositionMode = RepositionMode.None;
@@ -604,6 +650,7 @@ public sealed class EnemyDecisions : MonoBehaviour
 
     internal void CancelReposition()
     {
+        plannedOpening = null;
         repositionTimer = 0f;
         repositionMode = RepositionMode.None;
     }

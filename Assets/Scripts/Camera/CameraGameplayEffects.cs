@@ -10,7 +10,6 @@ using UnityEngine.Rendering.Universal;
 public sealed class CameraGameplayEffects : MonoBehaviour
 {
     private const string CombatModifierId = "Gameplay.Combat";
-    private const string HeatModifierId = "Gameplay.Heat";
 
     [Header("Combat")]
     [Tooltip("Metros somados a distancia base da camera enquanto o player esta em combate. Use valor negativo para aproximar.")]
@@ -20,29 +19,25 @@ public sealed class CameraGameplayEffects : MonoBehaviour
     [Tooltip("Tempo de transicao para entrar e sair do enquadramento de combate.")]
     [Min(0f)] [SerializeField] private float combatBlendTime = .75f;
 
-    [Header("Positive Heat")]
-    [Tooltip("Metros somados a distancia base quando o Heat positivo chega ao maximo. Heat zero ou negativo nao altera a camera.")]
-    [SerializeField] private float maximumHeatDistanceOffset = -2.85f;
-    [Tooltip("Graus somados ao Pitch quando o Heat positivo chega ao maximo. Heat zero ou negativo nao altera a camera.")]
-    [SerializeField] private float maximumHeatPitchOffset;
-    [Tooltip("Graus somados ao campo de visao quando o Heat positivo chega ao maximo. Valores positivos ampliam a visao; negativos aproximam visualmente.")]
-    [SerializeField] private float maximumHeatFieldOfViewOffset;
-    [Tooltip("Forca maxima do blur periférico quando o Heat positivo chega ao maximo. Zero desliga o efeito; 1 ja e visivel e valores maiores tornam os cantos muito desfocados.")]
-    [Range(0f, 8f)] [SerializeField] private float maximumHeatPeripheralBlur = 1f;
-    [Tooltip("Curva compartilhada pelos efeitos visuais de Heat. X representa Heat positivo normalizado (0 a 1); Y representa a parcela aplicada a distancia, Pitch, FOV e blur.")]
+    [Header("Heat - Transicao dos efeitos")]
+    [Tooltip("Controla a intensidade do blur e do ajuste termico de cores conforme o Heat positivo. X e o Heat normalizado (0 a 1); Y e a intensidade dos efeitos, limitada entre 0 e 1.")]
     [SerializeField] private AnimationCurve positiveHeatEffectsCurve =
         AnimationCurve.Linear(0f, 0f, 1f, 1f);
-    [Tooltip("Tempo de suavizacao da influencia do Heat na camera.")]
+    [Tooltip("Tempo de suavizacao das mudancas de intensidade do blur e do ajuste termico de cores.")]
     [Min(0f)] [SerializeField] private float heatBlendTime = .2f;
 
-    [Header("Thermal Color Grading")]
+    [Header("Heat - Blur periferico")]
+    [Tooltip("Forca maxima do blur periferico no Heat positivo. Zero desliga o efeito; valores maiores desfocam mais os cantos.")]
+    [Range(0f, 8f)] [SerializeField] private float maximumHeatPeripheralBlur = 1f;
+
+    [Header("Heat - Ajuste termico de cores")]
     [Tooltip("Global Volume que recebera uma copia runtime do Profile para o grading termico. Se vazio, encontra o primeiro Volume global ativo.")]
     [SerializeField] private Volume thermalVolume;
-    [Tooltip("Temperature adicional no Heat maximo. Valores positivos deixam a imagem mais quente.")]
+    [Tooltip("Temperatura adicionada ao valor base do Volume na intensidade maxima do Heat. Valores positivos deixam a imagem mais quente.")]
     [Range(-100f, 100f)] [SerializeField] private float maximumHeatTemperature = 35f;
-    [Tooltip("Saturation adicional no Heat maximo.")]
+    [Tooltip("Saturacao adicionada ao valor base do Volume na intensidade maxima do Heat.")]
     [Range(-100f, 100f)] [SerializeField] private float maximumHeatSaturation = 8f;
-    [Tooltip("Contrast adicional no Heat maximo.")]
+    [Tooltip("Contraste adicionado ao valor base do Volume na intensidade maxima do Heat.")]
     [Range(-100f, 100f)] [SerializeField] private float maximumHeatContrast = 8f;
     private static readonly int HeatPeripheralBlurId =
         Shader.PropertyToID("_HeatPeripheralBlur");
@@ -110,7 +105,6 @@ public sealed class CameraGameplayEffects : MonoBehaviour
         if (effects != null)
         {
             effects.RemoveModifier(CombatModifierId);
-            effects.RemoveModifier(HeatModifierId);
         }
         Shader.SetGlobalFloat(HeatPeripheralBlurId, 0f);
     }
@@ -153,12 +147,6 @@ public sealed class CameraGameplayEffects : MonoBehaviour
             : normalizedHeat);
         heatWeight = Damp(heatWeight, targetWeight,
             ref heatVelocity, heatBlendTime);
-        CameraModifier modifier = CameraModifier.Identity;
-        modifier.distanceOffset = maximumHeatDistanceOffset * heatWeight;
-        modifier.pitchOffset = maximumHeatPitchOffset * heatWeight;
-        modifier.fieldOfViewOffset =
-            maximumHeatFieldOfViewOffset * heatWeight;
-        effects.SetModifier(HeatModifierId, modifier);
         Shader.SetGlobalFloat(HeatPeripheralBlurId,
             maximumHeatPeripheralBlur * heatWeight);
 
@@ -170,8 +158,6 @@ public sealed class CameraGameplayEffects : MonoBehaviour
         if (whiteBalance == null || colorAdjustments == null)
             return;
 
-        // Os pesos ja foram calculados pelas mesmas curvas e pelos mesmos
-        // tempos de blend usados para distancia, FOV e Roll da camera.
         whiteBalance.temperature.value = baseTemperature +
             maximumHeatTemperature * heatWeight;
         colorAdjustments.saturation.value = baseSaturation +

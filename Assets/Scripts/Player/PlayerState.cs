@@ -19,7 +19,8 @@ public class PlayerState : MonoBehaviour
         HeavyStagger = 12,
         Swinging = 13,
         GrapplePulling = 14,
-        ClimbingLadder = 15
+        ClimbingLadder = 15,
+        Grabbed = 16
     }
 
     [Header("Debug - State Colors")]
@@ -47,6 +48,20 @@ public class PlayerState : MonoBehaviour
     private State currentState = State.Normal;
 
     public State CurrentState => currentState;
+    public EnemyGrabController ActiveEnemyGrab { get; private set; }
+    public bool IsGrabbed() => currentState == State.Grabbed;
+    internal void BeginEnemyGrab(EnemyGrabController grab)
+    {
+        ActiveEnemyGrab = grab;
+        ChangeState(State.Grabbed);
+    }
+    internal void EndEnemyGrab(EnemyGrabController grab)
+    {
+        if (ActiveEnemyGrab != grab) return;
+        ActiveEnemyGrab = null;
+        if (IsGrabbed()) ChangeState(State.Normal);
+    }
+
 
     public bool IsNormal() => currentState == State.Normal || currentState == State.Rage;
     public bool IsAttacking() => currentState == State.Attacking;
@@ -82,6 +97,7 @@ public class PlayerState : MonoBehaviour
     /// <summary>Forca o estado inicial ao iniciar uma campanha nova, inclusive apos morte permanente.</summary>
     public void ResetForNewGame()
     {
+        ActiveEnemyGrab = null;
         currentState = State.Normal;
         UpdateStateColor();
     }
@@ -98,6 +114,8 @@ public class PlayerState : MonoBehaviour
 
         UpdateStateColor();
     }
+
+    private void OnDisable() => ActiveEnemyGrab?.CancelGrab();
 
     private void CacheDebugMaterials()
     {

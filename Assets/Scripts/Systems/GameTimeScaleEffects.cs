@@ -7,6 +7,10 @@ public sealed class GameTimeScaleEffects : MonoBehaviour
     private const string SettingsResourceName = "Gameplay/GameSlowMotionSettings";
     private static GameTimeScaleEffects instance;
     private static GameSlowMotionSettings fallbackSettings;
+    private static bool globalHitstopActive;
+    private static float scaleBeforeGlobalHitstop;
+
+    internal static bool IsGlobalHitstopActive => globalHitstopActive;
     [Tooltip("Asset global que define a camera lenta padrao. Se vazio, procura Resources/Gameplay/GameSlowMotionSettings e usa valores internos apenas como fallback.")]
     [SerializeField] private GameSlowMotionSettings slowMotionSettings;
     private float debugTimeScale = 1f;
@@ -22,8 +26,43 @@ public sealed class GameTimeScaleEffects : MonoBehaviour
 
     public static void Reapply()
     {
-        if (instance != null)
+        if (GamePauseController.IsPaused)
+            return;
+        if (globalHitstopActive)
+            Time.timeScale = 0f;
+        else if (instance != null)
             instance.ApplyCurrentScale();
+    }
+
+    internal static void BeginGlobalHitstop()
+    {
+        if (globalHitstopActive)
+            return;
+        globalHitstopActive = true;
+        scaleBeforeGlobalHitstop = GamePauseController.IsPaused
+            ? GamePauseController.ScaleBeforePause : Time.timeScale;
+        Time.timeScale = 0f;
+    }
+
+    internal static void EndGlobalHitstop()
+    {
+        if (!globalHitstopActive)
+            return;
+        globalHitstopActive = false;
+        if (GamePauseController.IsPaused)
+            GamePauseController.RestoreScaleAfterGlobalHitstop(scaleBeforeGlobalHitstop);
+        else
+        {
+            Time.timeScale = scaleBeforeGlobalHitstop;
+            Reapply();
+        }
+    }
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetGlobalHitstop()
+    {
+        globalHitstopActive = false;
+        scaleBeforeGlobalHitstop = 1f;
     }
 
     /// <summary>Volta a escala global ao normal antes de recarregar apos Game Over.</summary>
@@ -123,7 +162,7 @@ public sealed class GameTimeScaleEffects : MonoBehaviour
 
     private void Update()
     {
-        if (!isEffectActive || GamePauseController.IsPaused)
+        if (!isEffectActive || GamePauseController.IsPaused || globalHitstopActive)
             return;
 
         effectElapsed += Time.unscaledDeltaTime;
@@ -141,6 +180,11 @@ public sealed class GameTimeScaleEffects : MonoBehaviour
     {
         if (GamePauseController.IsPaused)
             return;
+        if (globalHitstopActive)
+        {
+            Time.timeScale = 0f;
+            return;
+        }
 
         float multiplier = 1f;
         if (isEffectActive && effectDuration > 0f)

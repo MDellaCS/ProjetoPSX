@@ -21,45 +21,68 @@
             float4 _LockSpotProtectedMin;
             float4 _LockSpotProtectedMax;
 
-            // Quando a camera esta dentro do cone, suas faces externas sao
-            // descartadas. Calcula o trecho visivel sem desenhar essas faces.
-            float BeamFromInside(float3 cameraPosition, float3 rayDirection, float maxDistance)
+            // Intersecta o raio da camera com o cone finito, tanto de fora
+            // quanto de dentro, e limita o trecho ao primeiro objeto visivel.
+            float BeamThroughCone(float3 cameraPosition, float3 rayDirection, float maxDistance)
             {
                 float3 offset = cameraPosition - _LockSpotPosition.xyz;
                 float height = -offset.y;
-                float tangent = _LockSpotParameters.y;
-                float range = _LockSpotPosition.w;
-                if (height < 0.0 || height > range || length(offset.xz) > height * tangent)
-                    return 0.0;
-
-                float tangentSquared = tangent * tangent;
-                float a = dot(rayDirection.xz, rayDirection.xz) - rayDirection.y * rayDirection.y * tangentSquared;
-                float b = 2.0 * (dot(offset.xz, rayDirection.xz) - offset.y * rayDirection.y * tangentSquared);
-                float c = dot(offset.xz, offset.xz) - offset.y * offset.y * tangentSquared;
-                float end = maxDistance;
                 float verticalDirection = -rayDirection.y;
-                if (verticalDirection > 0.00001)
-                    end = min(end, (range - height) / verticalDirection);
-                else if (verticalDirection < -0.00001)
-                    end = min(end, -height / verticalDirection);
+                float range = _LockSpotPosition.w;
+                float start = 0.0;
+                float end = maxDistance;
+                if (abs(verticalDirection) < 0.00001)
+                {
+                    if (height < 0.0 || height > range) return 0.0;
+                }
+                else
+                {
+                    float capA = -height / verticalDirection;
+                    float capB = (range - height) / verticalDirection;
+                    start = max(start, min(capA, capB));
+                    end = min(end, max(capA, capB));
+                }
+                if (end <= start) return 0.0;
 
+                float tangentSquared = _LockSpotParameters.y * _LockSpotParameters.y;
+                float a = dot(rayDirection.xz, rayDirection.xz) -
+                    rayDirection.y * rayDirection.y * tangentSquared;
+                float b = 2.0 * (dot(offset.xz, rayDirection.xz) -
+                    offset.y * rayDirection.y * tangentSquared);
+                float c = dot(offset.xz, offset.xz) - offset.y * offset.y * tangentSquared;
+                float distanceInside = 0.0;
                 if (abs(a) < 0.00001)
                 {
-                    if (b > 0.00001) end = min(end, -c / b);
+                    if (abs(b) < 0.00001)
+                        distanceInside = c <= 0.0 ? end - start : 0.0;
+                    else
+                    {
+                        float crossing = -c / b;
+                        distanceInside = b > 0.0
+                            ? max(0.0, min(end, crossing) - start)
+                            : max(0.0, end - max(start, crossing));
+                    }
                 }
                 else
                 {
                     float discriminant = b * b - 4.0 * a * c;
-                    if (discriminant >= 0.0)
+                    if (discriminant < 0.0)
+                        distanceInside = a < 0.0 ? end - start : 0.0;
+                    else
                     {
-                        float root = sqrt(discriminant);
-                        float first = (-b - root) / (2.0 * a);
-                        float second = (-b + root) / (2.0 * a);
-                        if (first > 0.0) end = min(end, first);
-                        if (second > 0.0) end = min(end, second);
+                        float root = sqrt(max(0.0, discriminant));
+                        float rootA = (-b - root) / (2.0 * a);
+                        float rootB = (-b + root) / (2.0 * a);
+                        float first = min(rootA, rootB);
+                        float second = max(rootA, rootB);
+                        if (a > 0.0)
+                            distanceInside = max(0.0, min(end, second) - max(start, first));
+                        else
+                            distanceInside = max(0.0, min(end, first) - start) +
+                                max(0.0, end - max(start, second));
                     }
                 }
-                return saturate(max(0.0, end) * 0.5) * saturate(_LockSpotParameters.w);
+                return saturate(distanceInside * 0.5) * saturate(_LockSpotParameters.w);
             }
 
             half4 Frag(Varyings input) : SV_Target
@@ -107,7 +130,7 @@
                     float rayLength = length(ray);
                     if (rayLength > 0.0001)
                     {
-                        float beam = BeamFromInside(_WorldSpaceCameraPos, ray / rayLength, rayLength);
+                        float beam = BeamThroughCone(_WorldSpaceCameraPos, ray / rayLength, rayLength);
                         color.rgb = lerp(color.rgb, _LockSpotColor.rgb, beam);
                     }
                 }

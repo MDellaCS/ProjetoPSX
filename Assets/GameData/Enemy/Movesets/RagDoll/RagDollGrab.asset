@@ -1,0 +1,111 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a1000000000000000000000000000001, type: 3}
+  m_Name: RagDollGrab
+  m_EditorClassIdentifier: Assembly-CSharp::EnemyAttackDefinition
+  attackId: RagDollGrab
+  kind: 1
+  context: 0
+  animationStateId:
+  tags: []
+  specialQueueId:
+  windupDuration: 1
+  activeDuration: 0.25
+  recoveryDuration: 1.5
+  baseDamage: 5
+  poiseMultiplier: 1
+  causesHeavyStagger: 0
+  grab:
+    enabled: 1
+    duration: 4
+    damageDelay: 1
+    damagePerSecond: 2
+    failureDamage: 8
+    escapeTarget: 20
+    progressPerPress: 2
+    progressDecayPerSecond: 1
+    stickThreshold: 0.5
+  movement:
+    forwardDistance: 0
+    lateralDistance: 0
+    startNormalized: 0
+    endNormalized: 1
+    movementCurve:
+      serializedVersion: 2
+      m_Curve: []
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    faceTargetDuringWindup: 1
+    faceTargetDuringActive: 0
+  requirements:
+    minimumRange: 0
+    maximumRange: 3.5
+    selfContext: 2
+    targetContext: 0
+    maximumTargetAngle: 180
+    requiresLineOfSight: 1
+    lineOfSightBlockingLayers:
+      serializedVersion: 2
+      m_Bits: 4294967295
+    minimumAggressionPercent: 0
+    maximumAggressionPercent: 100
+    preferredRange: 2.5
+  reaction: 0
+  usesExtendedArmHitbox: 0
+  hitboxes:
+  - shape: 0
+    anchorMode: 0
+    trajectoryMode: 0
+    primaryAnchorId:
+    secondaryAnchorId:
+    startLocalPosition: {x: 0, y: 0, z: 0.8}
+    endLocalPosition: {x: 0, y: -1, z: 0.4}
+    startLocalEuler: {x: 0, y: 0, z: 0}
+    endLocalEuler: {x: 0, y: 0, z: 0}
+    orbitStartAngleDegrees: 0
+    orbitEndAngleDegrees: 360
+    orbitStartDistance: 1
+    orbitEndDistance: 1
+    orbitHeight: 0
+    orbitAngleCurve:
+      serializedVersion: 2
+      m_Curve: []
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    orbitDistanceCurve:
+      serializedVersion: 2
+      m_Curve: []
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    orbitStartRadius: 0.5
+    orbitEndRadius: 0.5
+    orbitRadiusCurve:
+      serializedVersion: 2
+      m_Curve: []
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    radius: 2.5
+    capsuleHeight: 1
+    capsuleAxis: 2
+    boxSize: {x: 1, y: 1, z: 1}
+    activeStartNormalized: 0
+    activeEndNormalized: 1
+    sweep: 1
+    sweepStepDistance: 0.25
+    hitGroup: 0
+    allowRepeatHits: 0
+    repeatHitInterval: 0.1
+  attackDataVersion: 1

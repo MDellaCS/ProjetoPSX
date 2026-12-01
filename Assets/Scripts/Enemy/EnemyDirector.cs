@@ -11,37 +11,23 @@ public class EnemyDirector : MonoBehaviour
     private static EnemyDirector activeDirector;
     private static readonly List<EnemyDirector> enabledDirectors = new();
 
-    [Header("Lead Budget")]
-    [Tooltip("Ativa a escolha de atacantes, a alternancia de turnos e os modificadores de agressividade do Director.")]
-    [SerializeField] private bool controlAttackTurns = true;
-    [Tooltip("Orcamento maximo inteiro ocupado simultaneamente pelos inimigos Lead. Aceita qualquer valor positivo.")]
-    [Min(1)] [SerializeField] private int maximumLeadWeight = 100;
-    [Tooltip("Numero de frames de jogo que um ataque exclusivo aguarda antes de iniciar. A reserva impede que varios inimigos iniciem ataques do mesmo tipo ao mesmo tempo.")]
-    [Min(0)] [SerializeField] private int specialAttackQueueDelayFrames = 3;
-
-    [Header("Spawn Weight Variation")]
-    [Tooltip("Chance global de um inimigo nascer ocupando metade de seu Director Weight. O sorteio acontece uma vez por nascimento.")]
-    [Range(0f, 100f)] [SerializeField] private float halfWeightSpawnChance = 10f;
-    [Tooltip("Chance global de um inimigo nascer ocupando o dobro de seu Director Weight. O resultado final nunca ultrapassa 100.")]
-    [Range(0f, 100f)] [SerializeField] private float doubleWeightSpawnChance = 10f;
-
-    [Header("Focus")]
-    [Tooltip("Pontos de agressividade temporarios dados ao atacante principal ou ao proximo escolhido.")]
-    [Range(0f, 100f)] [SerializeField] private float leadAggressionBonus = 25f;
-    [Tooltip("Pontos de agressividade temporarios retirados dos demais inimigos enquanto existe um atacante principal.")]
-    [Range(0f, 100f)] [SerializeField] private float supportAggressionPenalty = 20f;
-    [Tooltip("Quanto a proximidade do jogador pesa na escolha do proximo atacante. Cada unidade de distancia reduz esta pontuacao.")]
-    [Min(0f)] [SerializeField] private float proximityPriorityPerUnit = 8f;
-
-    [Header("Lock-on")]
-    [Tooltip("Multiplica a chance relativa do inimigo travado ser escolhido como proximo atacante. 1 mantem a prioridade normal.")]
-    [Min(1f)] [SerializeField] private float lockOnSelectionMultiplier = 3f;
-
-    [Header("Global Dodge Rules")]
-    [Tooltip("Inimigos nao esquivam de um golpe cujo dano bruto seja igual ou maior que esta porcentagem da vida maxima. Use 100 para bloquear apenas golpes capazes de remover uma barra inteira de uma vez.")]
-    [Range(0f, 100f)] [SerializeField] private float undodgeableDamagePercentOfMaximumHealth = 50f;
-    [Tooltip("Multiplicador global aplicado a chance de esquiva enquanto o inimigo esta no ar. Por exemplo, 0.5 transforma uma chance de 60 por cento em 30 por cento.")]
-    [Range(0f, 1f)] [SerializeField] private float airborneDodgeChanceMultiplier = .5f;
+    private EnemyDirectorSettings settings;
+    private EnemyDirectorSettings Settings
+    {
+        get
+        {
+            if (settings == null)
+            {
+                settings = Resources.Load<EnemyDirectorSettings>("Systems/Enemy/EnemyDirectorSettings");
+                if (settings == null)
+                {
+                    settings = ScriptableObject.CreateInstance<EnemyDirectorSettings>();
+                    settings.hideFlags = HideFlags.HideAndDontSave;
+                }
+            }
+            return settings;
+        }
+    }
 
     private readonly HashSet<EnemyBase> activeAttackers = new();
     private readonly Dictionary<EnemyBase, float> lastAttackAt = new();
@@ -55,10 +41,10 @@ public class EnemyDirector : MonoBehaviour
 
     public float CurrentLeadWeight => GetOccupiedLeadWeight();
     public static int SpecialAttackQueueDelayFrames => activeDirector != null
-        ? Mathf.Max(0, activeDirector.specialAttackQueueDelayFrames) : 3;
+        ? Mathf.Max(0, activeDirector.Settings.specialAttackQueueDelayFrames) : 3;
 
     public static bool IsControllingAttackTurns => activeDirector != null &&
-        activeDirector.isActiveAndEnabled && activeDirector.controlAttackTurns;
+        activeDirector.isActiveAndEnabled && activeDirector.Settings.controlAttackTurns;
 
     public static bool CanDodgeIncomingDamage(int damage, int maximumHealth)
     {
@@ -66,7 +52,7 @@ public class EnemyDirector : MonoBehaviour
             return true;
 
         float blockedPercent = activeDirector != null
-            ? activeDirector.undodgeableDamagePercentOfMaximumHealth : 50f;
+            ? activeDirector.Settings.undodgeableDamagePercentOfMaximumHealth : 50f;
         float damagePercent = damage * 100f / maximumHealth;
         return damagePercent < blockedPercent;
     }
@@ -74,7 +60,7 @@ public class EnemyDirector : MonoBehaviour
     public static float GetDodgeChanceMultiplier(bool isAirborne) =>
         isAirborne
             ? activeDirector != null
-                ? activeDirector.airborneDodgeChanceMultiplier : .5f
+                ? activeDirector.Settings.airborneDodgeChanceMultiplier : .5f
             : 1f;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -111,17 +97,6 @@ public class EnemyDirector : MonoBehaviour
         activeDirector = this;
     }
 
-    private void OnValidate()
-    {
-        maximumLeadWeight = Mathf.Max(1, maximumLeadWeight);
-        specialAttackQueueDelayFrames = Mathf.Max(0,
-            specialAttackQueueDelayFrames);
-        halfWeightSpawnChance = Mathf.Clamp(halfWeightSpawnChance, 0f, 100f);
-        doubleWeightSpawnChance = Mathf.Clamp(doubleWeightSpawnChance,
-            0f, 100f - halfWeightSpawnChance);
-        lockOnSelectionMultiplier = Mathf.Max(1f, lockOnSelectionMultiplier);
-    }
-
     private void OnDisable()
     {
         enabledDirectors.Remove(this);
@@ -150,7 +125,7 @@ public class EnemyDirector : MonoBehaviour
 
     private void Update()
     {
-        if (!controlAttackTurns)
+        if (!Settings.controlAttackTurns)
             return;
         RefreshAttackTurns();
         RefreshLockTarget();
@@ -186,11 +161,11 @@ public class EnemyDirector : MonoBehaviour
 
         if (activeDirector.activeAttackers.Contains(enemy) ||
             enemy == activeDirector.nextAttacker)
-            return activeDirector.leadAggressionBonus;
+            return activeDirector.Settings.leadAggressionBonus;
 
         return activeDirector.HasLeadForTarget(enemy.Target) &&
             enemy.CurrentState != EnemyBase.State.Idle
-            ? -activeDirector.supportAggressionPenalty : 0f;
+            ? -activeDirector.Settings.supportAggressionPenalty : 0f;
     }
 
     public static string GetRoleLabel(EnemyBase enemy)
@@ -220,7 +195,7 @@ public class EnemyDirector : MonoBehaviour
         ? activeDirector.GetOccupiedLeadWeight() : 0f;
 
     public static float GetMaximumLeadWeight() => activeDirector != null
-        ? activeDirector.maximumLeadWeight : 0f;
+        ? activeDirector.Settings.maximumLeadWeight : 0f;
 
     private bool TryReserveAttackTurn(EnemyBase enemy)
     {
@@ -283,7 +258,7 @@ public class EnemyDirector : MonoBehaviour
             best = enemy;
             bestScore = score;
         }
-        if (!lockedCandidateEligible || lockOnSelectionMultiplier <= 1f)
+        if (!lockedCandidateEligible || Settings.lockOnSelectionMultiplier <= 1f)
             return best;
 
         // Os scores podem ser negativos: subtrair o melhor evita overflow e
@@ -293,7 +268,7 @@ public class EnemyDirector : MonoBehaviour
         {
             if (!IsCandidate(enemy) || GetRuntimeWeight(enemy) > availableWeight) continue;
             total += EnemyDirectorSelectionMath.SelectionWeight(GetCandidateScore(enemy),
-                bestScore, enemy == observedLockTarget, lockOnSelectionMultiplier);
+                bestScore, enemy == observedLockTarget, Settings.lockOnSelectionMultiplier);
         }
         float choice = Random.value * total;
         EnemyBase fallback = best;
@@ -302,7 +277,7 @@ public class EnemyDirector : MonoBehaviour
             if (!IsCandidate(enemy) || GetRuntimeWeight(enemy) > availableWeight) continue;
             fallback = enemy;
             choice -= EnemyDirectorSelectionMath.SelectionWeight(GetCandidateScore(enemy),
-                bestScore, enemy == observedLockTarget, lockOnSelectionMultiplier);
+                bestScore, enemy == observedLockTarget, Settings.lockOnSelectionMultiplier);
             if (choice <= 0f) return enemy;
         }
         return fallback;
@@ -311,7 +286,7 @@ public class EnemyDirector : MonoBehaviour
     private float GetCandidateScore(EnemyBase enemy)
     {
         float score = enemy.DirectorSelectionAggressionPercent * .2f -
-            HorizontalDistanceToTarget(enemy) * proximityPriorityPerUnit;
+            HorizontalDistanceToTarget(enemy) * Settings.proximityPriorityPerUnit;
         return score + (lastAttackAt.TryGetValue(enemy, out float lastTime)
             ? Mathf.Min(20f, (Time.time - lastTime) * 5f) : 20f);
     }
@@ -357,7 +332,7 @@ public class EnemyDirector : MonoBehaviour
     }
 
     private float GetAvailableLeadWeight() =>
-        Mathf.Max(0f, maximumLeadWeight - GetOccupiedLeadWeight());
+        Mathf.Max(0f, Settings.maximumLeadWeight - GetOccupiedLeadWeight());
 
     private float GetOccupiedLeadWeight()
     {
@@ -367,20 +342,20 @@ public class EnemyDirector : MonoBehaviour
             if (enemy != null && !enemy.IsDead)
                 occupied += GetRuntimeWeight(enemy);
         }
-        return Mathf.Clamp(occupied, 0f, maximumLeadWeight);
+        return Mathf.Clamp(occupied, 0f, Settings.maximumLeadWeight);
     }
 
     private float GetRuntimeWeight(EnemyBase enemy)
     {
         if (enemy == null)
-            return maximumLeadWeight;
+            return Settings.maximumLeadWeight;
         if (!runtimeWeights.TryGetValue(enemy, out float weight))
         {
             float roll = Random.value * 100f;
-            float multiplier = roll < halfWeightSpawnChance ? .5f :
-                roll < halfWeightSpawnChance + doubleWeightSpawnChance ? 2f : 1f;
+            float multiplier = roll < Settings.halfWeightSpawnChance ? .5f :
+                roll < Settings.halfWeightSpawnChance + Settings.doubleWeightSpawnChance ? 2f : 1f;
             weight = Mathf.Clamp(enemy.DirectorWeight * multiplier,
-                1f, maximumLeadWeight);
+                1f, Settings.maximumLeadWeight);
             runtimeWeights[enemy] = weight;
         }
         return weight;

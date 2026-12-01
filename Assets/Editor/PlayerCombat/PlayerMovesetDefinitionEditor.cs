@@ -9,6 +9,8 @@ public sealed class PlayerMovesetDefinitionEditor : Editor
         serializedObject.Update();
 
         DrawField("displayName");
+        DrawField("cameraFollowProfile");
+        DrawField("lightProfile");
         DrawField("resourceMode");
         if (serializedObject.FindProperty("resourceMode").enumValueIndex == (int)PlayerResourceMode.Heat)
             DrawField("pityMechanic", true);

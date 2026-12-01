@@ -372,6 +372,10 @@ public sealed class FixedCameraZone : MonoBehaviour
                 return;
             Gizmos.matrix = box.transform.localToWorldMatrix;
             Vector3 size = GetBoxAreaSize(box);
+#if UNITY_EDITOR
+            VolumeGizmoText.DrawBox(box.transform.localToWorldMatrix, box.center, size,
+                "CAMERA", new Color(.04f, .2f, .07f));
+#endif
             if (activeOnlyInsideZone)
                 DrawFilledBox(box.center, size, ExpandBoxSize(size,
                     box.transform.lossyScale, exitPaddingDistance));
@@ -388,6 +392,9 @@ public sealed class FixedCameraZone : MonoBehaviour
             float radius = GetSphereAreaRadius() *
                 MaxAbsComponent(volumeTransform.lossyScale);
             Gizmos.matrix = Matrix4x4.identity;
+#if UNITY_EDITOR
+            VolumeGizmoText.DrawSphere(center, radius, "CAMERA", new Color(.04f, .2f, .07f));
+#endif
             if (activeOnlyInsideZone)
                 DrawFilledSphere(center, radius, radius + exitPaddingDistance);
             else
@@ -414,6 +421,10 @@ public sealed class FixedCameraZone : MonoBehaviour
         if (volume is BoxCollider box)
         {
             Gizmos.matrix = box.transform.localToWorldMatrix;
+#if UNITY_EDITOR
+            VolumeGizmoText.DrawBox(box.transform.localToWorldMatrix, box.center, box.size,
+                "CAMERA", new Color(.04f, .2f, .07f));
+#endif
             if (activeOnlyInsideZone)
                 DrawFilledBox(box.center, box.size, ExpandBoxSize(box.size,
                     box.transform.lossyScale, exitPaddingDistance));
@@ -426,6 +437,9 @@ public sealed class FixedCameraZone : MonoBehaviour
             float radius = sphere.radius *
                 MaxAbsComponent(sphere.transform.lossyScale);
             Gizmos.matrix = Matrix4x4.identity;
+#if UNITY_EDITOR
+            VolumeGizmoText.DrawSphere(center, radius, "CAMERA", new Color(.04f, .2f, .07f));
+#endif
             if (activeOnlyInsideZone)
                 DrawFilledSphere(center, radius, radius + exitPaddingDistance);
             else

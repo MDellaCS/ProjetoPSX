@@ -138,6 +138,29 @@ internal sealed class LegacyEnemyAttackStrikeDefinition
     public List<EnemyHitboxTrackDefinition> hitboxes = new();
 }
 
+[Serializable]
+public sealed class EnemyGrabSettings
+{
+    [Tooltip("Faz o ataque prender o jogador quando a hitbox acerta.")]
+    public bool enabled;
+    [Tooltip("Tempo maximo do grab, em segundos. Ao terminar sem escape, aplica o dano final.")]
+    [Min(.1f)] public float duration = 4f;
+    [Tooltip("Tempo de espera, em segundos, antes de iniciar o dano periodico.")]
+    [Min(0f)] public float damageDelay = 1f;
+    [Tooltip("Dano aplicado por segundo depois da espera inicial.")]
+    [Min(0)] public int damagePerSecond = 2;
+    [Tooltip("Dano adicional aplicado quando o jogador nao escapa antes do fim.")]
+    [Min(0)] public int failureDamage = 8;
+    [Tooltip("Valor que o jogador precisa atingir para escapar do grab.")]
+    [Min(.01f)] public float escapeTarget = 20f;
+    [Tooltip("Pontos adicionados por cada novo acionamento de uma direcao de movimento.")]
+    [Min(0f)] public float progressPerPress = 2f;
+    [Tooltip("Pontos removidos por segundo continuamente enquanto o grab esta ativo.")]
+    [Min(0f)] public float progressDecayPerSecond = 1f;
+    [Tooltip("Intensidade minima do analogico para contar um novo acionamento de direcao.")]
+    [Range(.01f, 1f)] public float stickThreshold = .5f;
+}
+
 [CreateAssetMenu(fileName = "EnemyAttack", menuName = "Projeto PSX/Enemy/Attack Definition")]
 public sealed class EnemyAttackDefinition : ScriptableObject
 {
@@ -167,10 +190,14 @@ public sealed class EnemyAttackDefinition : ScriptableObject
     [Tooltip("Dano base em unidades, convertido pelo valor global de dano inimigo antes das demais regras de combate.")]
     [InspectorName("Dano base (unidades)")]
     [Min(0)] public int baseDamage = 10;
-    [Tooltip("Dano base de Poise antes das demais regras de combate.")]
-    [Min(0)] public int basePoiseDamage = 10;
+    [Tooltip("Multiplica o dano de Poise baseado no dano base do ataque. 1 usa o mesmo valor; valores menores ou maiores reduzem ou aumentam o Poise causado.")]
+    [Min(0f)] public float poiseMultiplier = 1f;
     [Tooltip("Quando este ataque quebra o Poise do jogador, aplica HeavyStagger, que o torna imune a novos danos e permite sair mais cedo com dash ou pulo.")]
     public bool causesHeavyStagger;
+
+    [Header("Grab")]
+    [Tooltip("Configuracoes opcionais de retencao e escape ao acertar o jogador.")]
+    public EnemyGrabSettings grab = new();
 
     [Tooltip("Movimento de gameplay executado independentemente da animacao.")]
     public EnemyAttackMovementDefinition movement = new();

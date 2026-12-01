@@ -27,9 +27,9 @@ public static class EnemyStarterMovesetCreator
     {
         const string folder = Root + "/LimpRagDoll";
         EnsureFolder(folder);
-        EnemyAttackDefinition z1 = EnsureAttack(folder, "Z1", 25, 20,
+        EnemyAttackDefinition z1 = EnsureAttack(folder, "Z1", 25,
             1.5f, .1f, 1f, 1.5f, .5f, 1.25f);
-        EnemyAttackDefinition z2 = EnsureAttack(folder, "Z2", 20, 20,
+        EnemyAttackDefinition z2 = EnsureAttack(folder, "Z2", 20,
             1f, .1f, .75f, 1.5f, .5f, 1f);
         return EnsureMoveset(folder, "LimpRagDollMoveset", 2,
             new[] { z1, z2 },
@@ -45,9 +45,9 @@ public static class EnemyStarterMovesetCreator
     {
         const string folder = Root + "/RagDoll";
         EnsureFolder(folder);
-        EnemyAttackDefinition z1 = EnsureAttack(folder, "Z1", 35, 20,
+        EnemyAttackDefinition z1 = EnsureAttack(folder, "Z1", 35,
             1f, .1f, .4f, 1.5f, .5f, 1.3f);
-        EnemyAttackDefinition z2 = EnsureAttack(folder, "Z2", 30, 20,
+        EnemyAttackDefinition z2 = EnsureAttack(folder, "Z2", 30,
             .75f, .1f, .4f, 1.5f, .5f, 1.1f);
         return EnsureMoveset(folder, "RagDollMoveset", 5,
             new[] { z1, z2 },
@@ -66,7 +66,7 @@ public static class EnemyStarterMovesetCreator
         bool createdSweep = AssetDatabase.LoadAssetAtPath<EnemyAttackDefinition>(
             folder + "/FlyerSweep.asset") == null;
         EnemyAttackDefinition sweep = EnsureAttack(folder, "FlyerSweep", 25,
-            20, 1.5f, .25f, 1.4f, 1f, .5f, 1.2f,
+            1.5f, .25f, 1.4f, 1f, .5f, 1.2f,
             EnemyAttackKind.Special, EnemyAttackContext.Any);
         if (createdSweep)
         {
@@ -77,7 +77,7 @@ public static class EnemyStarterMovesetCreator
         bool createdSpin = AssetDatabase.LoadAssetAtPath<EnemyAttackDefinition>(
             folder + "/FlyerAirSpin.asset") == null;
         EnemyAttackDefinition spin = EnsureAttack(folder, "FlyerAirSpin", 30,
-            25, 1.8f, .4f, 3f, 2.5f, 0f, 2.5f,
+            1.8f, .4f, 3f, 2.5f, 0f, 2.5f,
             EnemyAttackKind.Special, EnemyAttackContext.Any);
         if (createdSpin)
         {
@@ -92,7 +92,7 @@ public static class EnemyStarterMovesetCreator
     }
 
     private static EnemyAttackDefinition EnsureAttack(string folder, string id,
-        int damage, int poise, float windup, float active, float recovery,
+        int damage, float windup, float active, float recovery,
         float maxRange, float hitboxDistance, float hitboxRadius,
         EnemyAttackKind kind = EnemyAttackKind.Light,
         EnemyAttackContext context = EnemyAttackContext.Ground)
@@ -109,7 +109,6 @@ public static class EnemyStarterMovesetCreator
         attack.activeDuration = active;
         attack.recoveryDuration = recovery;
         attack.baseDamage = damage;
-        attack.basePoiseDamage = poise;
         attack.requirements.maximumRange = maxRange;
         attack.requirements.preferredRange = Mathf.Clamp(hitboxDistance,
             0f, maxRange);

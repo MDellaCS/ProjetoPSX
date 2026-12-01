@@ -13,20 +13,43 @@ MonoBehaviour:
   m_Name: HumanFlashlight
   m_EditorClassIdentifier: Assembly-CSharp::LocalLightProfile
   lights:
-  - enabled: 0
+  - enabled: 1
     shape: 1
-    localPosition: {x: -0.24, y: 1.34, z: 0}
-    localEulerAngles: {x: 0, y: 0, z: 0}
-    color: {r: 1, g: 0.55400765, b: 0.2783019, a: 1}
-    intensity: 23.6
-    range: 91.9
+    localPosition: {x: -0.25, y: 1.34, z: 0.06}
+    localEulerAngles: {x: 5, y: -5, z: 0}
+    color: {r: 1, g: 0.7058824, b: 0.36862746, a: 1}
+    intensity: 5
+    range: 40
     coreRadius: 0
-    falloffExponent: 4
+    falloffExponent: 2.5
     bands: 0
     bandSegments: 3
-    wrap: 0.467
-    spotAngle: 179
-    innerSpotAngle: 124
+    wrap: 0.1
+    spotAngle: 80
+    innerSpotAngle: 40
+    flicker:
+      enabled: 1
+      mode: 0
+      minimumIntensity: 0.7
+      maximumIntensity: 1.3
+      speed: 0.3
+      updatesPerSecond: 18
+      rangeVariation: 0.051
+      failureDuration: 5.5
+  - enabled: 1
+    shape: 0
+    localPosition: {x: -0.25, y: 1.34, z: 0.06}
+    localEulerAngles: {x: 5, y: -5, z: 0}
+    color: {r: 1, g: 0.7058824, b: 0.36862746, a: 1}
+    intensity: 1
+    range: 3
+    coreRadius: 0
+    falloffExponent: 2.5
+    bands: 0
+    bandSegments: 3
+    wrap: 0.1
+    spotAngle: 80
+    innerSpotAngle: 40
     flicker:
       enabled: 1
       mode: 0

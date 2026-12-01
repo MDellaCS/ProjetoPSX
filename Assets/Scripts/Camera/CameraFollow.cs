@@ -35,17 +35,18 @@ public sealed class CameraFollow : MonoBehaviour
     [Tooltip("Prioridade da camera de gameplay perante outras cameras Cinemachine. Valores maiores vencem.")]
     [SerializeField] private int gameplayCameraPriority = 10;
 
-    [Header("Perfil da camera")]
-    [Tooltip("Perfil com distancia, yaw, pitch e campo de visao da camera. Sem perfil, usa os valores anteriores preservados neste componente.")]
-    [SerializeField] private CameraFollowProfile cameraProfile;
     private CameraFollowProfile debugProfile;
     private bool debugProfileOverride;
+    private PlayerMovesetController targetMoveset;
+    private CameraFollowProfile previousActiveProfile;
 
-    public CameraFollowProfile ActiveProfile => debugProfileOverride ? debugProfile : cameraProfile;
+    public CameraFollowProfile ActiveProfile => debugProfileOverride ? debugProfile :
+        targetMoveset != null && targetMoveset.Moveset != null
+            ? targetMoveset.Moveset.CameraFollowProfile : null;
     public bool IsDebugProfileOverride => debugProfileOverride;
     public bool IsCameraZoneActive => activeFixedCameraZone != null;
 
-    /// <summary>Seleciona temporariamente um perfil ou restaura o da cena.</summary>
+    /// <summary>Seleciona temporariamente um perfil ou restaura o do moveset.</summary>
     public void DebugSetProfile(CameraFollowProfile profile, bool useOverride)
     {
         if (!Debug.isDebugBuild) return;
@@ -54,17 +55,21 @@ public sealed class CameraFollow : MonoBehaviour
         followTransitionActive = false;
     }
 
-    // Fallback para cenas existentes que ainda nao possuem um perfil atribuido.
+    // Fallback para movesets sem perfil atribuido.
     [HideInInspector] [SerializeField] private float distance = 5.7f;
     [FormerlySerializedAs("initialYaw")]
     [HideInInspector] [SerializeField] private float yaw;
     [FormerlySerializedAs("initialPitch")]
     [HideInInspector] [SerializeField] private float pitch = 18f;
 
+    [Header("Rotacao lateral da camera livre")]
+    [Tooltip("Graus de rotacao lateral por unidade de movimento do mouse quando a camera esta livre e sem lock-on.")]
+    [Min(0f)] [SerializeField] private float horizontalMouseSensitivity = .05f;
+    [Tooltip("Velocidade maxima de rotacao lateral, em graus por segundo, ao inclinar o analogico direito na camera livre sem lock-on.")]
+    [Min(0f)] [SerializeField] private float gamepadLookSpeed = 180f;
+
     // Valores antigos preservados para nao descartar configuracoes serializadas.
 #pragma warning disable 0414
-    [HideInInspector] [SerializeField] private float horizontalMouseSensitivity = .05f;
-    [HideInInspector] [SerializeField] private float gamepadLookSpeed = 180f;
     [HideInInspector] [SerializeField] private float verticalMouseSensitivity = .04f;
     [HideInInspector] [SerializeField] private bool invertVerticalInput;
 #pragma warning restore 0414
@@ -105,7 +110,6 @@ public sealed class CameraFollow : MonoBehaviour
     private bool hasSavedDefaultBlend;
     private CameraEffectStack effectStack;
     private CameraGameplayEffects gameplayEffects;
-    private CameraPlayerVisibility playerVisibility;
     private Transform trackingPivot;
     private bool ownsGameplayCamera;
     private bool ownsTrackingPivot;
@@ -123,6 +127,7 @@ public sealed class CameraFollow : MonoBehaviour
     private float followTransitionDuration;
     private float followTransitionElapsed;
     private bool followTransitionActive;
+    private float freeCameraYawOffset;
 
     private struct FollowCameraSettings
     {
@@ -192,9 +197,6 @@ public sealed class CameraFollow : MonoBehaviour
         if (gameplayEffects == null)
             gameplayEffects = gameObject.AddComponent<CameraGameplayEffects>();
 
-        playerVisibility = GetComponent<CameraPlayerVisibility>();
-        if (playerVisibility == null)
-            playerVisibility = gameObject.AddComponent<CameraPlayerVisibility>();
     }
 
     private void Start()
@@ -230,6 +232,12 @@ public sealed class CameraFollow : MonoBehaviour
     {
         if (!initialized)
             Initialize();
+        CameraFollowProfile activeProfile = ActiveProfile;
+        if (activeProfile != previousActiveProfile)
+        {
+            previousActiveProfile = activeProfile;
+            followTransitionActive = false;
+        }
         if (GamePauseController.IsPaused)
             return;
         if (fixedCameraActive)
@@ -247,6 +255,7 @@ public sealed class CameraFollow : MonoBehaviour
             thirdPersonFollow == null || gameplayCamera == null)
             return;
 
+        UpdateFreeCameraYaw();
         UpdateTrackingPivot();
         ApplyCameraState();
     }
@@ -520,6 +529,9 @@ public sealed class CameraFollow : MonoBehaviour
             return;
 
         targetController = target.GetComponent<PlayerCharacterController>();
+        targetMoveset = target.GetComponent<PlayerMovesetController>();
+        targetLockOn = target.GetComponent<PlayerLockOn>();
+        previousActiveProfile = ActiveProfile;
         previousTargetCenter = GetTargetCenter();
 
         if (trackingPivot == null)
@@ -542,8 +554,6 @@ public sealed class CameraFollow : MonoBehaviour
             effectStack.Initialize(gameplayCamera);
         if (gameplayEffects != null)
             gameplayEffects.Initialize(target, effectStack);
-        if (playerVisibility != null)
-            playerVisibility.Initialize(target, GetComponent<Camera>());
         initialized = true;
     }
 
@@ -590,6 +600,25 @@ public sealed class CameraFollow : MonoBehaviour
          activeFixedCameraZone.CameraMode == CameraZoneMode.FollowWithOverrides) &&
         targetLockOn != null && targetLockOn.Target != null;
 
+    private void UpdateFreeCameraYaw()
+    {
+        if (GamePauseController.IsPaused || activeFixedCameraZone != null ||
+            (targetLockOn != null && targetLockOn.IsActive))
+            return;
+
+        Vector2 look = GameInput.Look;
+        bool mouseInput = GameInput.LookIsMouseDelta;
+        if (mouseInput && lockCursorOnStart && Cursor.lockState != CursorLockMode.Locked)
+            return;
+
+        float delta = mouseInput
+            ? look.x * horizontalMouseSensitivity
+            : look.x * gamepadLookSpeed * Time.deltaTime;
+        freeCameraYawOffset = Mathf.Repeat(freeCameraYawOffset + delta, 360f);
+        if (followTransitionActive)
+            followTransitionTo.yaw += delta;
+    }
+
     private void ApplyCameraState()
     {
         CameraEffectFrame effects = effectStack != null
@@ -628,7 +657,7 @@ public sealed class CameraFollow : MonoBehaviour
             }
             : new FollowCameraSettings
             {
-                yaw = ProfileYaw,
+                yaw = ProfileYaw + freeCameraYawOffset,
                 pitch = ProfilePitch,
                 smoothTime = followSmoothTime,
                 positionOffset = Vector3.zero,
@@ -676,7 +705,7 @@ public sealed class CameraFollow : MonoBehaviour
             }
             : new FollowCameraSettings
             {
-                yaw = ProfileYaw,
+                yaw = ProfileYaw + freeCameraYawOffset,
                 pitch = ProfilePitch,
                 smoothTime = followSmoothTime,
                 positionOffset = Vector3.zero,

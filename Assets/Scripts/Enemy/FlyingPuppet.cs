@@ -5,7 +5,7 @@ using UnityEngine;
 /// Puppet voador. Mantem altura sobre o chao e executa ataques aereos.
 /// </summary>
 [RequireComponent(typeof(EnemyBobbing))]
-public class FlyingPuppet : EnemyBase
+public class FlyingPuppet : EnemyBase, IFlyingEnemyCollision
 {
     private const string SweepTag = "Sweep";
     private const string AirSpinTag = "AirSpin";

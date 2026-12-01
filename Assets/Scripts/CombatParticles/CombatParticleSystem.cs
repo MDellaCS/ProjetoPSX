@@ -19,45 +19,22 @@ public sealed class CombatParticleSystem : MonoBehaviour
     private CombatParticleProfile defaultGore;
     private int particleLayer;
 
-    [Tooltip("Numero maximo de particulas visuais simultaneas. As mais antigas sao reutilizadas ao atingir o limite.")]
-    [Min(1)] [SerializeField] private int maximumVisualParticles = 192;
-    [Tooltip("Layers que representam chao e paredes. Particulas so colidem com Colliders nestas layers.")]
-    [SerializeField] private LayerMask worldCollisionLayers = ~0;
-    [Header("Currency Gore")]
-    [Tooltip("Material opcional dos fragmentos de gore que carregam currency. Vazio usa um material dourado gerado pelo sistema.")]
-    [SerializeField] private Material currencyGoreVisualMaterial;
-    [Tooltip("Multiplica o tempo de vida normal dos fragmentos que carregam currency.")]
-    [Min(1f)] [SerializeField] private float currencyGoreLifetimeMultiplier = 5f;
-    [Tooltip("Tempo de vida minimo, em segundos, de um fragmento que carrega currency.")]
-    [Min(0f)] [SerializeField] private float minimumCurrencyGoreLifetime = 12f;
-    [Header("Desaparecimento dos Fragmentos")]
-    [Tooltip("Porcentagem final do tempo de vida em que particulas comuns e partes do corpo comecam a ficar transparentes ate desaparecer.")]
-    [Range(0f, 100f)] [SerializeField] private float particleFadeStartRemainingPercent = 25f;
-    [Tooltip("Porcentagem restante do tempo de vida da currency em que ela comeca a piscar na primeira velocidade.")]
-    [Range(0f, 100f)] [SerializeField] private float currencyBlinkStartRemainingPercent = 30f;
-    [Tooltip("Porcentagem restante do tempo de vida da currency em que ela troca para a piscada mais rapida.")]
-    [Range(0f, 100f)] [SerializeField] private float currencyFastBlinkStartRemainingPercent = 10f;
-    [Tooltip("Quantidade de piscadas por segundo da currency no primeiro estagio de aviso.")]
-    [Min(0f)] [SerializeField] private float currencyBlinkFrequency = 3f;
-    [Tooltip("Quantidade de piscadas por segundo da currency no estagio final antes de desaparecer.")]
-    [Min(0f)] [SerializeField] private float currencyFastBlinkFrequency = 9f;
-
-    private void OnValidate()
+    private CombatParticleSystemSettings settings;
+    private CombatParticleSystemSettings Settings
     {
-        currencyGoreLifetimeMultiplier = Mathf.Max(1f,
-            currencyGoreLifetimeMultiplier);
-        minimumCurrencyGoreLifetime = Mathf.Max(0f,
-            minimumCurrencyGoreLifetime);
-        particleFadeStartRemainingPercent = Mathf.Clamp(
-            particleFadeStartRemainingPercent, 0f, 100f);
-        currencyBlinkStartRemainingPercent = Mathf.Clamp(
-            currencyBlinkStartRemainingPercent, 0f, 100f);
-        currencyFastBlinkStartRemainingPercent = Mathf.Clamp(
-            currencyFastBlinkStartRemainingPercent, 0f,
-            currencyBlinkStartRemainingPercent);
-        currencyBlinkFrequency = Mathf.Max(0f, currencyBlinkFrequency);
-        currencyFastBlinkFrequency = Mathf.Max(0f,
-            currencyFastBlinkFrequency);
+        get
+        {
+            if (settings == null)
+            {
+                settings = Resources.Load<CombatParticleSystemSettings>("Systems/Combat/CombatParticleSystemSettings");
+                if (settings == null)
+                {
+                    settings = ScriptableObject.CreateInstance<CombatParticleSystemSettings>();
+                    settings.hideFlags = HideFlags.HideAndDontSave;
+                }
+            }
+            return settings;
+        }
     }
 
     public static CombatParticleSystem Instance
@@ -77,7 +54,7 @@ public sealed class CombatParticleSystem : MonoBehaviour
     public static void ReportEnemyDamage(EnemyBase enemy, int damageDealt,
         bool lethal, Vector3 direction, Vector3 impactPosition,
         bool hasImpactPosition, EnemyGore gore, int finalHitDamage = 0,
-        int enemyMaxHealth = 0)
+        int enemyMaxHealth = 0, Vector3 inheritedVelocity = default)
     {
         if (enemy == null || damageDealt <= 0) return;
         CombatParticleSystem system = Instance;
@@ -96,11 +73,12 @@ public sealed class CombatParticleSystem : MonoBehaviour
                 system.defaultGore, position, direction, damageDealt,
                 renderer, gore != null ? gore.ParticleCountMultiplier : 1f,
                 gore != null ? gore.CurrencyValueRange : default,
-                currencyGorePieces);
+                currencyGorePieces, inheritedVelocity: inheritedVelocity);
             if (gore != null && gore.IsMechanical)
                 system.Emit(gore.DeathProfile, system.defaultGore, position,
                     direction, damageDealt, renderer, gore.ParticleCountMultiplier,
-                    gore.VitalOilValue, Mathf.Max(1, gore.CurrencyGorePieces), true);
+                    gore.VitalOilValue, Mathf.Max(1, gore.CurrencyGorePieces), true,
+                    inheritedVelocity);
         }
     }
 
@@ -141,7 +119,8 @@ public sealed class CombatParticleSystem : MonoBehaviour
         CombatParticleProfile fallbackProfile, Vector3 position, Vector3 direction,
         int damageDealt, Renderer sourceRenderer,
         float particleCountMultiplier = 1f, Vector2Int currencyValueRange = default,
-        int currencyGorePieces = 0, bool vitalOil = false)
+        int currencyGorePieces = 0, bool vitalOil = false,
+        Vector3 inheritedVelocity = default)
     {
         EnsureDefaults();
         CombatParticleProfile profile = overrideProfile != null ? overrideProfile : fallbackProfile;
@@ -166,7 +145,7 @@ public sealed class CombatParticleSystem : MonoBehaviour
         int maximumValue = Mathf.Max(currencyValueRange.x, currencyValueRange.y);
         for (int index = 0; index < count; index++)
         {
-            Vector3 velocity = baseDirection * (profile.baseSpeed + damageDealt * profile.speedPerDamage) +
+            Vector3 velocity = inheritedVelocity + baseDirection * (profile.baseSpeed + damageDealt * profile.speedPerDamage) +
                 Vector3.up * profile.upwardSpeed + Random.insideUnitSphere * profile.randomSpeed;
             float size = Random.Range(profile.minimumSize, profile.maximumSize);
             Vector3 scatter = profile.useScatter
@@ -223,7 +202,7 @@ public sealed class CombatParticleSystem : MonoBehaviour
             collider.GetComponentInParent<EnemyMovement>() != null)
             return false;
 
-        return (worldCollisionLayers.value & (1 << collider.gameObject.layer)) != 0;
+        return (Settings.worldCollisionLayers.value & (1 << collider.gameObject.layer)) != 0;
     }
 
     private void SpawnVisual(CombatParticleProfile profile, Vector3 position,
@@ -231,15 +210,15 @@ public sealed class CombatParticleSystem : MonoBehaviour
     {
         CombatVisualParticle particle = freeVisual.Count > 0
             ? freeVisual.Dequeue()
-            : activeVisual.Count < maximumVisualParticles
+            : activeVisual.Count < Settings.maximumVisualParticles
                 ? CreateVisual()
                 : ReuseOldestNonCurrencyVisual();
         particle.Initialize(profile, position, velocity, size, material, particleLayer,
-            currencyValue, CurrencyGoreMaterial, currencyGoreLifetimeMultiplier,
-            minimumCurrencyGoreLifetime, particleFadeStartRemainingPercent,
-            currencyBlinkStartRemainingPercent,
-            currencyFastBlinkStartRemainingPercent,
-            currencyBlinkFrequency, currencyFastBlinkFrequency, vitalOil);
+            currencyValue, CurrencyGoreMaterial, Settings.currencyGoreLifetimeMultiplier,
+            Settings.minimumCurrencyGoreLifetime, Settings.particleFadeStartRemainingPercent,
+            Settings.currencyBlinkStartRemainingPercent,
+            Settings.currencyFastBlinkStartRemainingPercent,
+            Settings.currencyBlinkFrequency, Settings.currencyFastBlinkFrequency, vitalOil);
         activeVisual.Add(particle);
     }
 
@@ -293,7 +272,7 @@ public sealed class CombatParticleSystem : MonoBehaviour
             ? freeBodyParts.Dequeue() : CreateVisual(true);
         particle.InitializeMeshPart(profile, mesh, ownsMesh, position,
             rotation, worldScale, velocity, materials, particleLayer,
-            particleFadeStartRemainingPercent);
+            Settings.particleFadeStartRemainingPercent);
         activeBodyParts.Add(particle);
     }
 
@@ -368,8 +347,8 @@ public sealed class CombatParticleSystem : MonoBehaviour
         Material material = new(shader) { color = color }; return material;
     }
 
-    private Material CurrencyGoreMaterial => currencyGoreVisualMaterial != null
-        ? currencyGoreVisualMaterial : currencyGoreMaterial;
+    private Material CurrencyGoreMaterial => Settings.currencyGoreVisualMaterial != null
+        ? Settings.currencyGoreVisualMaterial : currencyGoreMaterial;
 
     private Material ResolveMaterial(CombatParticleProfile profile, Renderer source)
     {

@@ -2,6 +2,11 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
+public interface IFlyingEnemyCollision
+{
+    bool IgnoresPlayerCollision { get; }
+}
+
 /// <summary>
 /// Identidade e ciclo de vida do inimigo. Os sistemas de jogo ficam nos
 /// componentes do mesmo GameObject; inimigos especificos sobrescrevem ganchos.
@@ -44,6 +49,7 @@ public class EnemyBase : MonoBehaviour
     private EnemyDebug debugView;
     private EnemyGuard guard;
     private EnemyDodge dodge;
+    private EnemyGrabController enemyGrab;
     private EnemyTaunt taunt;
     private EnemyReactionController reactions;
     private PracticeDummy practiceDummy;
@@ -186,6 +192,7 @@ public class EnemyBase : MonoBehaviour
         characterController = GetOrAdd<CharacterController>();
         guard = GetComponent<EnemyGuard>();
         dodge = GetComponent<EnemyDodge>();
+        enemyGrab = GetComponent<EnemyGrabController>();
         taunt = GetComponent<EnemyTaunt>();
         practiceDummy = GetComponent<PracticeDummy>();
         reactions = GetOrAdd<EnemyReactionController>();
@@ -210,13 +217,15 @@ public class EnemyBase : MonoBehaviour
         return component != null ? component : gameObject.AddComponent<T>();
     }
 
-    private void OnEnable()
+    protected virtual void OnEnable()
     {
         if (isBoss) BossEncounter = GetComponentInParent<EnemyEncounter>();
         activeEnemies.Add(this);
     }
     protected virtual void OnDisable()
     {
+        enemyGrab?.CancelGrab();
+        brain?.CancelReposition();
         if (isGrapplePulled && health != null)
             health.EndGrappleStagger(0f);
         activeEnemies.Remove(this);
@@ -229,7 +238,8 @@ public class EnemyBase : MonoBehaviour
     internal static HashSet<EnemyBase> ActiveEnemies => activeEnemies;
     internal EnemyMovement SeparationMovement => movement;
     internal bool HasAvailableOpening => attacks != null &&
-        attacks.HasAvailableOpening();
+        (brain != null && brain.HasPlannedOpening
+            ? brain.PlannedOpeningReady : attacks.HasAvailableOpening());
     internal void CancelGuardForAirborne() => guard?.CancelForAirborne();
     internal void CancelGuardForDodge() => guard?.CancelForDodge();
     internal void EndStaggerForDodge() => health?.EndStaggerForDodge();
@@ -237,6 +247,13 @@ public class EnemyBase : MonoBehaviour
     public void BeginGrappleStagger() => health?.BeginGrappleStagger();
     public void EndGrappleStagger(float recoveryDuration) =>
         health?.EndGrappleStagger(recoveryDuration);
+    internal bool IsGrabbing => enemyGrab != null && enemyGrab.IsActive;
+    internal bool TryBeginGrab(PlayerHealth victim, EnemyAttackRuntime attack)
+    {
+        if (enemyGrab == null) enemyGrab = GetOrAdd<EnemyGrabController>();
+        return enemyGrab.TryBegin(this, victim, attack);
+    }
+    internal void CancelEnemyGrab() => enemyGrab?.CancelGrab();
     internal void CancelDodge() => dodge?.CancelDodge();
     internal void CancelTaunt() => taunt?.CancelTaunt();
     internal void OnDodgeHopCompleted(float tauntChanceBonus,
@@ -260,6 +277,11 @@ public class EnemyBase : MonoBehaviour
             CombatImpactSystem.IsGameplayFrozen(this))
             return;
 
+        if (IsGrabbing)
+        {
+            enemyGrab.TickGrab();
+            return;
+        }
         TickEnemySpecificSystems();
         EnemySpecialAttackQueue.Tick();
 
@@ -287,7 +309,8 @@ public class EnemyBase : MonoBehaviour
                 movement.Move(Vector3.zero);
                 break;
             case State.Combat:
-                brain.TickCombat();
+                if (!TickSpecificCombat())
+                    brain.TickCombat();
                 break;
             case State.TacticalIdle:
                 brain.TickTacticalIdle();
@@ -337,6 +360,7 @@ public class EnemyBase : MonoBehaviour
     // Ganchos especificos: sistemas Unity de subclasses devem usar este hook
     // em vez de declarar outro Update e ocultar o ciclo de vida da base.
     protected virtual void TickEnemySpecificSystems() { }
+    protected virtual bool TickSpecificCombat() => false;
     protected virtual void UpdateVerticalMovement(EnemyMovement locomotion) =>
         locomotion.ApplyGravity();
     protected virtual bool CanUseAttack(EnemyAttackDefinition attack) =>
@@ -347,7 +371,11 @@ public class EnemyBase : MonoBehaviour
     protected virtual void OnAttackActiveStarted(EnemyAttackDefinition attack) { }
     protected virtual bool ShouldEndAttackActiveEarly(EnemyAttackRuntime attack) => false;
     protected virtual bool ShouldHoldAttackActive(EnemyAttackRuntime attack) => false;
+    internal virtual bool AllowsStagger => true;
+    internal virtual bool AllowsPoiseReaction => true;
     protected virtual void OnAttackRecoveryStarted(EnemyAttackDefinition attack) { }
+    protected virtual bool ShouldHoldAttackRecovery(EnemyAttackRuntime attack) => false;
+    protected virtual void OnDamageReceived(int damageDealt) { }
     protected virtual void OnAttackEnded(EnemyAttackDefinition attack) { }
 
     internal bool CanSelectAttack(EnemyAttackDefinition attack) =>
@@ -377,6 +405,8 @@ public class EnemyBase : MonoBehaviour
         ShouldHoldAttackActive(attack);
     internal bool ShouldEndAttackActivePhaseEarly(EnemyAttackRuntime attack) =>
         ShouldEndAttackActiveEarly(attack);
+    internal bool ShouldHoldAttackRecoveryPhase(EnemyAttackRuntime attack) =>
+        ShouldHoldAttackRecovery(attack);
     internal void NotifyAttackRecoveryStarted(EnemyAttackDefinition attack) =>
         OnAttackRecoveryStarted(attack);
     internal void NotifyAttackEnded(EnemyAttackDefinition attack) =>
@@ -391,16 +421,22 @@ public class EnemyBase : MonoBehaviour
         Vector3 impactPosition = default,
         bool hasImpactPosition = false,
         Transform attacker = null,
-        Vector3 particleImpactDirection = default)
+        Vector3 particleImpactDirection = default,
+        CombatReactionType deathReaction = CombatReactionType.DefaultStagger,
+        float deathLaunchSpeed = 0f,
+        PlayerAttackRuntime playerAttackRuntime = null)
     {
         bool wasApplied = health.TakeDamage(damage, attackerPosition,
             poiseDamage, out damageDealt,
             out poiseResult,
             fromPlayerAttack, playerAttackType, playerAttackRadius,
             impactDirection, impactPosition, hasImpactPosition, attacker,
-            particleImpactDirection);
+            particleImpactDirection, deathReaction, deathLaunchSpeed, playerAttackRuntime);
         if (wasApplied && damageDealt > 0)
+        {
             practiceDummy?.NotifyDamageTaken();
+            if (!IsDead) OnDamageReceived(damageDealt);
+        }
         return wasApplied;
     }
     internal bool TryConsumeCollisionDamageProtection(float duration) =>

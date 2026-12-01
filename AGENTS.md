@@ -231,6 +231,8 @@ Regras:
 
 ### 4.6. Tipografia
 
+**Excecao obrigatoria:** todos os textos de gizmos, F3/F4 e debug utilizam **Roboto**. Esta regra prevalece sobre a fonte de gameplay abaixo.
+
 A fonte padrão de todos os textos do jogo é **Crimson Text**.
 
 - Utilizá-la em novas interfaces e elementos textuais.
@@ -387,3 +389,4 @@ Priorizar:
 - Transparência sobre alterações e validações.
 
 O agente deve ajudar a desenvolver o jogo existente, não reinventá-lo a cada solicitação.
+Prefer?ncia do usu?rio: persistir em tentativas de implementa??o e corre??o mesmo quando houver risco de regress?es revers?veis; o usu?rio pode reverter as altera??es. Isso n?o autoriza descartar altera??es existentes nem ignora as permiss?es espec?ficas do projeto.

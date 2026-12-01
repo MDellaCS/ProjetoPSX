@@ -1,0 +1,103 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b4d02a2f6c1844db86bbd61d7417b088, type: 3}
+  m_Name: CombatImpactSystemSettings
+  m_EditorClassIdentifier: Assembly-CSharp::CombatImpactSystemSettings
+  lightShakeDuration: 0.1
+  heavyShakeDuration: 0.2
+  impactShakeIntensity:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: -0.029167175
+      value: 1.026001
+      inSlope: -2.114318
+      outSlope: -2.114318
+      tangentMode: 34
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 0.3635965
+      value: 0.19557367
+      inSlope: -0.6299077
+      outSlope: -0.6299077
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.045872033
+      outWeight: 0.24601488
+    - serializedVersion: 3
+      time: 0.5235319
+      value: 0.3706926
+      inSlope: -0.15705626
+      outSlope: -0.15705626
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 0.6661216
+      value: 0.21193373
+      inSlope: -0.91667944
+      outSlope: -0.91667944
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 0.8459524
+      value: 0.3578569
+      inSlope: 0.50619376
+      outSlope: 0.50619376
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 0.9705867
+      value: 0.20449877
+      inSlope: -1.2012306
+      outSlope: -1.2012306
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 1.0247803
+      value: 0.19755554
+      inSlope: 0.33665487
+      outSlope: 0.33665487
+      tangentMode: 34
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 1.0988688
+      value: 0.25693226
+      inSlope: -6.4673343
+      outSlope: -6.4673343
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  damageForMaximumShake: 350
+  maximumShakeDistance: 5
+  maximumShakeYaw: 40
+  damageShakeScaling: 0
+  shakeDamageExponent: 1.5
+  shakeAmplitudeVariation: 0.1
+  shakeDirectionVariation: 8
+  shakeOscillation: 0.25
+  shakeOscillationFrequency: 12

@@ -73,6 +73,9 @@ public class PlayerHUDToolkit : MonoBehaviour
     private VisualElement healthFill;
     private VisualElement healthLoss;
     private Label healthValue;
+    // Debug: exibidos exclusivamente enquanto o F3 estiver ativo.
+    private Label debugVitalOilValue;
+    private Label debugHeatValue;
     private Label heatPowerText;
     private VisualElement hotNotchParent;
     private VisualElement thermometerMainRow;
@@ -128,6 +131,7 @@ public class PlayerHUDToolkit : MonoBehaviour
         if (heatMultiplier != null)
             heatMultiplier.style.display = usesHealth || PlayerDebugToolkitHUD.IsDebugMenuVisible
                 ? DisplayStyle.None : DisplayStyle.Flex;
+        UpdateDebugResourceValues(usesHealth);
         if (playerHeat == null || playerHealth == null)
             return;
 
@@ -144,6 +148,25 @@ public class PlayerHUDToolkit : MonoBehaviour
 
         UpdateThermometer();
         UpdateMultiplierPresentation();
+    }
+
+    private void UpdateDebugResourceValues(bool usesHealth)
+    {
+        bool show = PlayerDebugToolkitHUD.IsVisible && !usesHealth &&
+            playerHeat != null && playerHealth != null;
+        if (debugVitalOilValue != null)
+        {
+            debugVitalOilValue.style.display = show ? DisplayStyle.Flex : DisplayStyle.None;
+            if (show)
+                debugVitalOilValue.text = playerHealth.CurrentVitalOil + " / " + playerHealth.MaxVitalOil;
+        }
+        if (debugHeatValue != null)
+        {
+            debugHeatValue.style.display = show ? DisplayStyle.Flex : DisplayStyle.None;
+            if (show)
+                debugHeatValue.text = playerHeat.CurrentHeat.ToString("0.#") + " / " +
+                    playerHeat.MaxHeat.ToString("0.#");
+        }
     }
 
     private void HandleUIReload(PanelRenderer _, VisualElement root, int __)
@@ -168,6 +191,8 @@ public class PlayerHUDToolkit : MonoBehaviour
         vitalOilBar = root.Q<VisualElement>("vital-oil-bar");
         vitalOilFill = root.Q<VisualElement>("vital-oil-fill");
         vitalOilLoss = root.Q<VisualElement>("vital-oil-loss");
+        debugVitalOilValue = root.Q<Label>("debug-vital-oil-value");
+        debugHeatValue = root.Q<Label>("debug-heat-value");
         healthBar = root.Q<VisualElement>("human-health-bar");
         healthFill = root.Q<VisualElement>("human-health-fill");
         healthLoss = root.Q<VisualElement>("human-health-loss");

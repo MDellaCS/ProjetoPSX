@@ -11,7 +11,8 @@ public sealed class EnemyBodyPartDeathParticles : MonoBehaviour
 
     private readonly List<Renderer> bodyPartRenderers = new();
 
-    public void EmitDeathParts(Vector3 attackDirection, int lethalDamage)
+    public void EmitDeathParts(Vector3 attackDirection, int lethalDamage,
+        Vector3 inheritedVelocity = default)
     {
         if (profile == null)
             return;
@@ -49,7 +50,7 @@ public sealed class EnemyBodyPartDeathParticles : MonoBehaviour
             }
 
             Vector3 scatter = Random.insideUnitSphere * profile.spawnScatterRadius;
-            Vector3 velocity = direction * (profile.launchSpeed +
+            Vector3 velocity = inheritedVelocity + direction * (profile.launchSpeed +
                 lethalDamage * profile.speedPerDamage) +
                 Vector3.up * profile.upwardSpeed +
                 Random.insideUnitSphere * profile.randomSpeed;

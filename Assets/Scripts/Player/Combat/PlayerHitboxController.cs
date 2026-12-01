@@ -24,6 +24,7 @@ public sealed class PlayerHitboxController : MonoBehaviour
     private PlayerAttackResolver resolver;
     private PlayerAttackAudioController attackAudio;
     private PlayerCharacterController characterController;
+    private PlayerLockOn lockOn;
 
     private struct DebugVolume { public PlayerHitboxShape shape; public Vector3 center, a, b, size; public Quaternion rotation; public float radius; }
 
@@ -32,6 +33,7 @@ public sealed class PlayerHitboxController : MonoBehaviour
         resolver = GetComponent<PlayerAttackResolver>();
         attackAudio = GetComponent<PlayerAttackAudioController>();
         characterController = GetComponent<PlayerCharacterController>();
+        lockOn = GetComponent<PlayerLockOn>();
         foreach (PlayerHitboxAnchor anchor in GetComponentsInChildren<PlayerHitboxAnchor>(true))
             if (anchor != null && !string.IsNullOrWhiteSpace(anchor.AnchorId)) anchors[anchor.AnchorId] = anchor;
     }
@@ -353,9 +355,28 @@ public sealed class PlayerHitboxController : MonoBehaviour
     {
         GetUnmirroredPose(track, progress, out center, out rotation, out a, out b,
             out effectiveRadius);
-        if (!mirrorPose) return;
-        PlayerHitboxRepeat.MirrorPose(transform, GetPlayerCenter(),
-            ref center, ref rotation, ref a, ref b);
+        if (mirrorPose)
+            PlayerHitboxRepeat.MirrorPose(transform, GetPlayerCenter(),
+                ref center, ref rotation, ref a, ref b);
+
+        if (runtime == null || !runtime.IsGrappleAttack ||
+            track.anchorMode == PlayerHitboxAnchorMode.FollowAnchors ||
+            lockOn == null || lockOn.Target == null || lockOn.Target.IsDead)
+            return;
+
+        Vector3 origin = GetPlayerCenter() + transform.rotation *
+            track.startLocalPosition;
+        Vector3 toTarget = lockOn.Target.LockOnAimPoint - origin;
+        float horizontalDistance = Vector3.ProjectOnPlane(toTarget, Vector3.up).magnitude;
+        if (toTarget.sqrMagnitude <= .0001f)
+            return;
+
+        float pitch = -Mathf.Atan2(toTarget.y, horizontalDistance) * Mathf.Rad2Deg;
+        Quaternion tilt = Quaternion.AngleAxis(pitch, transform.right);
+        center = origin + tilt * (center - origin);
+        a = origin + tilt * (a - origin);
+        b = origin + tilt * (b - origin);
+        rotation = tilt * rotation;
     }
 
     private void GetUnmirroredPose(PlayerHitboxTrackDefinition track, float progress, out Vector3 center,
