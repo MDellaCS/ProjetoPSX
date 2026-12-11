@@ -4,33 +4,10 @@ using UnityEngine;
 
 public enum PlayerAttackInput
 {
+    [InspectorName("Left Click")]
     Light,
+    [InspectorName("Right Click")]
     Heavy
-}
-
-public enum PlayerResourceMode
-{
-    Heat,
-    Health
-}
-
-[Serializable]
-public sealed class PlayerPityMechanicSettings
-{
-    [Tooltip("Ativa a protecao de VitalOil deste moveset.")]
-    public bool enabled;
-    [Tooltip("Ativa o limite de VitalOil maximo que um unico golpe pode remover.")]
-    public bool limitDamage = true;
-    [Tooltip("Fracao maxima do VitalOil maximo que um golpe pode remover quando a protecao esta disponivel.")]
-    [Range(0f, 1f)] public float maxDamagePercent = .8f;
-    [Tooltip("Ativa a protecao contra um golpe letal quando o VitalOil esta acima do limite configurado.")]
-    public bool preventLethalDamage = true;
-    [Tooltip("Fracao minima do VitalOil maximo exigida antes do golpe para impedir a morte.")]
-    [Range(0f, 1f)] public float minimumVitalOilPercent = .3f;
-    [Tooltip("Fracao do VitalOil maximo preservada ao impedir um golpe letal.")]
-    [Range(0f, 1f)] public float survivorVitalOilPercent = .05f;
-    [Tooltip("Tempo em segundos ate ambas as protecoes poderem atuar novamente apos reduzir o dano de um golpe.")]
-    [Min(0f)] public float cooldownSeconds = 50f;
 }
 
 [Serializable]
@@ -90,15 +67,31 @@ public sealed class PlayerMovesetDefinition : ScriptableObject
     [Tooltip("Perfil de luz local do jogador enquanto este moveset estiver ativo. Sem perfil, o jogador nao emite luz local.")]
     [SerializeField] private LocalLightProfile lightProfile;
     public LocalLightProfile LightProfile => lightProfile;
-    [Tooltip("Escolhe o recurso defensivo do moveset. Heat usa o sistema de calor; Health usa uma barra de vida tradicional e desativa as mecanicas de calor.")]
-    public PlayerResourceMode resourceMode = PlayerResourceMode.Heat;
-    [Tooltip("Configura as protecoes de dano do VitalOil neste moveset.")]
-    public PlayerPityMechanicSettings pityMechanic = new();
+    [Tooltip("Substitui o Heat global por Health neste moveset e desativa o pity mechanic, como no modo Human.")]
+    public bool usesHealthInsteadOfHeat;
     [Tooltip("Ataque executado automaticamente durante o slide deste moveset. Vazio deixa o slide sem ataque.")]
     public PlayerAttackDefinition slideAttack;
+    [Tooltip("Ataque com dano e hitbox executado ao trocar para outra arma a partir deste moveset. A troca de moveset ocorre assim que o ataque comeca.")]
+    [SerializeField] private PlayerAttackDefinition weaponSwitchAttack;
+    public PlayerAttackDefinition WeaponSwitchAttack => weaponSwitchAttack;
 
+    [Tooltip("Faz os cliques direitos usarem o mesmo grafo de combo dos cliques esquerdos, escolhendo a versao Heavy a cada golpe e gastando Heat proporcional ao dano base.")]
+    [SerializeField] private bool heavyInputUsesLightComboGraph;
+    public bool HeavyInputUsesLightComboGraph => heavyInputUsesLightComboGraph;
     [Tooltip("Multiplicador da velocidade de caminhada base do PlayerMovement para este moveset. 1 mantem a velocidade base; valores menores ou maiores ajustam apenas este moveset.")]
     [Min(0f)] public float movementSpeedMultiplier = 1f;
+    [Tooltip("Multiplicador da aceleracao base do PlayerMovement para este moveset. 1 mantem a aceleracao base; valores maiores fazem a velocidade responder mais rapido ao comando.")]
+    [Min(0f)] public float accelerationMultiplier = 1f;
+    [Tooltip("Multiplicador da desaceleracao ao soltar o comando de movimento para este moveset. 1 mantem o valor base; valores maiores param o jogador mais rapido.")]
+    [Min(0f)] public float releaseDecelerationMultiplier = 1f;
+    [Tooltip("Multiplicador da desaceleracao ao inverter a direcao para este moveset. 1 mantem o valor base; valores maiores permitem inverter o movimento mais rapido.")]
+    [Min(0f)] public float reverseDecelerationMultiplier = 1f;
+    [Tooltip("Multiplicador da desaceleracao do momentum para este moveset. 1 mantem o valor base; valores maiores reduzem o momentum mais rapido.")]
+    [Min(0f)] public float momentumDecelerationMultiplier = 1f;
+    [Tooltip("Multiplicador da velocidade de rotacao base do PlayerMovement para este moveset. 1 mantem a velocidade base; valores menores ou maiores ajustam apenas este moveset.")]
+    [Min(0f)] public float rotationSpeedMultiplier = 1f;
+    [Tooltip("Multiplicador da gravidade base do PlayerMovement para este moveset. 1 mantem a gravidade base; valores menores ou maiores ajustam a queda e a duracao do salto.")]
+    [Min(0f)] public float gravityMultiplier = 1f;
     [Tooltip("Permite iniciar dash no chao ou no ar. Quando desativado, o input de dash nao inicia nem cancela ataques para executar um dash.")]
     public bool allowDash = true;
     [Tooltip("Permite um segundo pulo no ar. Desativado, o jogador só pode pular uma vez antes de tocar o chão.")]
@@ -141,6 +134,9 @@ public sealed class PlayerMovesetDefinition : ScriptableObject
     [Min(.01f)] public float extendedArmHitboxRadius = .25f;
     [Tooltip("Deslocamento vertical global do ponto inicial da linha Extended Arm Hitbox em relação ao centro do jogador. Aplica-se a todos os ataques deste moveset que usam essa extensão.")]
     public float extendedArmHitboxHeightOffset;
+    [Tooltip("Percentual do dano aplicado quando apenas a hitbox extendida acerta. A hitbox propria do ataque sempre tem prioridade.")]
+    [SerializeField, Range(0f, 100f)] private float extendedArmHitboxDamagePercent = 100f;
+    public float ExtendedArmHitboxDamagePercent => extendedArmHitboxDamagePercent;
 
     [Tooltip("Regras de cancelamento compartilhadas por todos os ataques leves deste moveset.")]
     public List<PlayerAttackCancelRule> lightCancelRules = CreateLightCancelRules();
@@ -192,6 +188,8 @@ public sealed class PlayerMovesetDefinition : ScriptableObject
         CreateRule(PlayerAttackCancelAction.Dash,
             PlayerAttackCancelPhases.Active | PlayerAttackCancelPhases.Recovery, true),
         CreateRule(PlayerAttackCancelAction.HeavyAttack,
+            PlayerAttackCancelPhases.All, false),
+        CreateRule(PlayerAttackCancelAction.RevolverShot,
             PlayerAttackCancelPhases.All, false)
     };
 
@@ -200,7 +198,9 @@ public sealed class PlayerMovesetDefinition : ScriptableObject
         CreateRule(PlayerAttackCancelAction.Jump,
             PlayerAttackCancelPhases.Active | PlayerAttackCancelPhases.Recovery, true),
         CreateRule(PlayerAttackCancelAction.Dash,
-            PlayerAttackCancelPhases.Active | PlayerAttackCancelPhases.Recovery, true)
+            PlayerAttackCancelPhases.Active | PlayerAttackCancelPhases.Recovery, true),
+        CreateRule(PlayerAttackCancelAction.RevolverShot,
+            PlayerAttackCancelPhases.All, false)
     };
 
     private static PlayerAttackCancelRule CreateRule(PlayerAttackCancelAction action,

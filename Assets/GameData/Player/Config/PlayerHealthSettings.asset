@@ -12,6 +12,15 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 43985a1e425c4519960d2a3564b332ed, type: 3}
   m_Name: PlayerHealthSettings
   m_EditorClassIdentifier: 
+  resourceMode: 0
+  pityMechanic:
+    enabled: 1
+    limitDamage: 1
+    maxDamagePercent: 0.8
+    preventLethalDamage: 1
+    minimumVitalOilPercent: 0.3
+    survivorVitalOilPercent: 0.05
+    cooldownSeconds: 30
   maxHealth: 150
   maxVitalOil: 1500
   maxPoise: 100

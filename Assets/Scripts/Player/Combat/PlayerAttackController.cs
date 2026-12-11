@@ -20,12 +20,14 @@ public sealed class PlayerAttackController : MonoBehaviour
     private bool finishAfterActive;
     private bool isExternalAttack;
     private bool isSlideAttack;
+    private bool groundedFollowupPending;
 
     public PlayerAttackRuntime CurrentAttack { get; private set; }
     public PlayerAttackPhase CurrentPhase { get; private set; }
     public bool IsAttacking => CurrentAttack != null;
+    public bool IsExternalAttack => IsAttacking && isExternalAttack;
     public string CurrentAttackId => CurrentAttack?.Definition.attackId ?? string.Empty;
-    public bool IsCurrentAttackHeavy => IsAttacking && CurrentAttack.Definition.kind == PlayerAttackKind.Heavy;
+    public bool IsCurrentAttackHeavy => IsAttacking && CurrentAttack.Kind == PlayerAttackKind.Heavy;
     public float CurrentPhaseProgress
     {
         get
@@ -98,6 +100,14 @@ public sealed class PlayerAttackController : MonoBehaviour
             if (CurrentAttack != tickedAttack)
                 return;
         }
+        if (CurrentPhase == PlayerAttackPhase.Active && groundedFollowupPending &&
+            movement != null && movement.IsGrounded)
+        {
+            groundedFollowupPending = false;
+            StartGroundedFollowupAttack(
+                CurrentAttack.Definition.groundedFollowupAttack);
+            return;
+        }
         phaseTimer -= Time.deltaTime;
         if (phaseTimer > 0f) return;
         if (CurrentPhase == PlayerAttackPhase.Active &&
@@ -118,31 +128,42 @@ public sealed class PlayerAttackController : MonoBehaviour
         else FinishAttack();
     }
 
-    public bool TryStartAttack(PlayerAttackDefinition definition)
+    public bool TryStartAttack(PlayerAttackDefinition definition,
+        bool useBaseDamageHeatCost = false)
     {
-        return TryStartAttackInternal(definition, false);
+        return TryStartAttackInternal(definition, false, true, false,
+            useBaseDamageHeatCost: useBaseDamageHeatCost);
     }
 
     /// <summary>Inicia a definicao especial de grapple sem limitar o contexto ao chao/ar.</summary>
     public bool TryStartGrappleAttack(PlayerAttackDefinition definition)
     {
-        return TryStartAttackInternal(definition, true);
+        return TryStartAttackInternal(definition, true, true, true);
+    }
+
+    /// <summary>Inicia um ataque especial pela timeline normal sem consumir Heat.</summary>
+    public bool TryStartSpecialAttack(PlayerAttackDefinition definition)
+    {
+        return TryStartAttackInternal(definition, false, false, true);
     }
 
     private bool TryStartAttackInternal(PlayerAttackDefinition definition,
-        bool isGrappleAttack)
+        bool isGrappleAttack, bool consumeHeat, bool ignoreGroundContext,
+        bool ignoreCooldown = false, bool useBaseDamageHeatCost = false)
     {
         if (definition == null || IsAttacking || playerState == null ||
             CutsceneController.IsPlayerControlLocked || !playerState.IsNormal() ||
-            !CanStartAttack(definition)) return false;
+            (!ignoreCooldown && !CanStartAttack(definition))) return false;
         // Agua funda: sem ataques (configuravel no WaterProfile).
         if (movement != null && !movement.AllowsAttacksInWater) return false;
-        if (!isGrappleAttack && definition.context == PlayerAttackContext.Ground &&
+        if (!isGrappleAttack && !ignoreGroundContext &&
+            definition.context == PlayerAttackContext.Ground &&
             movement != null && !movement.IsGrounded) return false;
         PlayerMovesetDefinition moveset = movesetController != null
             ? movesetController.Moveset : null;
         float rotationSpeed = moveset != null
-            ? moveset.GetWindupActiveRotationSpeed(definition.kind)
+            ? moveset.GetWindupActiveRotationSpeed(useBaseDamageHeatCost
+                ? PlayerAttackKind.Heavy : definition.kind)
             : 0f;
         float extendedArmRadius = moveset != null
             ? moveset.extendedArmHitboxRadius
@@ -150,10 +171,17 @@ public sealed class PlayerAttackController : MonoBehaviour
         float extendedArmHeightOffset = moveset != null
             ? moveset.extendedArmHitboxHeightOffset
             : 0f;
-        CurrentAttack = new PlayerAttackRuntime(definition, heat,
+        CurrentAttack = new PlayerAttackRuntime(definition,
+            consumeHeat ? heat : null,
             rotationSpeed, extendedArmRadius, extendedArmHeightOffset,
-            isGrappleAttack);
+            isGrappleAttack,
+            moveset != null ? moveset.ExtendedArmHitboxDamagePercent : 100f,
+            useBaseDamageHeatCost);
         RecordAttackStart(definition);
+        groundedFollowupPending = definition.holdActiveUntilGrounded &&
+            definition.groundedFollowupAttack != null &&
+            definition.groundedFollowupAttack != definition &&
+            movement != null && !movement.IsGrounded;
         CurrentPhase = PlayerAttackPhase.Windup; phaseTimer = CurrentAttack.WindupDuration;
         finishAfterActive = false; isExternalAttack = false;
         playerState.ChangeState(PlayerState.State.Attacking);
@@ -202,14 +230,14 @@ public sealed class PlayerAttackController : MonoBehaviour
             ? moveset.extendedArmHitboxRadius : .25f;
         float extendedArmHeightOffset = moveset != null
             ? moveset.extendedArmHitboxHeightOffset : 0f;
-
         // Somente a explosao de Burn recebe escala Heavy; sua carga especial
         // e capturada sem consumo. Outros eventos externos nao usam Heat.
         PlayerHeat attackHeat = definition.attackId == "BurnExplosion"
             ? heat : null;
         CurrentAttack = new PlayerAttackRuntime(definition, attackHeat,
             rotationSpeed, extendedArmRadius, extendedArmHeightOffset,
-            false);
+            false,
+            moveset != null ? moveset.ExtendedArmHitboxDamagePercent : 100f);
         RecordAttackStart(definition);
         CurrentPhase = PlayerAttackPhase.Windup;
         phaseTimer = CurrentAttack.WindupDuration;
@@ -266,7 +294,7 @@ public sealed class PlayerAttackController : MonoBehaviour
         PlayerMovesetDefinition moveset = movesetController != null
             ? movesetController.Moveset : null;
         System.Collections.Generic.List<PlayerAttackCancelRule> rules =
-            moveset != null ? moveset.GetCancelRules(CurrentAttack.Definition.kind) : null;
+            moveset != null ? moveset.GetCancelRules(CurrentAttack.Kind) : null;
         PlayerAttackCancelRule rule = rules?.Find(candidate =>
             candidate != null && candidate.action == action);
         if (rule == null) return false;
@@ -288,7 +316,7 @@ public sealed class PlayerAttackController : MonoBehaviour
             ? movesetController.Moveset : null;
         System.Collections.Generic.List<PlayerAttackCancelRule> rules =
             moveset != null
-                ? moveset.GetCancelRules(CurrentAttack.Definition.kind)
+                ? moveset.GetCancelRules(CurrentAttack.Kind)
                 : null;
         PlayerAttackCancelRule rule = rules?.Find(candidate =>
             candidate != null && candidate.action == action);
@@ -320,6 +348,18 @@ public sealed class PlayerAttackController : MonoBehaviour
         CurrentAttack.Definition.holdActiveUntilGrounded &&
         movement != null && !movement.IsGrounded;
 
+    private void StartGroundedFollowupAttack(PlayerAttackDefinition followup)
+    {
+        PlayerAttackRuntime finished = CurrentAttack;
+        if (finished == null || followup == null)
+            return;
+
+        AttackActiveEnded?.Invoke(finished);
+        movesetController?.ClearPendingForGroundedFollowup();
+        FinishAttack();
+        TryStartAttackInternal(followup, false, true, true, true);
+    }
+
     private float GetPhaseDuration(PlayerAttackPhase phase) => CurrentAttack == null ? 0f : phase switch
     {
         PlayerAttackPhase.Windup => CurrentAttack.WindupDuration,
@@ -335,6 +375,7 @@ public sealed class PlayerAttackController : MonoBehaviour
         if (!notify)
             attackAudio?.CancelAttackSounds(finished);
         CurrentAttack = null; CurrentPhase = PlayerAttackPhase.None; phaseTimer = 0f; finishAfterActive = false; isExternalAttack = false; isSlideAttack = false;
+        groundedFollowupPending = false;
         hitboxes.End(); attackMovement.End();
         if (!finishedExternalAttack && playerState != null && playerState.IsAttacking()) playerState.ChangeState(PlayerState.State.Normal);
         if (notify && finished != null) AttackFinished?.Invoke(finished);

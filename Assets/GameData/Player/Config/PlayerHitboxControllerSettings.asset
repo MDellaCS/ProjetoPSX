@@ -14,4 +14,4 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   hitboxQueryMask:
     serializedVersion: 2
-    m_Bits: 243
+    m_Bits: 499

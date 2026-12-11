@@ -184,12 +184,15 @@ public sealed class PlayerHitboxController : MonoBehaviour
         int count = QueryCapsule(playerCenter, hitboxCenter, radius);
         float reach = Vector2.Distance(ToHorizontal(playerCenter),
             ToHorizontal(hitboxCenter)) + radius;
-        ResolveHits(strike, track, count, reach, hitboxCenter, impactDirection);
+        ResolveHits(strike, track, count, reach, hitboxCenter,
+            impactDirection, runtime != null
+                ? runtime.ExtendedArmHitboxDamageMultiplier : 1f);
     }
 
     private void ResolveHits(PlayerAttackDefinition strike,
         PlayerHitboxTrackDefinition track, int count, float attackReach,
-        Vector3 hitboxCenter, Vector3 impactDirection)
+        Vector3 hitboxCenter, Vector3 impactDirection,
+        float damageMultiplier = 1f)
     {
         var groupKey = (track.hitGroup, currentCycle);
         if (!groupHits.TryGetValue(groupKey, out HashSet<EnemyBase> hitSet))
@@ -224,7 +227,8 @@ public sealed class PlayerHitboxController : MonoBehaviour
                 Vector3 utilityImpact = GetSafeImpactPoint(overlapBuffer[i],
                     hitboxCenter);
                 resolver.ResolveUtilityTarget(runtime, strike, target,
-                    utilityImpact, impactDirection, track, overlapBuffer[i]);
+                    utilityImpact, impactDirection, track, overlapBuffer[i],
+                    attackDamageMultiplier: damageMultiplier);
                 continue;
             }
             var key = (track.hitGroup, enemy, currentCycle);
@@ -234,7 +238,8 @@ public sealed class PlayerHitboxController : MonoBehaviour
             Vector3 impactPosition = GetSafeImpactPoint(overlapBuffer[i],
                 hitboxCenter);
             resolver.Resolve(runtime, strike, enemy, attackReach, impactPosition,
-                impactDirection, track, overlapBuffer[i]);
+                impactDirection, track, overlapBuffer[i],
+                attackDamageMultiplier: damageMultiplier);
         }
     }
 

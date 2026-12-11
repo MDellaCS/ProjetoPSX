@@ -56,7 +56,7 @@ public sealed class PlayerAttackAudioController : MonoBehaviour
 
         activeTrackCycles.Clear();
         GameplayAttackAudioSet audioSet = SfxAudio.CurrentSettings
-            .GetPlayerAttackAudio(runtime.Definition.kind);
+            .GetPlayerAttackAudio(runtime.Kind);
         foreach (var entry in activeTracks)
         {
             PlayerHitboxTrackDefinition track = entry.Key;
@@ -105,7 +105,7 @@ public sealed class PlayerAttackAudioController : MonoBehaviour
             hitSoundPlayedGroups.Add((track.hitGroup, cycle));
         }
         GameplayAttackAudioSet audioSet = SfxAudio.CurrentSettings
-            .GetPlayerAttackAudio(runtime.Definition.kind);
+            .GetPlayerAttackAudio(runtime.Kind);
         GameplayAudioSurfaceType surface = GameplayAudioSurface.GetSurfaceType(target);
         SfxAudio.Play(audioSet != null ? audioSet.GetHitCue(surface) : null, position);
     }
@@ -124,7 +124,7 @@ public sealed class PlayerAttackAudioController : MonoBehaviour
             return;
 
         GameplayAttackAudioSet audioSet = SfxAudio.CurrentSettings
-            .GetPlayerAttackAudio(runtime.Definition.kind);
+            .GetPlayerAttackAudio(runtime.Kind);
         GameplayAudioSurfaceType surface =
             GameplayAudioSurface.GetSurfaceType(target);
         SfxAudio.Play(audioSet != null

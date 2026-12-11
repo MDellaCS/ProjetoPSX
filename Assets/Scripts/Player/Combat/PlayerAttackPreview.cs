@@ -6,6 +6,7 @@ public sealed class PlayerAttackPreview : MonoBehaviour
 {
     private static PlayerAttackPreview editorTarget;
     private static PlayerAttackDefinition editorAttack;
+    private static PlayerMovesetDefinition editorMoveset;
     private static float editorTime;
 
     [Tooltip("Ataque cujas Hitbox Tracks serao visualizadas na Scene View.")]
@@ -16,10 +17,12 @@ public sealed class PlayerAttackPreview : MonoBehaviour
     [SerializeField] private Color previewColor = new(1f, .65f, 0f, .8f);
 
     public static void SetEditorPreview(PlayerAttackPreview target,
-        PlayerAttackDefinition definition, float time)
+        PlayerAttackDefinition definition, float time,
+        PlayerMovesetDefinition moveset)
     {
         editorTarget = target;
         editorAttack = definition;
+        editorMoveset = moveset;
         editorTime = Mathf.Max(0f, time);
     }
 
@@ -28,6 +31,7 @@ public sealed class PlayerAttackPreview : MonoBehaviour
         if (editorAttack != definition) return;
         editorTarget = null;
         editorAttack = null;
+        editorMoveset = null;
     }
 
     private void OnDrawGizmos()
@@ -35,7 +39,7 @@ public sealed class PlayerAttackPreview : MonoBehaviour
         if (Application.isPlaying || editorTarget != this || editorAttack == null)
             return;
         AttackPreviewGrid.Draw(transform, GetComponent<PlayerCharacterController>());
-        DrawAttack(editorAttack, editorTime);
+        DrawAttack(editorAttack, editorTime, editorMoveset);
     }
 
     private void OnDrawGizmosSelected()
@@ -43,10 +47,14 @@ public sealed class PlayerAttackPreview : MonoBehaviour
         if (Application.isPlaying || editorTarget == this) return;
         float activeTime = attack == null ? 0f : attack.windupDuration +
             activePreviewProgress * attack.activeDuration;
-        DrawAttack(attack, activeTime);
+        PlayerMovesetController movesetController =
+            GetComponent<PlayerMovesetController>();
+        DrawAttack(attack, activeTime,
+            movesetController != null ? movesetController.Moveset : null);
     }
 
-    private void DrawAttack(PlayerAttackDefinition definition, float previewTime)
+    private void DrawAttack(PlayerAttackDefinition definition, float previewTime,
+        PlayerMovesetDefinition moveset)
     {
         if (definition == null) return;
         PlayerCharacterController controller = GetComponent<PlayerCharacterController>();
@@ -59,7 +67,8 @@ public sealed class PlayerAttackPreview : MonoBehaviour
             ? controller.radius
             : legacyController != null ? legacyController.radius : .5f;
         Vector3 origin = transform.position + transform.rotation * capsuleCenter;
-        Vector3 extendedArmOrigin = origin + transform.up * GetExtendedArmHeightOffset();
+        Vector3 extendedArmOrigin = origin + transform.up *
+            GetExtendedArmHeightOffset(moveset);
         float windupEnd = definition.windupDuration;
         float activeEnd = windupEnd + definition.activeDuration;
         DrawMovementTrajectory(definition, origin, previewTime, activeEnd);
@@ -77,7 +86,7 @@ public sealed class PlayerAttackPreview : MonoBehaviour
 
         float progress = Mathf.InverseLerp(windupEnd, activeEnd, previewTime);
         Gizmos.color = previewColor;
-        float extendedArmRadius = GetExtendedArmRadius();
+        float extendedArmRadius = GetExtendedArmRadius(moveset);
         {
             float strikeProgress = progress;
             foreach (PlayerHitboxTrackDefinition track in definition.hitboxes)
@@ -162,22 +171,17 @@ public sealed class PlayerAttackPreview : MonoBehaviour
         Gizmos.DrawWireSphere(origin, Mathf.Max(.3f, controllerRadius * 1.15f));
     }
 
-    private float GetExtendedArmRadius()
+    private float GetExtendedArmRadius(PlayerMovesetDefinition moveset)
     {
-        PlayerMovesetController controller =
-            GetComponent<PlayerMovesetController>();
-        return controller != null && controller.Moveset != null
-            ? Mathf.Max(.01f,
-                controller.Moveset.extendedArmHitboxRadius)
+        return moveset != null
+            ? Mathf.Max(.01f, moveset.extendedArmHitboxRadius)
             : .25f;
     }
 
-    private float GetExtendedArmHeightOffset()
+    private float GetExtendedArmHeightOffset(PlayerMovesetDefinition moveset)
     {
-        PlayerMovesetController controller =
-            GetComponent<PlayerMovesetController>();
-        return controller != null && controller.Moveset != null
-            ? controller.Moveset.extendedArmHitboxHeightOffset
+        return moveset != null
+            ? moveset.extendedArmHitboxHeightOffset
             : 0f;
     }
 

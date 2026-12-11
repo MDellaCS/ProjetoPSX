@@ -2,6 +2,7 @@
     <Style src="PlayerHUD.uss" />
     <Style src="PlayerHeatHUD.uss" />
     <ui:VisualElement name="player-hud" picking-mode="Ignore">
+        <ui:Label name="debug-player-moveset" class="debug-player-moveset" picking-mode="Ignore" />
         <ui:VisualElement name="human-health-bar" class="human-health-bar">
             <ui:Label name="human-health-title" text="VIDA" class="human-health-title" />
             <ui:VisualElement name="human-health-track" class="human-health-track">
@@ -23,6 +24,12 @@
                 <ui:VisualElement name="thermometer-hot-notches" class="thermometer-notch-group" />
                 <!-- Debug: valores exibidos somente com F3 ativo. -->
                 <ui:Label name="debug-heat-value" class="debug-resource-value debug-heat-value" picking-mode="Ignore" />
+            </ui:VisualElement>
+            <ui:VisualElement name="revolver-meter" class="revolver-meter" picking-mode="Ignore">
+                <ui:Label name="revolver-meter-label" text="REVOLVER" class="revolver-meter-label" />
+                <ui:VisualElement name="revolver-meter-track" class="revolver-meter-track">
+                    <ui:VisualElement name="revolver-meter-fill" class="revolver-meter-fill" />
+                </ui:VisualElement>
             </ui:VisualElement>
         </ui:VisualElement>
         <ui:VisualElement name="heat-multiplier" picking-mode="Ignore">

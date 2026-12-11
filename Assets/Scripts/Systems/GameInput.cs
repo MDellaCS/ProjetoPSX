@@ -50,7 +50,7 @@ public static class GameInput
         return count;
     }
 
-    public static bool LockOnPressed => Pressed("LockOn");
+    public static bool LockOnPressed => !IsRevolverChordHeld() && Pressed("LockOn");
     public static bool LookIsMouseDelta
     {
         get
@@ -71,10 +71,14 @@ public static class GameInput
     public static bool CrouchPressed => Pressed("Crouch");
     public static bool InteractPressed => Pressed("Interact");
     public static bool InteractHeld => Held("Interact");
+    public static bool WeaponSwitchPressed => Pressed("WeaponSwitch");
     /// <summary>Abre o inventario pelo atalho I tanto no gameplay como no menu pausado.</summary>
     public static bool InventoryPressed => PressedOnCurrentMap("Inventory");
     public static bool UICloseModalPressed => PressedUI("CloseModal");
     public static bool SwingPressed => Pressed("Swing");
+    /// <summary>Atalho T ou combinacao L3+R3 no controle.</summary>
+    public static bool RevolverShotPressed => Pressed("RevolverShot") ||
+        IsRevolverChordPressed();
     public static bool CutsceneSkipPressed
     {
         get
@@ -187,6 +191,21 @@ public static class GameInput
         CameraFollow.Instance.LocksCursorOnStart &&
         Cursor.lockState != CursorLockMode.Locked && Mouse.current != null &&
         Mouse.current.leftButton.wasPressedThisFrame;
+
+    private static bool IsRevolverChordHeld()
+    {
+        Gamepad pad = Gamepad.current;
+        return pad != null && pad.leftStickButton.isPressed &&
+            pad.rightStickButton.isPressed;
+    }
+
+    private static bool IsRevolverChordPressed()
+    {
+        Gamepad pad = Gamepad.current;
+        return pad != null && IsRevolverChordHeld() &&
+            (pad.leftStickButton.wasPressedThisFrame ||
+             pad.rightStickButton.wasPressedThisFrame);
+    }
 
     private static bool Held(string actionName)
     {

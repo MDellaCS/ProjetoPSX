@@ -7,6 +7,7 @@ public class PlayerHealth : MonoBehaviour
     [Tooltip("Arquivo com as configuracoes deste componente do jogador.")]
     [SerializeField] private PlayerHealthSettings settings;
     private PlayerHealthSettings Settings => settings != null ? settings : DefaultSettings;
+    public PlayerResourceMode ResourceMode => Settings.resourceMode;
     private static PlayerHealthSettings defaultSettings;
     private static PlayerHealthSettings DefaultSettings
     {
@@ -325,16 +326,18 @@ public class PlayerHealth : MonoBehaviour
                 transform.position);
         }
 
-        DamageNumberSpawner.ShowPlayerDamage(transform, damage);
-
         PlayerMovesetController activeMoveset = movesetController != null
             ? movesetController : GetComponent<PlayerMovesetController>();
-        bool usesHealth = activeMoveset != null && activeMoveset.UsesHealth;
+        bool usesHealth = activeMoveset != null
+            ? activeMoveset.UsesHealth
+            : ResourceMode == PlayerResourceMode.Health;
         // GodMode permite receber dano normalmente, mas impede a morte por Vital Oil zerado.
         float previousHeat = playerHeat != null ? playerHeat.CurrentHeat : 0f;
         int previousHealth = currentHealth;
         int previousVitalOil = currentVitalOil;
-        float remaining = Mathf.Max(0, damage);
+        int reducedDamage = Mathf.Max(0, damage);
+        DamageNumberSpawner.ShowPlayerDamage(transform, reducedDamage);
+        float remaining = reducedDamage;
         if (!usesHealth && playerHeat != null)
         {
             remaining *= playerHeat.ReceivedDamageMultiplier;
@@ -347,8 +350,7 @@ public class PlayerHealth : MonoBehaviour
         if (usesHealth)
             currentHealth = Mathf.Max(0, currentHealth - finalDamage);
         else
-            currentVitalOil = Mathf.Max(0, currentVitalOil - ApplyPityMechanic(
-                finalDamage, activeMoveset != null ? activeMoveset.Moveset : null));
+            currentVitalOil = Mathf.Max(0, currentVitalOil - ApplyPityMechanic(finalDamage));
         float heatLost = playerHeat != null ? Mathf.Max(0f, previousHeat - playerHeat.CurrentHeat) : 0f;
         int healthLost = previousHealth - currentHealth;
         int vitalOilLost = previousVitalOil - currentVitalOil;
@@ -356,7 +358,8 @@ public class PlayerHealth : MonoBehaviour
             ResourcesLostToDamage?.Invoke(heatLost, healthLost, vitalOilLost);
         if (usesHealth ? currentHealth == 0 : currentVitalOil == 0 && !godMode)
             playerState.ChangeState(PlayerState.State.Dead);
-        CombatPoiseHitResult poiseHit = poise.ReceiveHit(poiseDamage, maxPoise);
+        CombatPoiseHitResult poiseHit = poise.ReceiveHit(
+            Mathf.Max(0, poiseDamage), maxPoise);
 
         // O impacto pertence ao dano confirmado; knockback e stagger
         // continuam sendo regras separadas abaixo.
@@ -391,9 +394,9 @@ public class PlayerHealth : MonoBehaviour
         return true;
     }
 
-    private int ApplyPityMechanic(int damage, PlayerMovesetDefinition moveset)
+    private int ApplyPityMechanic(int damage)
     {
-        PlayerPityMechanicSettings pity = moveset != null ? moveset.pityMechanic : null;
+        PlayerPityMechanicSettings pity = Settings.pityMechanic;
         if (damage <= 0 || pity == null || !pity.enabled || pityCooldownRemaining > 0f)
             return damage;
 

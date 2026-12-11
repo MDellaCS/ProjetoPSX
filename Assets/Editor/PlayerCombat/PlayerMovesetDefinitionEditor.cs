@@ -4,6 +4,8 @@ using UnityEngine;
 [CustomEditor(typeof(PlayerMovesetDefinition))]
 public sealed class PlayerMovesetDefinitionEditor : Editor
 {
+    private static bool showWeaponSwitch = true;
+
     public override void OnInspectorGUI()
     {
         serializedObject.Update();
@@ -11,15 +13,19 @@ public sealed class PlayerMovesetDefinitionEditor : Editor
         DrawField("displayName");
         DrawField("cameraFollowProfile");
         DrawField("lightProfile");
-        DrawField("resourceMode");
-        if (serializedObject.FindProperty("resourceMode").enumValueIndex == (int)PlayerResourceMode.Heat)
-            DrawField("pityMechanic", true);
+        DrawField("usesHealthInsteadOfHeat");
 
         MovesetUsage usage = GetUsage();
 
         EditorGUILayout.Space();
         EditorGUILayout.LabelField("Movimento", EditorStyles.boldLabel);
         DrawField("movementSpeedMultiplier");
+        DrawField("accelerationMultiplier");
+        DrawField("releaseDecelerationMultiplier");
+        DrawField("reverseDecelerationMultiplier");
+        DrawField("momentumDecelerationMultiplier");
+        DrawField("rotationSpeedMultiplier");
+        DrawField("gravityMultiplier");
         DrawField("slideAttack");
         DrawField("allowJump");
         if (serializedObject.FindProperty("allowJump").boolValue)
@@ -37,6 +43,16 @@ public sealed class PlayerMovesetDefinitionEditor : Editor
         }
 
         EditorGUILayout.Space();
+        showWeaponSwitch = EditorGUILayout.BeginFoldoutHeaderGroup(
+            showWeaponSwitch, "Troca de arma e combos");
+        if (showWeaponSwitch)
+        {
+            DrawField("weaponSwitchAttack");
+            DrawField("heavyInputUsesLightComboGraph");
+        }
+        EditorGUILayout.EndFoldoutHeaderGroup();
+
+        EditorGUILayout.Space();
         EditorGUILayout.LabelField("Ataques", EditorStyles.boldLabel);
         DrawField("attackMovementSpeedPercent");
         DrawField("attackMovementDistanceMultiplier");
@@ -48,6 +64,7 @@ public sealed class PlayerMovesetDefinitionEditor : Editor
         {
             DrawField("extendedArmHitboxRadius");
             DrawField("extendedArmHitboxHeightOffset");
+            DrawField("extendedArmHitboxDamagePercent");
         }
         if (usage.hasLightAttacks)
             DrawField("lightCancelRules", true);
@@ -124,6 +141,14 @@ public sealed class PlayerMovesetDefinitionEditor : Editor
             }
         }
 
+        SerializedProperty sharedHeavyGraph = serializedObject.FindProperty(
+            "heavyInputUsesLightComboGraph");
+        if (sharedHeavyGraph != null && sharedHeavyGraph.boolValue &&
+            usage.hasAttacks)
+        {
+            usage.hasHeavyAttacks = true;
+            usage.hasHeavyTransitions |= usage.hasLightTransitions;
+        }
         return usage;
     }
 

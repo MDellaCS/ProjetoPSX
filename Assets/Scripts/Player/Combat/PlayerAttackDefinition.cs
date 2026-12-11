@@ -48,7 +48,8 @@ public enum PlayerAttackCancelAction
     HeavyAttack,
     Jump,
     Dash,
-    Grapple
+    Grapple,
+    RevolverShot
 }
 
 [Flags]
@@ -241,6 +242,8 @@ public sealed class PlayerAttackDefinition : ScriptableObject
     [Min(0f)] public float cooldownDuration;
     [Tooltip("Mantem o ataque na fase Active depois do tempo normal ate o player tocar o chao. Use em Dive para a hitbox e a queda terminarem juntas.")]
     public bool holdActiveUntilGrounded;
+    [Tooltip("Ataque iniciado automaticamente quando este ataque mantido ate o chao termina o Active ao tocar o solo.")]
+    public PlayerAttackDefinition groundedFollowupAttack;
     [Header("Power")]
     [Tooltip("Dano base em unidades, convertido pelo valor global de dano do jogador antes de Heat.")]
     [InspectorName("Dano base (unidades)")]
@@ -261,8 +264,10 @@ public sealed class PlayerAttackDefinition : ScriptableObject
 
     [Tooltip("Reducao opcional do dano conforme o alvo se afasta da origem do ataque.")]
     public PlayerAttackDamageFalloffDefinition damageFalloff = new();
-    [Tooltip("Ataques leves geram Heat ao conectar quando esta opcao esta ativa.")]
+    [Tooltip("O ataque gera Heat ao conectar quando esta opcao esta ativa, independentemente de ser Light ou Heavy.")]
     public bool generatesHeatOnHit = true;
+    [Tooltip("Impede que o dano deste ataque carregue o Revolver Meter. Ative no ataque do revolver para evitar que ele carregue a si proprio.")]
+    public bool excludeFromRevolverMeter;
     [Tooltip("Cria uma hitbox entre o centro do jogador e cada hitbox ativa do ataque.")]
     public bool usesExtendedArmHitbox;
     [Tooltip("Efeitos adicionais aplicados pelo ataque.")]

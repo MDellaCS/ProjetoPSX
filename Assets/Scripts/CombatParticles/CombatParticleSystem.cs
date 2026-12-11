@@ -172,7 +172,12 @@ public sealed class CombatParticleSystem : MonoBehaviour
         poolRoot.SetParent(transform);
         particleLayer = LayerMask.NameToLayer("CombatParticle");
         if (particleLayer >= 0)
+        {
             Physics.IgnoreLayerCollision(particleLayer, particleLayer, false);
+            int enemyLayer = LayerMask.NameToLayer("Enemy");
+            if (enemyLayer >= 0)
+                Physics.IgnoreLayerCollision(particleLayer, enemyLayer, true);
+        }
         else
             particleLayer = gameObject.layer;
         EnsureDefaults();

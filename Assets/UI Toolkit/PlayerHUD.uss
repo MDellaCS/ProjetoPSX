@@ -13,6 +13,20 @@
     overflow: visible;
 }
 
+.debug-player-moveset {
+    position: absolute;
+    top: 18px;
+    right: 24px;
+    display: none;
+    color: rgb(235, 240, 245);
+    font-size: 32px;
+    -unity-font-definition: url("project://database/Assets/TextMesh%20Pro/Examples%20%26%20Extras/Fonts/Roboto-Bold.ttf");
+    -unity-font-style: bold;
+    -unity-text-align: middle-right;
+    -unity-text-outline-width: 2px;
+    -unity-text-outline-color: rgb(0, 0, 0);
+}
+
 .human-health-bar {
     position: absolute;
     left: 28px;

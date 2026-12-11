@@ -31,6 +31,48 @@
     overflow: visible;
 }
 
+.revolver-meter {
+    width: 100%;
+    margin-top: 5px;
+    align-items: center;
+}
+
+.revolver-meter-label {
+    color: rgb(190, 190, 190);
+    font-size: 12px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+}
+
+.revolver-meter--ready .revolver-meter-label {
+    color: rgb(255, 220, 145);
+}
+
+.revolver-meter-track {
+    width: 72%;
+    height: 5px;
+    margin-top: 2px;
+    background-color: rgba(20, 16, 14, .9);
+    border-left-width: 1px;
+    border-right-width: 1px;
+    border-top-width: 1px;
+    border-bottom-width: 1px;
+    border-left-color: rgb(92, 76, 59);
+    border-right-color: rgb(92, 76, 59);
+    border-top-color: rgb(92, 76, 59);
+    border-bottom-color: rgb(92, 76, 59);
+}
+
+.revolver-meter-fill {
+    width: 0%;
+    height: 100%;
+    background-color: rgb(175, 103, 55);
+}
+
+.revolver-meter--ready .revolver-meter-fill {
+    background-color: rgb(255, 194, 105);
+}
+
 .thermometer-notch-group {
     flex-direction: row;
     align-items: center;

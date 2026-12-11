@@ -914,6 +914,7 @@ public class PlayerDebugToolkitHUD : MonoBehaviour
         lockOnOnly?.SetValueWithoutNotify(enemyHealthLockOnOnly);
         BindGizmoToggle("gizmo-enemy-aggression", DebugGizmoGroup.EnemyAggression);
         BindGizmoToggle("gizmo-player-current-attack", DebugGizmoGroup.PlayerCurrentAttack);
+        BindGizmoToggle("gizmo-player-moveset", DebugGizmoGroup.PlayerMoveset);
         BindGizmoToggle("gizmo-player-bpm", DebugGizmoGroup.PlayerAttackBpm);
         BindGizmoToggle("gizmo-player-dps", DebugGizmoGroup.PlayerDps);
         BindGizmoToggle("gizmo-damage-numbers", DebugGizmoGroup.DamageNumbers);
@@ -955,6 +956,7 @@ public class PlayerDebugToolkitHUD : MonoBehaviour
         });
         RegisterGizmoToggle("gizmo-enemy-aggression", DebugGizmoGroup.EnemyAggression);
         RegisterGizmoToggle("gizmo-player-current-attack", DebugGizmoGroup.PlayerCurrentAttack);
+        RegisterGizmoToggle("gizmo-player-moveset", DebugGizmoGroup.PlayerMoveset);
         RegisterGizmoToggle("gizmo-player-bpm", DebugGizmoGroup.PlayerAttackBpm);
         RegisterGizmoToggle("gizmo-player-dps", DebugGizmoGroup.PlayerDps);
         RegisterGizmoToggle("gizmo-damage-numbers", DebugGizmoGroup.DamageNumbers);

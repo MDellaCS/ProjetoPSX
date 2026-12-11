@@ -1,8 +1,37 @@
 using UnityEngine;
 
+public enum PlayerResourceMode
+{
+    Heat,
+    Health
+}
+
+[System.Serializable]
+public sealed class PlayerPityMechanicSettings
+{
+    [Tooltip("Ativa a protecao global de VitalOil do jogador.")]
+    public bool enabled;
+    [Tooltip("Limita quanto VitalOil um unico golpe pode remover.")]
+    public bool limitDamage = true;
+    [Tooltip("Fracao maxima do VitalOil maximo removida por um golpe.")]
+    [Range(0f, 1f)] public float maxDamagePercent = .8f;
+    [Tooltip("Impede golpes letais quando o VitalOil esta acima do limite configurado.")]
+    public bool preventLethalDamage = true;
+    [Tooltip("Fracao minima do VitalOil maximo exigida para impedir a morte.")]
+    [Range(0f, 1f)] public float minimumVitalOilPercent = .3f;
+    [Tooltip("Fracao do VitalOil maximo preservada ao impedir um golpe letal.")]
+    [Range(0f, 1f)] public float survivorVitalOilPercent = .05f;
+    [Tooltip("Tempo em segundos ate a protecao poder atuar novamente apos reduzir o dano.")]
+    [Min(0f)] public float cooldownSeconds = 30f;
+}
+
 [CreateAssetMenu(menuName = "Projeto PSX/Player/Settings/PlayerHealth", fileName = "PlayerHealthSettings")]
 public sealed class PlayerHealthSettings : ScriptableObject
 {
+    [Tooltip("Recurso global do jogador. Movesets Human podem substituir Heat por Health.")]
+    public PlayerResourceMode resourceMode = PlayerResourceMode.Heat;
+    [Tooltip("Protecoes globais contra dano de VitalOil. Nao se aplica quando o moveset usa Health.")]
+    public PlayerPityMechanicSettings pityMechanic = new();
     [Tooltip("Vida maxima usada por movesets configurados com o recurso Health. Ao chegar a zero, o jogador morre.")]
     [Min(1)] public int maxHealth = 100;
     [Tooltip("VitalOil maximo do moveset Mechanism. Ao chegar a zero, o jogador morre.")]

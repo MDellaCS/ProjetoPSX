@@ -183,6 +183,7 @@ public class EnemyBase : MonoBehaviour
     {
         if (initialized)
             return;
+        SetColliderLayer("Enemy");
         brain = GetOrAdd<EnemyDecisions>();
         attacks = GetOrAdd<EnemyAttackController>();
         movement = GetOrAdd<EnemyMovement>();
@@ -209,6 +210,18 @@ public class EnemyBase : MonoBehaviour
         taunt?.Initialize(this, brain, movement);
         debugView.Initialize(this, brain, attacks, movement, health);
         initialized = true;
+    }
+
+    private void SetColliderLayer(string layerName)
+    {
+        int layer = LayerMask.NameToLayer(layerName);
+        if (layer < 0)
+            return;
+
+        Collider[] colliders = GetComponentsInChildren<Collider>(true);
+        foreach (Collider enemyCollider in colliders)
+            if (enemyCollider != null)
+                enemyCollider.gameObject.layer = layer;
     }
 
     private T GetOrAdd<T>() where T : Component

@@ -1,9 +1,12 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
 using System.Collections.Generic;
+using System;
 
 public class PlayerHeat : MonoBehaviour
 {
+    /// <summary>Estado termico substituido por uma nova sessao ou dados carregados.</summary>
+    public event Action HeatReset;
     [Tooltip("Arquivo com as configuracoes de Heat do jogador.")]
     [SerializeField] private PlayerHeatSettings settings;
     private PlayerHeatSettings Settings => settings != null ? settings : DefaultSettings;
@@ -87,7 +90,7 @@ public class PlayerHeat : MonoBehaviour
     private PlayerMovement playerMovement;
     private PlayerMovesetController movesetController;
     private float chargeMaxHeatBonus;
-    private readonly Dictionary<Object, float> rageGrants = new();
+    private readonly Dictionary<UnityEngine.Object, float> rageGrants = new();
     private float rageDuration;
 
     public float CurrentHeat => currentHeat;
@@ -114,7 +117,12 @@ public class PlayerHeat : MonoBehaviour
         {
             if (movesetController == null)
                 movesetController = GetComponent<PlayerMovesetController>();
-            return movesetController == null || movesetController.UsesHeat;
+            if (movesetController != null)
+                return movesetController.UsesHeat;
+            if (playerHealth == null)
+                playerHealth = GetComponent<PlayerHealth>();
+            return playerHealth == null ||
+                playerHealth.ResourceMode == PlayerResourceMode.Heat;
         }
     }
 
@@ -140,7 +148,7 @@ public class PlayerHeat : MonoBehaviour
     }
 
     /// <summary>Concede ou remove Rage sem guardar estado mutavel no asset de upgrade.</summary>
-    public void SetRageGrant(Object source, float duration)
+    public void SetRageGrant(UnityEngine.Object source, float duration)
     {
         if (source == null) return;
         if (duration > 0f) rageGrants[source] = duration;
@@ -160,6 +168,7 @@ public class PlayerHeat : MonoBehaviour
         burnPhaseTimer = 0f;
         burnElapsed = 0f;
         burnStartHeat = 0f;
+        HeatReset?.Invoke();
         InterruptActions();
         if (movesetController != null)
             movesetController.ResetSequence();
@@ -178,6 +187,7 @@ public class PlayerHeat : MonoBehaviour
         burnPhaseTimer = 0f;
         burnElapsed = 0f;
         burnStartHeat = 0f;
+        HeatReset?.Invoke();
         InterruptActions();
         if (TryGetComponent(out PlayerMovesetController moveset))
             moveset.ResetSequence();
@@ -195,6 +205,7 @@ public class PlayerHeat : MonoBehaviour
         burnStartHeat = 0f;
         currentHeat = float.IsNaN(heat) || float.IsInfinity(heat)
             ? 0f : Mathf.Clamp(heat, MinHeat, MaxHeat);
+        HeatReset?.Invoke();
         heatCoolingElapsed = 0f;
         heatGainCoolingDelayRemaining = 0f;
         if (playerState != null && !playerState.IsDead())
@@ -281,6 +292,8 @@ public class PlayerHeat : MonoBehaviour
     public void AddHeat(float amount)
     {
         if (!IsHeatModeActive) return;
+        if (movesetController == null)
+            movesetController = GetComponent<PlayerMovesetController>();
         if (amount <= 0f || IsBurning) return;
         float previousHeat = currentHeat;
         float availableHeat = MaxHeat - currentHeat;
@@ -313,6 +326,27 @@ public class PlayerHeat : MonoBehaviour
     public HeavyAttackCharge ConsumeHeatForHeavyAttack()
     {
         return CaptureHeavyAttackCharge();
+    }
+
+    /// <summary>Gasta ate o dano base do ataque em Heat e escala apenas pela carga gasta.</summary>
+    public HeavyAttackCharge ConsumeHeatForHeavyAttack(float baseDamage)
+    {
+        if (!IsHeatModeActive || IsRaging)
+            return new HeavyAttackCharge(0f, 1f, 1f);
+
+        float heatConsumed = Mathf.Min(Mathf.Max(0f, currentHeat),
+            Mathf.Max(0f, baseDamage));
+        if (heatConsumed <= 0f)
+            return new HeavyAttackCharge(0f, 1f, 1f);
+
+        float notches = heatConsumed / HeatPerNotch;
+        float damageMultiplier = GetHeavyDamageMultiplier(notches);
+        float poiseMultiplier = GetHeavyPoiseMultiplier(notches);
+        float previousHeat = currentHeat;
+        currentHeat = Mathf.Max(0f, currentHeat - heatConsumed);
+        PlayHeatNotchSounds(previousHeat, currentHeat);
+        return new HeavyAttackCharge(heatConsumed, damageMultiplier,
+            poiseMultiplier);
     }
 
     /// <summary>Captura a escala Heavy no limite de Heat sem gastar recurso durante a explosao de Burn.</summary>

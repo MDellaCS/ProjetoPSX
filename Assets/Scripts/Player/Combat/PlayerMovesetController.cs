@@ -4,7 +4,7 @@ using UnityEngine;
 [RequireComponent(typeof(PlayerAttackController))]
 public sealed class PlayerMovesetController : MonoBehaviour
 {
-    private const string DebugMovesetKey = "ProjetoPSX.Debug.Moveset.v1";
+    private static PlayerMovesetDefinition lastRuntimeMoveset;
     private readonly struct AttackGesture
     {
         public readonly PlayerAttackInput Input;
@@ -31,6 +31,7 @@ public sealed class PlayerMovesetController : MonoBehaviour
     private PlayerAttackController attacks;
     private PlayerMovement movement;
     private PlayerState playerState;
+    private PlayerHealth playerHealth;
     private PlayerMovesetCatalog catalog;
     private LocalLightEmitter lightEmitter;
     private string currentNodeId;
@@ -42,10 +43,12 @@ public sealed class PlayerMovesetController : MonoBehaviour
     private bool startingMovesetNode;
     private bool aerialLightComboUsed;
     private bool aerialHeavyComboUsed;
+    private bool weaponSwitchAttackInProgress;
     private float GameplayTime => CombatImpactSystem.GetGameplayTime(this);
 
     public PlayerMovesetDefinition Moveset => moveset;
-    public bool UsesHealth => moveset != null && moveset.resourceMode == PlayerResourceMode.Health;
+    public bool UsesHealth => (moveset != null && moveset.usesHealthInsteadOfHeat) ||
+        (playerHealth != null && playerHealth.ResourceMode == PlayerResourceMode.Health);
     public bool UsesHeat => !UsesHealth;
     public string CurrentMovesetName => moveset == null
         ? "NONE"
@@ -53,27 +56,27 @@ public sealed class PlayerMovesetController : MonoBehaviour
             ? moveset.name
             : moveset.displayName;
 
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetRuntimeMoveset()
+    {
+        lastRuntimeMoveset = null;
+    }
+
     private void Awake()
     {
         inputBuffer = PlayerInputBuffer.GetOrAdd(gameObject);
         attacks = GetComponent<PlayerAttackController>();
         movement = GetComponent<PlayerMovement>();
         playerState = GetComponent<PlayerState>();
+        playerHealth = GetComponent<PlayerHealth>();
         catalog = PlayerMovesetCatalog.Load();
-        if (catalog != null && catalog.startingMoveset != null)
+        if (catalog != null && catalog.availableMovesets != null &&
+            lastRuntimeMoveset != null &&
+            catalog.availableMovesets.Contains(lastRuntimeMoveset))
+            moveset = lastRuntimeMoveset;
+        else if (catalog != null && catalog.startingMoveset != null)
             moveset = catalog.startingMoveset;
-        if (Debug.isDebugBuild && catalog != null && catalog.availableMovesets != null)
-        {
-            string savedMoveset = PlayerPrefs.GetString(DebugMovesetKey, string.Empty);
-            foreach (PlayerMovesetDefinition candidate in catalog.availableMovesets)
-            {
-                if (candidate != null && candidate.name == savedMoveset)
-                {
-                    moveset = candidate;
-                    break;
-                }
-            }
-        }
+        lastRuntimeMoveset = moveset;
         ApplyMovesetLight();
         attacks.AttackStarted += OnAttackStarted;
         attacks.AttackActiveEnded += OnAttackActiveEnded;
@@ -88,13 +91,15 @@ public sealed class PlayerMovesetController : MonoBehaviour
     }
     private void Update()
     {
+        if (playerState != null && playerState.IsDead()) return;
+
         if (GamePauseController.IsPaused ||
             CutsceneController.IsPlayerControlLocked ||
             CombatImpactSystem.IsGameplayFrozen(this)) return;
-        if (playerState != null && playerState.IsDead()) return;
         if (moveset == null) return;
         if (currentNodeId != null && pendingNode == null && GameplayTime >= comboExpiresAt)
             ResetSequence();
+        TryStartBufferedWeaponSwitch();
         // Ataque externo (explosao de Burn) nao pertence ao moveset: um input
         // de ataque nao pode cancela-lo nem enfileirar continuacoes.
         if (attacks.IsAttacking && playerState != null &&
@@ -131,8 +136,7 @@ public sealed class PlayerMovesetController : MonoBehaviour
             attacks?.CancelAttack();
             moveset = next;
             ApplyMovesetLight();
-            PlayerPrefs.SetString(DebugMovesetKey, next.name);
-            PlayerPrefs.Save();
+            lastRuntimeMoveset = moveset;
             if (TryGetComponent(out PlayerHealth health))
                 health.ResetHealthForResourceMode();
             if (TryGetComponent(out PlayerHeat heat))
@@ -191,11 +195,12 @@ public sealed class PlayerMovesetController : MonoBehaviour
             return;
 
         bool isGroundDash = movement != null && movement.IsGroundDash;
-        PlayerMoveNode continuation = isGroundDash
-            ? null
-            : FindContinuation(input, heldBranch, heldBranch);
+        PlayerAttackInput routeInput = moveset.HeavyInputUsesLightComboGraph
+            ? PlayerAttackInput.Light : input;
+        PlayerMoveNode continuation = isGroundDash ? null :
+            FindContinuation(routeInput, heldBranch, heldBranch);
         PlayerMoveNode requestedNode = continuation ??
-            (heldBranch ? null : FindEntry(input));
+            (heldBranch ? null : FindEntry(routeInput));
         if (requestedNode == null)
             return;
         if (attacks.IsAttacking && requestedNode?.attack != null &&
@@ -271,9 +276,11 @@ public sealed class PlayerMovesetController : MonoBehaviour
             }
         }
         PlayerMoveNode node = requestedNode;
-        if (input == PlayerAttackInput.Heavy &&
-            (node == null || node.attack == null ||
-             node.attack.context != PlayerAttackContext.Dash))
+        if (node?.attack != null &&
+            (node.attack.kind == PlayerAttackKind.Heavy ||
+             (moveset.HeavyInputUsesLightComboGraph &&
+              input == PlayerAttackInput.Heavy)) &&
+            node.attack.context != PlayerAttackContext.Dash)
             movement?.InterruptForHeavyAttack();
         if (!StartNode(node, heldBranch
             ? gesture.ConsumeHeldBranch()
@@ -310,8 +317,10 @@ public sealed class PlayerMovesetController : MonoBehaviour
     {
         PlayerMoveNode current = moveset.FindNode(currentNodeId);
         if (current == null || current.attack == null) return null;
+        PlayerAttackKind currentKind = attacks != null && attacks.IsAttacking
+            ? attacks.CurrentAttack.Kind : current.attack.kind;
         PlayerTransitionTimingSettings timing = moveset.GetTransitionTiming(
-            current.attack.kind);
+            currentKind);
         if (timing == null) return null;
 
         // O buffer pode ter capturado o clique durante o Windup ou enquanto
@@ -365,12 +374,124 @@ public sealed class PlayerMovesetController : MonoBehaviour
 
     private void OnAttackFinished(PlayerAttackRuntime _)
     {
+        if (weaponSwitchAttackInProgress)
+            weaponSwitchAttackInProgress = false;
+        if (inputBuffer != null && inputBuffer.HasBufferedWeaponSwitch)
+        {
+            pendingNode = null;
+            pendingGesture = default;
+            return;
+        }
         if (pendingNode == null) return;
         PlayerMoveNode next = pendingNode;
         AttackGesture gesture = pendingGesture;
         pendingNode = null;
         pendingGesture = default;
         StartNode(next, gesture);
+    }
+
+    internal void ClearPendingForGroundedFollowup()
+    {
+        pendingNode = null;
+        pendingGesture = default;
+    }
+
+    private void TryStartBufferedWeaponSwitch()
+    {
+        if (inputBuffer == null || !inputBuffer.HasBufferedWeaponSwitch)
+            return;
+
+        if (weaponSwitchAttackInProgress)
+        {
+            inputBuffer.ClearBufferedWeaponSwitch();
+            return;
+        }
+
+        if (attacks == null || playerState == null || moveset == null ||
+            DialogueController.BlocksPlayerAttacks || GameInput.InteractHeld ||
+            GameInput.InteractPressed ||
+            (movement != null && !movement.AllowsAttacksInWater))
+        {
+            inputBuffer.ClearBufferedWeaponSwitch();
+            return;
+        }
+
+        if (attacks.IsAttacking)
+        {
+            if (attacks.IsExternalAttack || attacks.CurrentAttack.IsGrappleAttack ||
+                attacks.IsSlideAttack || attacks.CurrentPhase == PlayerAttackPhase.Windup)
+            {
+                inputBuffer.ClearBufferedWeaponSwitch();
+                return;
+            }
+
+            if (attacks.CurrentPhase == PlayerAttackPhase.Active)
+                return;
+
+            if (attacks.CurrentPhase != PlayerAttackPhase.Recovery)
+            {
+                inputBuffer.ClearBufferedWeaponSwitch();
+                return;
+            }
+        }
+        else if (!playerState.IsNormal())
+        {
+            inputBuffer.ClearBufferedWeaponSwitch();
+            return;
+        }
+
+        if (catalog == null)
+            catalog = PlayerMovesetCatalog.Load();
+        PlayerMovesetDefinition next = GetNextWeaponMoveset();
+        PlayerAttackDefinition switchAttack = moveset.WeaponSwitchAttack;
+        if (next == null || switchAttack == null ||
+            next == moveset || !attacks.CanStartAttack(switchAttack))
+        {
+            inputBuffer.ClearBufferedWeaponSwitch();
+            return;
+        }
+
+        if (!inputBuffer.TryConsumeWeaponSwitch())
+            return;
+
+        pendingNode = null;
+        pendingGesture = default;
+        currentNodeId = null;
+        currentGesture = default;
+        comboExpiresAt = float.PositiveInfinity;
+        inputBuffer.ClearBufferedAttackInputs();
+
+        if (attacks.IsAttacking)
+            attacks.CancelAttack();
+
+        if (!attacks.TryStartSpecialAttack(switchAttack))
+            return;
+
+        weaponSwitchAttackInProgress = true;
+        moveset = next;
+        lastRuntimeMoveset = moveset;
+        ApplyMovesetLight();
+    }
+
+    private PlayerMovesetDefinition GetNextWeaponMoveset()
+    {
+        if (catalog == null || catalog.availableMovesets == null ||
+            catalog.availableMovesets.Count < 2)
+            return null;
+
+        int currentIndex = catalog.availableMovesets.IndexOf(moveset);
+        if (currentIndex < 0)
+            return null;
+
+        for (int offset = 1; offset < catalog.availableMovesets.Count; offset++)
+        {
+            int index = (currentIndex + offset) % catalog.availableMovesets.Count;
+            PlayerMovesetDefinition candidate = catalog.availableMovesets[index];
+            if (candidate != null && candidate != moveset)
+                return candidate;
+        }
+
+        return null;
     }
 
     private bool StartNode(PlayerMoveNode node, AttackGesture gesture)
@@ -385,7 +506,10 @@ public sealed class PlayerMovesetController : MonoBehaviour
         float previousExpiry = comboExpiresAt;
         comboExpiresAt = float.PositiveInfinity;
         startingMovesetNode = true;
-        bool started = attacks.TryStartAttack(node.attack);
+        bool heavyInput = moveset != null &&
+            moveset.HeavyInputUsesLightComboGraph &&
+            gesture.Input == PlayerAttackInput.Heavy;
+        bool started = attacks.TryStartAttack(node.attack, heavyInput);
         startingMovesetNode = false;
         if (!started)
         {

@@ -19,11 +19,21 @@ public partial class PlayerMovement : MonoBehaviour
     }
 
     private float speed => settings.speed;
-    private float acceleration => settings.acceleration;
-    private float releaseDeceleration => settings.releaseDeceleration;
-    private float reverseDeceleration => settings.reverseDeceleration;
-    private float momentumDeceleration => settings.momentumDeceleration;
-    private float rotationSpeed => settings.rotationSpeed;
+    private PlayerMovesetDefinition CurrentMoveset => movesetController != null
+        ? movesetController.Moveset
+        : null;
+    private float acceleration => settings.acceleration *
+        (CurrentMoveset != null ? Mathf.Max(0f, CurrentMoveset.accelerationMultiplier) : 1f);
+    private float releaseDeceleration => settings.releaseDeceleration *
+        (CurrentMoveset != null ? Mathf.Max(0f, CurrentMoveset.releaseDecelerationMultiplier) : 1f);
+    private float reverseDeceleration => settings.reverseDeceleration *
+        (CurrentMoveset != null ? Mathf.Max(0f, CurrentMoveset.reverseDecelerationMultiplier) : 1f);
+    private float momentumDeceleration => settings.momentumDeceleration *
+        (CurrentMoveset != null ? Mathf.Max(0f, CurrentMoveset.momentumDecelerationMultiplier) : 1f);
+    private float rotationSpeed => settings.rotationSpeed *
+        (movesetController != null && movesetController.Moveset != null
+            ? Mathf.Max(0f, movesetController.Moveset.rotationSpeedMultiplier)
+            : 1f);
 
     private float attackMomentumDeceleration => settings.attackMomentumDeceleration;
 
@@ -44,10 +54,14 @@ public partial class PlayerMovement : MonoBehaviour
     private float steepSlopeSlideAcceleration => settings.steepSlopeSlideAcceleration;
     private float steepSlopeMaximumSlideSpeed => settings.steepSlopeMaximumSlideSpeed;
 
-    private float gravity => settings.gravity;
+    private float gravity => settings.gravity *
+        (movesetController != null && movesetController.Moveset != null
+            ? Mathf.Max(0f, movesetController.Moveset.gravityMultiplier)
+            : 1f);
     private float terminalFallSpeed => settings.terminalFallSpeed;
 
     private float jumpHeight => settings.jumpHeight;
+    private float coyoteTime => settings.coyoteTime;
     private float jumpDuration => settings.jumpDuration;
     private float jumpHoldGravityMultiplier => settings.jumpHoldGravityMultiplier;
 
@@ -148,6 +162,7 @@ public partial class PlayerMovement : MonoBehaviour
     private float verticalDisplacementThisFrame;
     private float jumpHoldElapsed;
     private float jumpHoldDurationForCurrentJump;
+    private float coyoteTimeRemaining;
     private float launchHoldElapsed;
     private float launchHoldDuration;
     private float launchHoldGravityMultiplier = 1f;
@@ -205,6 +220,8 @@ public partial class PlayerMovement : MonoBehaviour
         swingController = GetComponent<PlayerSwingController>();
         if (GetComponent<PlayerSwingController>() == null)
             swingController = gameObject.AddComponent<PlayerSwingController>();
+        if (GetComponent<PlayerRevolverShotController>() == null)
+            gameObject.AddComponent<PlayerRevolverShotController>();
     }
 
     void Start()
@@ -284,6 +301,7 @@ public partial class PlayerMovement : MonoBehaviour
 
         TryCancelGroundDashWithCrouch();
         UpdateCrouchState();
+        UpdateCoyoteTime();
         ResetAirActionsWhenGrounded();
         UpdateDashCooldown();
         TryStartSlide();
@@ -550,8 +568,10 @@ public partial class PlayerMovement : MonoBehaviour
             wasDashing || heavyStaggerExit) &&
             !IsStandingOnEnemy;
 
+        bool usesCoyoteTime = !IsGrounded && coyoteTimeRemaining > 0f &&
+            jumpsUsed == 1;
         if (!canStartJump ||
-            jumpsUsed >= GetMaximumJumpCount())
+            (jumpsUsed >= GetMaximumJumpCount() && !usesCoyoteTime))
         {
             return;
         }
@@ -564,6 +584,7 @@ public partial class PlayerMovement : MonoBehaviour
             return;
 
         queuedRecoveryCancelAction = RecoveryCancelAction.None;
+        coyoteTimeRemaining = 0f;
         // Pular e deslizar sao acoes mutuamente exclusivas. O pulo encerra o slide antes de aplicar o impulso vertical.
         EndSlide();
         SetCrouching(false);
@@ -607,7 +628,17 @@ public partial class PlayerMovement : MonoBehaviour
         BeginJumpAscent(GetJumpHeight() + jumpHeightBonus);
         isStandardJump = true;
         isLaunched = false;
-        jumpsUsed++;
+        if (!usesCoyoteTime)
+            jumpsUsed++;
+    }
+
+    private void UpdateCoyoteTime()
+    {
+        if (IsGrounded && verticalVelocity <= 0f && !isJumpAscending)
+            coyoteTimeRemaining = coyoteTime;
+        else if (!IsGrounded)
+            coyoteTimeRemaining = Mathf.Max(0f,
+                coyoteTimeRemaining - Time.deltaTime);
     }
 
     private void TryQueueRecoveryCancel(
@@ -660,6 +691,7 @@ public partial class PlayerMovement : MonoBehaviour
             isStandardJump = false;
 
         jumpsUsed = 0;
+        coyoteTimeRemaining = coyoteTime;
         hasUsedAirDash = false;
         isDashJump = false;
     }

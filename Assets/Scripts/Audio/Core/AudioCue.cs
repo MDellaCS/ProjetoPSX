@@ -21,6 +21,8 @@ public sealed class AudioCue
     [Range(0f, 1f)] public float pitchVariation;
     [Tooltip("Prioridade da voz no mixer Unity: zero e a prioridade mais alta, 255 a mais baixa.")]
     [Range(0, 255)] public int priority = 128;
+    [Tooltip("Mistura entre som 2D (0) e som espacial 3D (1), com atenuacao a partir da posicao passada ao audio.")]
+    [Range(0f, 1f)] public float spatialBlend;
 
     public bool HasClip
     {

@@ -1,0 +1,90 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7bf5a163fadd4595bf9704b68c4e3abc, type: 3}
+  m_Name: RevolverShotSettings
+  m_EditorClassIdentifier: 
+  meterMaximum: 1
+  meterPerDamageDealt: 1
+  fullChargeFireDelay: 0
+  range: 40
+  hitMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  piercingDistance: 20
+  shotSound:
+    clips:
+    - {fileID: 8300000, guid: a1ae0f7f850f7734ebabe5c179e395ae, type: 3}
+    volume: 1.27
+    volumeVariation: 0
+    pitch: 1
+    pitchVariation: 0
+    priority: 128
+    spatialBlend: 1
+  enemyHitSound:
+    clips:
+    - {fileID: 8300000, guid: 729bf64523bd709419856a0b2e46ba55, type: 3}
+    volume: 0.1
+    volumeVariation: 0
+    pitch: 1
+    pitchVariation: 0
+    priority: 128
+    spatialBlend: 1
+  meterFullSound:
+    clips:
+    - {fileID: 8300000, guid: 822f023ad32fd114d9f493934ab055ba, type: 3}
+    volume: 0.1
+    volumeVariation: 0
+    pitch: 1
+    pitchVariation: 0
+    priority: 128
+    spatialBlend: 0
+  meter20PercentSound:
+    clips:
+    - {fileID: 8300000, guid: 6042ff62ce8e3e6428e3cc0d1008e947, type: 3}
+    volume: 0.1
+    volumeVariation: 0
+    pitch: 0.9
+    pitchVariation: 0
+    priority: 128
+    spatialBlend: 0
+  meter40PercentSound:
+    clips:
+    - {fileID: 8300000, guid: 6042ff62ce8e3e6428e3cc0d1008e947, type: 3}
+    volume: 0.1
+    volumeVariation: 0
+    pitch: 1
+    pitchVariation: 0
+    priority: 128
+    spatialBlend: 0
+  meter60PercentSound:
+    clips:
+    - {fileID: 8300000, guid: 6042ff62ce8e3e6428e3cc0d1008e947, type: 3}
+    volume: 0.1
+    volumeVariation: 0
+    pitch: 1.1
+    pitchVariation: 0
+    priority: 128
+    spatialBlend: 0
+  meter80PercentSound:
+    clips:
+    - {fileID: 8300000, guid: 6042ff62ce8e3e6428e3cc0d1008e947, type: 3}
+    volume: 0.1
+    volumeVariation: 0
+    pitch: 1.2
+    pitchVariation: 0
+    priority: 128
+    spatialBlend: 0
+  centerAimRadius: 0.274
+  centerAimWeight: 1
+  targetRefreshInterval: 0.05
+  attackDefinition: {fileID: 11400000, guid: ab12cc9e8c6a48e09bd1e8973b21001a, type: 2}
+  gizmoLineWidth: 8

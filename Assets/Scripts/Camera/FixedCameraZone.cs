@@ -52,7 +52,7 @@ public sealed class FixedCameraZone : MonoBehaviour
     }
 
     [Header("Enquadramento")]
-    [Tooltip("CinemachineCamera posicionada e rotacionada para este enquadramento. Deixe-a ativa na cena; Follow/LookAt sao configurados por esta zona conforme o modo.")]
+    [Tooltip("CinemachineCamera deste enquadramento. Se nao for atribuida, a zona procura em seus filhos e depois nos objetos irmaos. Deixe-a ativa na cena.")]
     [SerializeField] private CinemachineCamera fixedCamera;
     [Tooltip("Ative neste trigger para devolver a camera ao CameraFollow (camera livre). Nao precisa de uma CinemachineCamera.")]
     [SerializeField] private bool returnToFreeCamera;
@@ -1167,5 +1167,13 @@ public sealed class FixedCameraZone : MonoBehaviour
             activationVolume = GetComponent<BoxCollider>();
         if (fixedCamera == null)
             fixedCamera = GetComponentInChildren<CinemachineCamera>(true);
+        if (fixedCamera == null && transform.parent != null)
+        {
+            foreach (Transform sibling in transform.parent)
+            {
+                if (sibling != transform && sibling.TryGetComponent(out fixedCamera))
+                    break;
+            }
+        }
     }
 }

@@ -163,7 +163,8 @@ public sealed class PlayerGrappleAttackController : MonoBehaviour
         float attackReach, Vector3 impactPosition, Vector3 impactDirection,
         PlayerHitboxTrackDefinition hitboxTrack, Collider impactCollider,
         bool skipHitstop = false, int delayedHitCycle = -1,
-        int? contactDamage = null, Vector3? contactAttackerPosition = null)
+        int? contactDamage = null, Vector3? contactAttackerPosition = null,
+        float attackDamageMultiplier = 1f)
     {
         if (runtime == null || !runtime.IsGrappleAttack || strike == null ||
             enemy == null || enemy.IsDead || isPulling)
@@ -176,23 +177,24 @@ public sealed class PlayerGrappleAttackController : MonoBehaviour
         float falloff = strike.damageFalloff != null
             ? strike.damageFalloff.Evaluate(distanceFromPlayer)
             : 1f;
-        int damage = contactDamage ?? Mathf.RoundToInt(runtime.Damage * falloff);
+        int damage = contactDamage ?? Mathf.RoundToInt(runtime.Damage *
+            falloff * attackDamageMultiplier);
         Vector3 attackerPosition = contactAttackerPosition ?? transform.position;
         int hitCycle = !skipHitstop
             ? GetComponent<PlayerAttackAudioController>()?.GetHitCycle(hitboxTrack) ?? -1
             : delayedHitCycle;
         if (!skipHitstop && CombatImpactSystem.TrySchedulePlayerImpact(
-            transform, enemy.transform, runtime.Definition.kind == PlayerAttackKind.Heavy,
+            transform, enemy.transform, runtime.Kind == PlayerAttackKind.Heavy,
             damage, () =>
             {
                 if (this != null && enemy != null && !enemy.IsDead)
                     ResolveHit(runtime, strike, enemy, attackReach, impactPosition,
                         impactDirection, hitboxTrack, impactCollider, true, hitCycle,
-                        damage, attackerPosition);
+                        damage, attackerPosition, attackDamageMultiplier);
             }))
             return true;
         int poiseDamage = runtime.PoiseDamage;
-        PlayerAttackType type = runtime.Definition.kind == PlayerAttackKind.Heavy
+        PlayerAttackType type = runtime.Kind == PlayerAttackKind.Heavy
             ? PlayerAttackType.Heavy : PlayerAttackType.Light;
 
         bool connected = enemy.TakeDamage(damage, attackerPosition,
@@ -210,16 +212,19 @@ public sealed class PlayerGrappleAttackController : MonoBehaviour
         else
             attackAudio?.NotifyHit(runtime, hitboxTrack, audioTarget, impactPosition);
         CombatImpactSystem.ReportPlayerAttackImpact(transform, enemy.transform,
-            runtime.Definition.kind == PlayerAttackKind.Heavy, damageDealt, true,
+            runtime.Kind == PlayerAttackKind.Heavy, damageDealt, true,
             skipHitstop);
 
         if (heat != null && heat.IsHeatModeActive &&
-            runtime.Definition.kind == PlayerAttackKind.Light &&
+            runtime.Kind == PlayerAttackKind.Light &&
             strike.generatesHeatOnHit)
         {
             heat.AddHeat(damageDealt * heat.heatGeneratedPerDamageDealt);
         }
-        combatStatus?.RegisterDamageDealtToEnemy();
+        if (runtime.Definition.excludeFromRevolverMeter)
+            combatStatus?.RegisterDamageDealtToEnemy();
+        else
+            combatStatus?.RegisterDamageDealtToEnemy(damageDealt);
 
         if (enemy.IsDead)
         {

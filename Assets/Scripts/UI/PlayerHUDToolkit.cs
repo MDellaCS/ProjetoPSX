@@ -63,8 +63,12 @@ public class PlayerHUDToolkit : MonoBehaviour
     private PlayerHeat playerHeat;
     private PlayerHealth playerHealth;
     private PlayerMovesetController movesetController;
+    private PlayerRevolverShotController revolverShot;
     private VisualElement playerHudRoot;
     private VisualElement heatThermometer;
+    private VisualElement revolverMeter;
+    private VisualElement revolverMeterFill;
+    private Label revolverMeterLabel;
     private VisualElement heatMultiplier;
     private VisualElement healthBar;
     private VisualElement vitalOilBar;
@@ -76,6 +80,8 @@ public class PlayerHUDToolkit : MonoBehaviour
     // Debug: exibidos exclusivamente enquanto o F3 estiver ativo.
     private Label debugVitalOilValue;
     private Label debugHeatValue;
+    private Label debugMovesetValue;
+    private string lastDebugMovesetName;
     private Label heatPowerText;
     private VisualElement hotNotchParent;
     private VisualElement thermometerMainRow;
@@ -86,6 +92,7 @@ public class PlayerHUDToolkit : MonoBehaviour
     private float animatedRotation;
     private Color animatedMultiplierColor;
     private bool multiplierInitialized;
+    private bool revolverReadyShown;
     private float heatLossValue, healthLossValue, vitalOilLossValue;
     private float heatLossAt, healthLossAt, vitalOilLossAt;
     private PlayerHealth subscribedHealth;
@@ -131,7 +138,27 @@ public class PlayerHUDToolkit : MonoBehaviour
         if (heatMultiplier != null)
             heatMultiplier.style.display = usesHealth
                 ? DisplayStyle.None : DisplayStyle.Flex;
+        if (playerTransform != null && revolverShot == null)
+            revolverShot = playerTransform.GetComponent<PlayerRevolverShotController>();
+        if (revolverMeter != null)
+            revolverMeter.style.display = usesHealth || revolverShot == null
+                ? DisplayStyle.None : DisplayStyle.Flex;
+        if (revolverShot != null && revolverMeterFill != null && !usesHealth)
+            revolverMeterFill.style.width = Length.Percent(
+                revolverShot.MeterNormalized * 100f);
+        if (revolverShot != null && revolverMeterLabel != null && !usesHealth)
+        {
+            bool ready = revolverShot.IsReady;
+            if (ready != revolverReadyShown)
+            {
+                revolverReadyShown = ready;
+                revolverMeterLabel.text = ready
+                    ? "REVOLVER  •  PRONTO" : "REVOLVER";
+                revolverMeter.EnableInClassList("revolver-meter--ready", ready);
+            }
+        }
         UpdateDebugResourceValues(usesHealth);
+        UpdateMovesetGizmo();
         if (playerHeat == null || playerHealth == null)
             return;
 
@@ -174,6 +201,7 @@ public class PlayerHUDToolkit : MonoBehaviour
         if (root == null)
             return;
         lastHealthTextCurrent = int.MinValue;
+        lastDebugMovesetName = null;
 
         playerHudRoot = root.Q<VisualElement>("player-hud") ?? root;
         playerHudRoot.style.position = Position.Absolute;
@@ -187,12 +215,16 @@ public class PlayerHUDToolkit : MonoBehaviour
 
         heatPowerText = root.Q<Label>("heat-power-value");
         heatThermometer = root.Q<VisualElement>("heat-thermometer");
+        revolverMeter = root.Q<VisualElement>("revolver-meter");
+        revolverMeterFill = root.Q<VisualElement>("revolver-meter-fill");
+        revolverMeterLabel = root.Q<Label>("revolver-meter-label");
         heatMultiplier = root.Q<VisualElement>("heat-multiplier");
         vitalOilBar = root.Q<VisualElement>("vital-oil-bar");
         vitalOilFill = root.Q<VisualElement>("vital-oil-fill");
         vitalOilLoss = root.Q<VisualElement>("vital-oil-loss");
         debugVitalOilValue = root.Q<Label>("debug-vital-oil-value");
         debugHeatValue = root.Q<Label>("debug-heat-value");
+        debugMovesetValue = root.Q<Label>("debug-player-moveset");
         healthBar = root.Q<VisualElement>("human-health-bar");
         healthFill = root.Q<VisualElement>("human-health-fill");
         healthLoss = root.Q<VisualElement>("human-health-loss");
@@ -224,6 +256,26 @@ public class PlayerHUDToolkit : MonoBehaviour
             UpdateThermometer();
             UpdateMultiplierPresentation();
         }
+    }
+
+    private void UpdateMovesetGizmo()
+    {
+        if (debugMovesetValue == null)
+            return;
+
+        bool visible = movesetController != null &&
+            DebugGizmoSettings.Enabled(DebugGizmoGroup.PlayerMoveset);
+        debugMovesetValue.style.display = visible
+            ? DisplayStyle.Flex : DisplayStyle.None;
+        if (!visible)
+            return;
+
+        string movesetName = movesetController.CurrentMovesetName;
+        if (movesetName == lastDebugMovesetName)
+            return;
+
+        lastDebugMovesetName = movesetName;
+        debugMovesetValue.text = movesetName;
     }
 
     private void CenterThermometerVertically(GeometryChangedEvent evt)
@@ -377,8 +429,9 @@ public class PlayerHUDToolkit : MonoBehaviour
                 : 0f;
             float lostFill = capacity > 0f
                 ? Mathf.Clamp01((heatLossValue / 10f - index) / capacity) : 0f;
-            UpdateNotchVisual(hotNotches[index],
-                EvaluateGradient(heatBarColors, Mathf.Clamp01(index / 9f)),
+            Color heatColor = EvaluateGradient(heatBarColors,
+                Mathf.Clamp01(index / 9f));
+            UpdateNotchVisual(hotNotches[index], heatColor,
                 filled, lostFill, notchSize * capacity, notchSize,
                 heavyConsumesHeat && filled > 0f);
         }
@@ -491,8 +544,9 @@ public class PlayerHUDToolkit : MonoBehaviour
 
     private Color GetMultiplierColor(float multiplier)
     {
-        return EvaluateGradient(multiplierColors,
+        Color color = EvaluateGradient(multiplierColors,
             Mathf.Clamp01(multiplier / 10f));
+        return color;
     }
 
     private static Color EvaluateGradient(Gradient gradient, float time) =>

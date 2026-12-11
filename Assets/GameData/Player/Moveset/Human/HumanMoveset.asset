@@ -15,15 +15,7 @@ MonoBehaviour:
   displayName: Human
   lightProfile: {fileID: 11400000, guid: 01a5165dd57cd6141800b72900b59d77, type: 2}
   cameraFollowProfile: {fileID: 11400000, guid: fa1d192f8bc742bc8e61153dd0614a16, type: 2}
-  resourceMode: 1
-  pityMechanic:
-    enabled: 0
-    limitDamage: 1
-    maxDamagePercent: 0.8
-    preventLethalDamage: 1
-    minimumVitalOilPercent: 0.3
-    survivorVitalOilPercent: 0.05
-    cooldownSeconds: 50
+  usesHealthInsteadOfHeat: 1
   slideAttack: {fileID: 0}
   movementSpeedMultiplier: 0.65
   allowDash: 0
@@ -48,6 +40,7 @@ MonoBehaviour:
     continuationWindow: 0.9
   extendedArmHitboxRadius: 0.25
   extendedArmHitboxHeightOffset: 0.45
+  extendedArmHitboxDamagePercent: 100
   lightCancelRules:
   - action: 2
     allowedPhases: 6
@@ -58,6 +51,9 @@ MonoBehaviour:
   - action: 1
     allowedPhases: 7
     finishActiveBeforeCancelling: 0
+  - action: 5
+    allowedPhases: 7
+    finishActiveBeforeCancelling: 0
   heavyCancelRules:
   - action: 2
     allowedPhases: 4
@@ -65,6 +61,9 @@ MonoBehaviour:
   - action: 3
     allowedPhases: 4
     finishActiveBeforeCancelling: 1
+  - action: 5
+    allowedPhases: 7
+    finishActiveBeforeCancelling: 0
   entries:
   - input: 0
     context: 0

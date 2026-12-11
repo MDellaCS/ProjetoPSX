@@ -51,6 +51,8 @@ public sealed class PlayerMovementSettings : ScriptableObject
     [Min(2f)] public float terminalFallSpeed = 30f;
     [Tooltip("Altura vertical global desejada para o pulo, em metros, antes do modificador do moveset. A curva de subida preserva esta altura em terreno plano.")]
     [Min(0f)] public float jumpHeight = 3.5f;
+    [Tooltip("Tempo, em segundos, após sair de uma borda em que ainda é possível iniciar o pulo do chão.")]
+    [Min(0f)] public float coyoteTime = 0.12f;
     [Tooltip("Janela maxima, em segundos, em que segurar o botao reduz a gravidade durante a subida. O apice ainda e resolvido pela velocidade e gravidade.")]
     [Min(.05f)] public float jumpDuration = .25f;
     [Tooltip("Multiplicador da gravidade enquanto o botao de pulo esta pressionado e o jogador ainda sobe. Valores abaixo de 1 prolongam e elevam o salto; 1 desativa a extensao por segurar.")]
@@ -72,6 +74,7 @@ public sealed class PlayerMovementSettings : ScriptableObject
         if (gravity > 0f) gravity = -gravity;
         terminalFallSpeed = Mathf.Max(2f, terminalFallSpeed);
         jumpHeight = Mathf.Max(0f, jumpHeight);
+        coyoteTime = Mathf.Max(0f, coyoteTime);
         jumpDuration = Mathf.Max(.05f, jumpDuration);
         jumpHoldGravityMultiplier = Mathf.Clamp(jumpHoldGravityMultiplier, .05f, 1f);
     }

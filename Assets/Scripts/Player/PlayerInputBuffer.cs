@@ -44,6 +44,7 @@ public class PlayerInputBuffer : MonoBehaviour
     private int heavyAttackPressSequence;
     private int lastCapturedFrame = -1;
     private int ignoreInputThroughFrame = -1;
+    private bool bufferedWeaponSwitch;
     private PlayerState playerState;
     private PlayerSwingController swingController;
     private PlayerAttackController attackController;
@@ -159,6 +160,25 @@ public class PlayerInputBuffer : MonoBehaviour
         return true;
     }
 
+    public bool HasBufferedWeaponSwitch
+    {
+        get
+        {
+            CaptureInputsForCurrentFrame();
+            return bufferedWeaponSwitch;
+        }
+    }
+
+    public bool TryConsumeWeaponSwitch()
+    {
+        if (!HasBufferedWeaponSwitch)
+            return false;
+        bufferedWeaponSwitch = false;
+        return true;
+    }
+
+    public void ClearBufferedWeaponSwitch() => bufferedWeaponSwitch = false;
+
     /// <summary>Reserva o unico espaco do buffer para executar Grapple ao terminar um cancelamento adiado.</summary>
     public bool TryQueueGrappleUntilAttackEnds()
     {
@@ -224,6 +244,7 @@ public class PlayerInputBuffer : MonoBehaviour
     /// <summary>Descarta o buffer e o input do frame atual, usado ao pausar ou retomar.</summary>
     public void ClearBufferedInputs(bool ignoreNextFrame = false)
     {
+        bufferedWeaponSwitch = false;
         expirationTime = -1f;
         capturedTime = -1f;
         bufferedAttackPressSequence = 0;
@@ -260,6 +281,15 @@ public class PlayerInputBuffer : MonoBehaviour
             return;
 
         lastCapturedFrame = Time.frameCount;
+
+        if (GameInput.WeaponSwitchPressed && playerState != null &&
+            (playerState.IsNormal() ||
+             (playerState.IsAttacking() && attackController != null &&
+              (attackController.CurrentPhase == PlayerAttackPhase.Active ||
+               attackController.CurrentPhase == PlayerAttackPhase.Recovery))))
+        {
+            bufferedWeaponSwitch = true;
+        }
 
         if (!DialogueController.BlocksPlayerAttacks && GameInput.LightPressed)
         {

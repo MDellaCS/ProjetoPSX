@@ -23,7 +23,7 @@ MonoBehaviour:
   poiseMultiplier: 1
   movementProfile: {fileID: 11400000, guid: 726fc32666db41c3bae0b1a91738b02f, type: 2}
   movement:
-    forwardDistance: 1.05
+    forwardDistance: 0
     startNormalized: 0
     endNormalized: 0.85
     movementCurve:

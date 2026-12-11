@@ -1,0 +1,146 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b6c0923b5d764d3894c72c934ddb8589, type: 3}
+  m_Name: GigaHammerMoveset
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerMovesetDefinition
+  displayName: GigaHammer
+  cameraFollowProfile: {fileID: 11400000, guid: db87a5e7bc4c493cb2f5d57669b004dc, type: 2}
+  lightProfile: {fileID: 11400000, guid: fee44bc3042e29d488b9274d4bd98917, type: 2}
+  usesHealthInsteadOfHeat: 0
+  slideAttack: {fileID: 11400000, guid: 3f2c125bf55c4183af0d06e68182f856, type: 2}
+  weaponSwitchAttack: {fileID: 11400000, guid: 8cf497e92d4a4cf3a29a923226fd58f0, type: 2}
+  heavyInputUsesLightComboGraph: 1
+  movementSpeedMultiplier: 0.68
+  accelerationMultiplier: 0.3
+  releaseDecelerationMultiplier: 0.3
+  reverseDecelerationMultiplier: 0.3
+  momentumDecelerationMultiplier: 0.3
+  rotationSpeedMultiplier: 0.8
+  gravityMultiplier: 1.4
+  allowDash: 1
+  allowAirJump: 0
+  allowJump: 1
+  allowAirDash: 0
+  jumpHeightMultiplier: 1
+  jumpDurationMultiplier: 0.9
+  dashImpulse: 9
+  dashCooldown: 1
+  attackMovementSpeedPercent: 33
+  attackMovementDistanceMultiplier: 1
+  lightWindupActiveRotationSpeed: 250
+  heavyWindupActiveRotationSpeed: 350
+  heldAttackBranchThreshold: 0.3
+  comboResetDelay: 1.1
+  lightTransitionTiming:
+    minimumDelayAfterWindup: 0
+    continuationWindow: 0.9
+  heavyTransitionTiming:
+    minimumDelayAfterWindup: 0
+    continuationWindow: 0.9
+  extendedArmHitboxRadius: 1
+  extendedArmHitboxHeightOffset: 0.45
+  extendedArmHitboxDamagePercent: 100
+  lightCancelRules:
+  - action: 2
+    allowedPhases: 6
+    finishActiveBeforeCancelling: 1
+  - action: 3
+    allowedPhases: 6
+    finishActiveBeforeCancelling: 1
+  - action: 1
+    allowedPhases: 7
+    finishActiveBeforeCancelling: 0
+  - action: 4
+    allowedPhases: -1
+    finishActiveBeforeCancelling: 0
+  - action: 5
+    allowedPhases: 7
+    finishActiveBeforeCancelling: 0
+  heavyCancelRules:
+  - action: 2
+    allowedPhases: 4
+    finishActiveBeforeCancelling: 1
+  - action: 3
+    allowedPhases: 4
+    finishActiveBeforeCancelling: 1
+  - action: 4
+    allowedPhases: 4
+    finishActiveBeforeCancelling: 1
+  - action: 5
+    allowedPhases: 4
+    finishActiveBeforeCancelling: 1
+  entries:
+  - input: 0
+    context: 0
+    targetNodeId: H1
+  - input: 0
+    context: 2
+    targetNodeId: D1
+  - input: 0
+    context: 1
+    targetNodeId: AirH1
+  nodes:
+  - nodeId: H1
+    attack: {fileID: 11400000, guid: e7dea2e099814d98a84824fcb76b667c, type: 2}
+    transitions:
+    - input: 0
+      targetNodeId: H2
+      requiresHeldInput: 0
+      requiresHitConfirm: 0
+    - input: 0
+      targetNodeId: H1h
+      requiresHeldInput: 1
+      requiresHitConfirm: 0
+  - nodeId: H1h
+    attack: {fileID: 11400000, guid: f7dda75b583e63043b00efa0a49e781b, type: 2}
+    transitions: []
+  - nodeId: H2
+    attack: {fileID: 11400000, guid: 325ead202bb3f014b852d06c56e8c87c, type: 2}
+    transitions:
+    - input: 0
+      targetNodeId: H3
+      requiresHeldInput: 0
+      requiresHitConfirm: 0
+  - nodeId: H3
+    attack: {fileID: 11400000, guid: abf0dd22cd04c1843a8c71086e3f9ef3, type: 2}
+    transitions:
+    - input: 0
+      targetNodeId: H4
+      requiresHeldInput: 0
+      requiresHitConfirm: 0
+  - nodeId: H4
+    attack: {fileID: 11400000, guid: 8f1f4dbb5f4b5cb4d92e0b6b5f2a664f, type: 2}
+    transitions:
+    - input: 0
+      targetNodeId: H5
+      requiresHeldInput: 0
+      requiresHitConfirm: 0
+  - nodeId: H5
+    attack: {fileID: 11400000, guid: 36905f5e8081e774e952dc2a188be2ed, type: 2}
+    transitions:
+    - input: 0
+      targetNodeId: H6
+      requiresHeldInput: 0
+      requiresHitConfirm: 0
+  - nodeId: H6
+    attack: {fileID: 11400000, guid: f022345fdd421dc4e9b75ccf03c3f486, type: 2}
+    transitions:
+    - input: 0
+      targetNodeId: H7
+      requiresHeldInput: 0
+      requiresHitConfirm: 0
+  - nodeId: H7
+    attack: {fileID: 11400000, guid: 902fcbc7c43595d469f9643b6c28a5d7, type: 2}
+    transitions: []
+  - nodeId: AirH1
+    attack: {fileID: 11400000, guid: 22fb5d6f8694456bb32e0c94b4395143, type: 2}
+    transitions: []

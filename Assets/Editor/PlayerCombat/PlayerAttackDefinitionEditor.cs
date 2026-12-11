@@ -7,6 +7,7 @@ public sealed class PlayerAttackDefinitionEditor : Editor
     private const string PreviewSpeedPreference =
         "ProjetoPSX.PlayerCombat.AnimatePreviewSpeed";
     private PlayerAttackPreview previewTarget;
+    private PlayerMovesetDefinition previewMoveset;
     private float previewTime;
     private float previewSpeed = 1f;
     private bool animatePreview = true;
@@ -20,6 +21,7 @@ public sealed class PlayerAttackDefinitionEditor : Editor
     private void OnEnable()
     {
         ResolvePreviewTarget();
+        previewMoveset = FindMovesetForAttack(Attack);
         previewSpeed = EditorPrefs.GetFloat(PreviewSpeedPreference, 1f);
         lastEditorTime = EditorApplication.timeSinceStartup;
         EditorApplication.update -= UpdateAnimatedPreview;
@@ -85,8 +87,41 @@ public sealed class PlayerAttackDefinitionEditor : Editor
     private void UpdatePreview()
     {
         if (previewTarget != null)
-            PlayerAttackPreview.SetEditorPreview(previewTarget, Attack, previewTime);
+        {
+            PlayerAttackPreview.SetEditorPreview(previewTarget, Attack,
+                previewTime, previewMoveset);
+        }
         SceneView.RepaintAll();
+    }
+
+    private static PlayerMovesetDefinition FindMovesetForAttack(
+        PlayerAttackDefinition definition)
+    {
+        if (definition == null)
+            return null;
+
+        string[] moveSetGuids = AssetDatabase.FindAssets(
+            "t:PlayerMovesetDefinition", new[] { "Assets/GameData/Player/Moveset" });
+        foreach (string guid in moveSetGuids)
+        {
+            string path = AssetDatabase.GUIDToAssetPath(guid);
+            PlayerMovesetDefinition moveset =
+                AssetDatabase.LoadAssetAtPath<PlayerMovesetDefinition>(path);
+            if (moveset == null)
+                continue;
+
+            if (moveset.slideAttack == definition ||
+                moveset.WeaponSwitchAttack == definition)
+                return moveset;
+
+            if (moveset.nodes == null)
+                continue;
+            foreach (PlayerMoveNode node in moveset.nodes)
+                if (node != null && node.attack == definition)
+                    return moveset;
+        }
+
+        return null;
     }
 
     private void UpdateAnimatedPreview()
@@ -209,6 +244,12 @@ internal static class AttackDefinitionInspector
         while (property.NextVisible(enterChildren))
         {
             enterChildren = false;
+            if (property.propertyPath == "groundedFollowupAttack")
+            {
+                if (serializedObject.FindProperty("holdActiveUntilGrounded").boolValue)
+                    EditorGUILayout.PropertyField(property);
+                continue;
+            }
             if (property.propertyPath == "movement")
             {
                 EditorGUILayout.Space();

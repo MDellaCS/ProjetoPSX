@@ -1,9 +1,12 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
+using System;
 
 [DisallowMultipleComponent]
 public sealed class PlayerCombatStatus : MonoBehaviour
 {
+    /// <summary>Dano de vida realmente aplicado por um ataque do jogador.</summary>
+    public event Action<int> DamageDealtToEnemy;
     [Tooltip("Arquivo com as configuracoes deste componente do jogador.")]
     [SerializeField] private PlayerCombatStatusSettings settings;
     private PlayerCombatStatusSettings Settings => settings != null ? settings : DefaultSettings;
@@ -49,6 +52,12 @@ public sealed class PlayerCombatStatus : MonoBehaviour
     }
 
     public void RegisterDamageDealtToEnemy() => combatTimer = combatTimerDuration;
+    public void RegisterDamageDealtToEnemy(int damageDealt)
+    {
+        RegisterDamageDealtToEnemy();
+        if (damageDealt > 0)
+            DamageDealtToEnemy?.Invoke(damageDealt);
+    }
     public void RegisterDamageTakenFromEnemy() => combatTimer = combatTimerDuration;
 
     public void ResetForNewGame()

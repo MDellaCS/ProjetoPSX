@@ -116,11 +116,12 @@ public abstract class AudioModule : MonoBehaviour
         return PlayClip(clip,
             cue.volume + UnityEngine.Random.Range(-cue.volumeVariation, cue.volumeVariation),
             cue.pitch + UnityEngine.Random.Range(-cue.pitchVariation, cue.pitchVariation),
-            position, cue.priority);
+            position, cue.priority, spatialBlend: cue.spatialBlend);
     }
 
     protected AudioPlaybackHandle PlayClip(AudioClip clip, float volume, float pitch,
-        Vector3 position, int priority, bool applyGlobalPitch = true)
+        Vector3 position, int priority, bool applyGlobalPitch = true,
+        float spatialBlend = 0f)
     {
         AudioModuleSettings settings = BaseSettings;
         if (clip == null || !settings.moduleEnabled)
@@ -130,7 +131,7 @@ public abstract class AudioModule : MonoBehaviour
         AudioSource source = voice.source;
         source.Stop();
         source.transform.position = position;
-        source.spatialBlend = 0f;
+        source.spatialBlend = Mathf.Clamp01(spatialBlend);
         source.priority = Mathf.Clamp(priority, 0, 255);
         source.dopplerLevel = 0f;
         voice.baseVolume = Mathf.Max(0f, volume) * settings.globalVolume;

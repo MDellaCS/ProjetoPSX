@@ -101,6 +101,7 @@
                 <ui:Toggle name="gizmo-enemy-health-lockon" label="Enemy health: lock-on only" />
                 <ui:Toggle name="gizmo-enemy-aggression" label="Enemy aggression data" />
                 <ui:Toggle name="gizmo-player-current-attack" label="Player current attack" />
+                <ui:Toggle name="gizmo-player-moveset" label="Player current moveset" />
                 <ui:Toggle name="gizmo-player-bpm" label="Player attack BPM" />
                 <ui:Toggle name="gizmo-player-dps" label="Player DPS graph" />
                 <ui:Toggle name="gizmo-damage-numbers" label="Damage numbers" />

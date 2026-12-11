@@ -59,7 +59,8 @@ public enum DebugGizmoGroup { Interaction, Lights, Camera, Water, World, Encount
     WorldObjects, WorldLevers, WorldCheckpoints, WorldAreaTitles, WorldPrompts,
     EncounterTriggers, EncounterSpawnAreas, SwingAnchors, SwingRope,
     FlyingPuppetBones, FlyingPuppetLanding, DamageNumbers, PlayerDps,
-    DebugHud, EnemyAggression, PlayerCurrentAttack, PlayerAttackBpm, EnemyHealth, EnemyGrab }
+    DebugHud, EnemyAggression, PlayerCurrentAttack, PlayerAttackBpm, EnemyHealth, EnemyGrab,
+    PlayerMoveset }
 
 public static class DebugGizmoSettings
 {

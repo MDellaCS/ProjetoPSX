@@ -25,7 +25,7 @@ MonoBehaviour:
   allowMovementWhileAttacking: 0
   movementProfile: {fileID: 11400000, guid: 726fc32666db41c3bae0b1a91738b02f, type: 2}
   movement:
-    forwardDistance: 0.6
+    forwardDistance: 0
     startNormalized: 0
     endNormalized: 0.1
     movementCurve:

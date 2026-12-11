@@ -57,7 +57,7 @@ public sealed class PlayerMovementSettingsEditor : PlayerSettingsEditor
         new Group("Deslizar", "slideStartSpeedPercent", "slideEndSpeed", "slideFriction", "slideSlopeAcceleration", "steeringStrength"),
         new Group("Inclinacoes", "steepSlopeSlideAcceleration", "steepSlopeMaximumSlideSpeed"),
         new Group("Gravidade", "gravity", "terminalFallSpeed"),
-        new Group("Pulo", "jumpHeight", "jumpDuration", "jumpHoldGravityMultiplier"),
+        new Group("Pulo", "jumpHeight", "coyoteTime", "jumpDuration", "jumpHoldGravityMultiplier"),
         new Group("Dash", "dashDuration"),
         new Group("Movimento no ar", "airControl", "airMaxSpeedMultiplier", "airDrag"),
         new Group("Interacao com inimigos", "enemyHeadSeparationSpeed", "interactionWeight"),
@@ -98,6 +98,22 @@ public sealed class PlayerCombatStatusSettingsEditor : PlayerSettingsEditor
     protected override Group[] Groups => groups;
 }
 
+[CustomEditor(typeof(PlayerRevolverShotSettings))]
+[CanEditMultipleObjects]
+public sealed class PlayerRevolverShotSettingsEditor : PlayerSettingsEditor
+{
+    private static readonly Group[] groups =
+    {
+        new Group("Carga do Revolver Meter", "meterMaximum", "meterPerDamageDealt", "fullChargeFireDelay"),
+        new Group("Disparo", "range", "hitMask", "piercingDistance"),
+        new Group("Sons", "shotSound", "enemyHitSound", "meterFullSound", "meter20PercentSound", "meter40PercentSound", "meter60PercentSound", "meter80PercentSound"),
+        new Group("Assistencia de mira", "centerAimRadius", "centerAimWeight", "targetRefreshInterval"),
+        new Group("Definicao do ataque", "attackDefinition"),
+        new Group("Depuracao", "gizmoLineWidth"),
+    };
+    protected override Group[] Groups => groups;
+}
+
 [CustomEditor(typeof(PlayerCurrencyWalletSettings))]
 [CanEditMultipleObjects]
 public sealed class PlayerCurrencyWalletSettingsEditor : PlayerSettingsEditor
@@ -116,7 +132,7 @@ public sealed class PlayerHealthSettingsEditor : PlayerSettingsEditor
 {
     private static readonly Group[] groups =
     {
-        new Group("Vida", "maxHealth", "maxVitalOil", "allowVitalOilRecovery"),
+        new Group("Recursos", "resourceMode", "pityMechanic", "maxHealth", "maxVitalOil", "allowVitalOilRecovery"),
         new Group("Poise", "maxPoise"),
         new Group("Light Stagger", "lightStaggerDuration", "lightStaggerDistance", "lightStaggerPushDuration"),
         new Group("Heavy Stagger", "heavyStaggerDuration", "heavyStaggerDistance", "heavyStaggerPushDuration", "heavyStaggerMinimumDurationPercent"),

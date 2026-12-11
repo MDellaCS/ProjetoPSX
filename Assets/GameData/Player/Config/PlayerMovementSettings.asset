@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: PlayerMovementSettings
   m_EditorClassIdentifier: 
   ladderCollisionRadiusMultiplier: 0.55
-  speed: 8
+  speed: 9
   acceleration: 120
   releaseDeceleration: 90
   reverseDeceleration: 220
@@ -26,7 +26,7 @@ MonoBehaviour:
   colliderResizeSpeed: 15
   standingClearanceMask:
     serializedVersion: 2
-    m_Bits: 51
+    m_Bits: 115
   standingClearancePadding: 0.05
   slideStartSpeedPercent: 1.03
   slideEndSpeed: 0
@@ -38,6 +38,7 @@ MonoBehaviour:
   gravity: -60
   terminalFallSpeed: 50
   jumpHeight: 5
+  coyoteTime: 0.12
   jumpDuration: 0.2
   jumpHoldGravityMultiplier: 0.2
   dashDuration: 0.3
