@@ -15,6 +15,8 @@ MonoBehaviour:
   displayName: Human
   lightProfile: {fileID: 11400000, guid: 01a5165dd57cd6141800b72900b59d77, type: 2}
   cameraFollowProfile: {fileID: 11400000, guid: fa1d192f8bc742bc8e61153dd0614a16, type: 2}
+  cameraProfileTransitionDuration: 0.35
+  cameraProfileTransitionStartPercent: 100
   usesHealthInsteadOfHeat: 1
   slideAttack: {fileID: 0}
   movementSpeedMultiplier: 0.65

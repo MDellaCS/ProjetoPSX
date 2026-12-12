@@ -64,6 +64,12 @@ public sealed class PlayerMovesetDefinition : ScriptableObject
     [Tooltip("Perfil de enquadramento usado pela camera enquanto este moveset estiver ativo. Sem perfil, a camera usa seus valores padrao.")]
     [SerializeField] private CameraFollowProfile cameraFollowProfile;
     public CameraFollowProfile CameraFollowProfile => cameraFollowProfile;
+    [Tooltip("Duracao da transicao da camera ao entrar neste moveset, em segundos. Zero aplica o perfil instantaneamente.")]
+    [Min(0f)] [SerializeField] private float cameraProfileTransitionDuration = .35f;
+    public float CameraProfileTransitionDuration => cameraProfileTransitionDuration;
+    [Tooltip("Ponto do ataque de troca, de 0% a 100%, em que a camera comeca a transicao para este moveset. 100% espera o fim do ataque.")]
+    [Range(0f, 100f)] [SerializeField] private float cameraProfileTransitionStartPercent = 100f;
+    public float CameraProfileTransitionStartPercent => cameraProfileTransitionStartPercent;
     [Tooltip("Perfil de luz local do jogador enquanto este moveset estiver ativo. Sem perfil, o jogador nao emite luz local.")]
     [SerializeField] private LocalLightProfile lightProfile;
     public LocalLightProfile LightProfile => lightProfile;

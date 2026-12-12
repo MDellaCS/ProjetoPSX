@@ -13,37 +13,37 @@ MonoBehaviour:
   m_Name: PlayerMovementSettings
   m_EditorClassIdentifier: 
   ladderCollisionRadiusMultiplier: 0.55
-  speed: 9
-  acceleration: 120
-  releaseDeceleration: 90
-  reverseDeceleration: 220
-  momentumDeceleration: 39
+  speed: 10
+  acceleration: 160
+  releaseDeceleration: 100
+  reverseDeceleration: 340
+  momentumDeceleration: 60
   rotationSpeed: 17
   attackMomentumDeceleration: 80
   crouchSpeedMultiplier: 0.5
   crouchingHeightMultiplier: 0.6
   crouchingRadiusPercentOfHeight: 0.815
-  colliderResizeSpeed: 15
+  colliderResizeSpeed: 30
   standingClearanceMask:
     serializedVersion: 2
     m_Bits: 115
   standingClearancePadding: 0.05
-  slideStartSpeedPercent: 1.03
-  slideEndSpeed: 0
+  slideStartSpeedPercent: 0.9
+  slideEndSpeed: 1
   slideFriction: 14
   slideSlopeAcceleration: 28
-  steeringStrength: 40
+  steeringStrength: 65
   steepSlopeSlideAcceleration: 45
   steepSlopeMaximumSlideSpeed: 15
-  gravity: -60
-  terminalFallSpeed: 50
-  jumpHeight: 7.5
-  coyoteTime: 0.12
-  jumpDuration: 0.2
-  jumpHoldGravityMultiplier: 0.2
-  dashDuration: 0.3
+  gravity: -70
+  terminalFallSpeed: 60
+  jumpHeight: 8
+  coyoteTime: 0.1
+  jumpDuration: 0.1
+  jumpHoldGravityMultiplier: 0.05
+  dashDuration: 0.25
   airControl: 45
   airMaxSpeedMultiplier: 1.1
-  airDrag: 7
+  airDrag: 6
   enemyHeadSeparationSpeed: 10
   interactionWeight: 5

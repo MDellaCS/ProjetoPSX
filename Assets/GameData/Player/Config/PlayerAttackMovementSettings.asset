@@ -12,4 +12,4 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: da2f810ee7d7442c879fc61bea854c45, type: 3}
   m_Name: PlayerAttackMovementSettings
   m_EditorClassIdentifier: 
-  lockOnAttackStopDistance: 0.15
+  lockOnAttackStopDistance: 1

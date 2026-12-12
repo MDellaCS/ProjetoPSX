@@ -47,6 +47,8 @@ public sealed class PlayerMovesetController : MonoBehaviour
     private bool aerialLightComboUsed;
     private bool aerialHeavyComboUsed;
     private bool weaponSwitchAttackInProgress;
+    private PlayerAttackDefinition weaponSwitchAttackDefinition;
+    private bool weaponSwitchCameraTransitionStarted;
     private float GameplayTime => CombatImpactSystem.GetGameplayTime(this);
 
     public PlayerMovesetDefinition Moveset => moveset;
@@ -108,6 +110,7 @@ public sealed class PlayerMovesetController : MonoBehaviour
             CutsceneController.IsPlayerControlLocked ||
             CombatImpactSystem.IsGameplayFrozen(this)) return;
         if (moveset == null) return;
+        UpdateWeaponSwitchCameraTransition();
         if (currentNodeId != null && pendingNode == null && GameplayTime >= comboExpiresAt)
             ResetSequence();
         TryStartBufferedWeaponSwitch();
@@ -140,7 +143,7 @@ public sealed class PlayerMovesetController : MonoBehaviour
         currentGesture = default;
         inputBuffer?.ClearBufferedInputs(ignoreNextFrame: true);
         attacks?.CancelAttack();
-        moveset = next;
+        SetMoveset(next);
         if (IsMechanismMoveset(moveset))
             SetLastMechanismMoveset(moveset, true);
         ApplyMovesetLight();
@@ -161,7 +164,7 @@ public sealed class PlayerMovesetController : MonoBehaviour
         if (weapon == null)
             return;
         SetLastMechanismMoveset(weapon, Debug.isDebugBuild);
-        moveset = weapon;
+        SetMoveset(weapon);
         lastRuntimeMoveset = moveset;
         ApplyMovesetLight();
         if (TryGetComponent(out PlayerHealth health))
@@ -483,10 +486,11 @@ public sealed class PlayerMovesetController : MonoBehaviour
             comboExpiresAt = GameplayTime + Mathf.Max(0f, moveset != null ? moveset.comboResetDelay : 0f);
     }
 
-    private void OnAttackFinished(PlayerAttackRuntime _)
+    private void OnAttackFinished(PlayerAttackRuntime runtime)
     {
-        if (weaponSwitchAttackInProgress)
-            weaponSwitchAttackInProgress = false;
+        if (weaponSwitchAttackInProgress && runtime != null &&
+            runtime.Definition == weaponSwitchAttackDefinition)
+            FinishWeaponSwitchAttack();
         if (inputBuffer != null && inputBuffer.HasBufferedWeaponSwitch)
         {
             pendingNode = null;
@@ -578,11 +582,66 @@ public sealed class PlayerMovesetController : MonoBehaviour
         if (!attacks.TryStartSpecialAttack(switchAttack))
             return;
 
-        weaponSwitchAttackInProgress = true;
-        moveset = next;
+        SetMoveset(next, notifyCamera: false);
+        weaponSwitchAttackInProgress = attacks.CurrentAttack != null &&
+            attacks.CurrentAttack.Definition == switchAttack;
+        weaponSwitchAttackDefinition = weaponSwitchAttackInProgress
+            ? switchAttack : null;
+        weaponSwitchCameraTransitionStarted = false;
+        if (!weaponSwitchAttackInProgress)
+            CameraFollow.Instance?.NotifyMovesetChanged(moveset);
+        else
+            TryStartWeaponSwitchCameraTransition();
         SetLastMechanismMoveset(moveset, Debug.isDebugBuild);
         lastRuntimeMoveset = moveset;
         ApplyMovesetLight();
+    }
+
+    private void SetMoveset(PlayerMovesetDefinition nextMoveset,
+        bool notifyCamera = true)
+    {
+        if (!notifyCamera)
+            CameraFollow.Instance?.DeferMovesetChange();
+        moveset = nextMoveset;
+        if (notifyCamera)
+            CameraFollow.Instance?.NotifyMovesetChanged(nextMoveset);
+    }
+
+    private void UpdateWeaponSwitchCameraTransition()
+    {
+        if (!weaponSwitchAttackInProgress)
+            return;
+        if (attacks == null || attacks.CurrentAttack == null ||
+            attacks.CurrentAttack.Definition != weaponSwitchAttackDefinition)
+        {
+            FinishWeaponSwitchAttack();
+            return;
+        }
+        TryStartWeaponSwitchCameraTransition();
+    }
+
+    private void TryStartWeaponSwitchCameraTransition()
+    {
+        if (weaponSwitchCameraTransitionStarted || attacks == null)
+            return;
+        float startPercent = moveset != null
+            ? Mathf.Clamp(moveset.CameraProfileTransitionStartPercent, 0f, 100f)
+            : 100f;
+        if (startPercent >= 100f || attacks.CurrentAttackProgress * 100f < startPercent)
+            return;
+        weaponSwitchCameraTransitionStarted = true;
+        CameraFollow.Instance?.NotifyMovesetChanged(moveset);
+    }
+
+    private void FinishWeaponSwitchAttack()
+    {
+        if (!weaponSwitchCameraTransitionStarted)
+        {
+            weaponSwitchCameraTransitionStarted = true;
+            CameraFollow.Instance?.NotifyMovesetChanged(moveset);
+        }
+        weaponSwitchAttackInProgress = false;
+        weaponSwitchAttackDefinition = null;
     }
 
     private PlayerMovesetDefinition GetNextWeaponMoveset()

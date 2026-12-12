@@ -12,6 +12,8 @@ public sealed class PlayerMovesetDefinitionEditor : Editor
 
         DrawField("displayName");
         DrawField("cameraFollowProfile");
+        DrawField("cameraProfileTransitionDuration");
+        DrawField("cameraProfileTransitionStartPercent");
         DrawField("lightProfile");
         DrawField("usesHealthInsteadOfHeat");
 

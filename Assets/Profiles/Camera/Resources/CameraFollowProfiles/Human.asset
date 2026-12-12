@@ -16,3 +16,5 @@ MonoBehaviour:
   yaw: 0
   pitch: 16
   fieldOfView: 60
+  positionOffset: {x: 0, y: 0, z: 0}
+  followSmoothTime: 0.6

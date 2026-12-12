@@ -36,6 +36,29 @@ public sealed class PlayerAttackController : MonoBehaviour
             return duration <= 0f ? 1f : Mathf.Clamp01(1f - phaseTimer / duration);
         }
     }
+    public float CurrentAttackProgress
+    {
+        get
+        {
+            if (CurrentAttack == null)
+                return 0f;
+            float windup = Mathf.Max(0f, CurrentAttack.WindupDuration);
+            float active = Mathf.Max(0f, CurrentAttack.ActiveDuration);
+            float recovery = Mathf.Max(0f, CurrentAttack.RecoveryDuration);
+            float total = windup + active + recovery;
+            if (total <= 0f)
+                return 1f;
+
+            float elapsed = CurrentPhase switch
+            {
+                PlayerAttackPhase.Windup => windup * CurrentPhaseProgress,
+                PlayerAttackPhase.Active => windup + active * CurrentPhaseProgress,
+                PlayerAttackPhase.Recovery => windup + active + recovery * CurrentPhaseProgress,
+                _ => 0f
+            };
+            return Mathf.Clamp01(elapsed / total);
+        }
+    }
 
     public event Action<PlayerAttackRuntime> AttackStarted;
     public event Action<PlayerAttackRuntime> AttackActiveStarted;

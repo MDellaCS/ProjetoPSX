@@ -12,4 +12,8 @@ public sealed class CameraFollowProfile : ScriptableObject
     public float pitch = 22.1f;
     [Tooltip("Campo de visao vertical da camera em graus. Efeitos e zonas podem modificar este valor.")]
     [Range(1f, 179f)] public float fieldOfView = 60f;
+    [Tooltip("Deslocamento local do enquadramento em relacao ao jogador. Cada eixo acompanha a orientacao da camera.")]
+    public Vector3 positionOffset;
+    [Tooltip("Tempo de suavizacao do acompanhamento neste perfil. Zero faz a camera responder sem atraso.")]
+    [Min(0f)] public float followSmoothTime = .6f;
 }

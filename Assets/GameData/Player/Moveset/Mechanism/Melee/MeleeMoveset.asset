@@ -14,6 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PlayerMovesetDefinition
   displayName: Melee
   cameraFollowProfile: {fileID: 11400000, guid: db87a5e7bc4c493cb2f5d57669b004dc, type: 2}
+  cameraProfileTransitionDuration: 1.5
+  cameraProfileTransitionStartPercent: 76.2
   lightProfile: {fileID: 11400000, guid: fee44bc3042e29d488b9274d4bd98917, type: 2}
   usesHealthInsteadOfHeat: 0
   dealtDamageScaling: 1
@@ -61,9 +63,9 @@ MonoBehaviour:
   allowAirDash: 1
   jumpHeightMultiplier: 1
   jumpDurationMultiplier: 1
-  dashImpulse: 13
-  dashCooldown: 1
-  attackMovementSpeedPercent: 33
+  dashImpulse: 15
+  dashCooldown: 0.9
+  attackMovementSpeedPercent: 50
   attackMovementDistanceMultiplier: 1
   lightWindupActiveRotationSpeed: 450
   heavyWindupActiveRotationSpeed: 350

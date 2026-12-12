@@ -37,8 +37,11 @@ public sealed class CameraFollow : MonoBehaviour
     private bool debugProfileOverride;
     private PlayerMovesetController targetMoveset;
     private CameraFollowProfile previousActiveProfile;
+    private CameraFollowProfile deferredMovesetProfile;
+    private bool hasDeferredMovesetProfile;
 
     public CameraFollowProfile ActiveProfile => debugProfileOverride ? debugProfile :
+        hasDeferredMovesetProfile ? deferredMovesetProfile :
         targetMoveset != null && targetMoveset.Moveset != null
             ? targetMoveset.Moveset.CameraFollowProfile : null;
     public bool IsDebugProfileOverride => debugProfileOverride;
@@ -51,6 +54,37 @@ public sealed class CameraFollow : MonoBehaviour
         debugProfile = profile;
         debugProfileOverride = useOverride && profile != null;
         followTransitionActive = false;
+    }
+
+    public void NotifyMovesetChanged(PlayerMovesetDefinition nextMoveset)
+    {
+        CameraFollowProfile nextProfile = nextMoveset != null
+            ? nextMoveset.CameraFollowProfile : null;
+        hasDeferredMovesetProfile = false;
+        deferredMovesetProfile = null;
+        if (debugProfileOverride)
+        {
+            previousActiveProfile = debugProfile;
+            return;
+        }
+        if (nextProfile == previousActiveProfile)
+            return;
+
+        if (previousActiveProfile != null && nextProfile != null &&
+            activeFixedCameraZone == null && hasLastAppliedFollowSettings)
+            BeginProfileTransition(lastAppliedFollowSettings, nextMoveset);
+        else
+            followTransitionActive = false;
+
+        previousActiveProfile = nextProfile;
+    }
+
+    public void DeferMovesetChange()
+    {
+        if (debugProfileOverride || hasDeferredMovesetProfile)
+            return;
+        deferredMovesetProfile = ActiveProfile;
+        hasDeferredMovesetProfile = true;
     }
 
     // Fallback para movesets sem perfil atribuido.
@@ -85,6 +119,10 @@ public sealed class CameraFollow : MonoBehaviour
     private float ProfileYaw => ActiveProfile != null ? ActiveProfile.yaw : yaw;
     private float ProfilePitch => ActiveProfile != null ? ActiveProfile.pitch : pitch;
     private float ProfileFieldOfView => ActiveProfile != null ? Mathf.Clamp(ActiveProfile.fieldOfView, 1f, 179f) : baseFieldOfView;
+    private float ProfileSmoothTime => ActiveProfile != null
+        ? Mathf.Max(0f, ActiveProfile.followSmoothTime) : followSmoothTime;
+    private Vector3 ProfilePositionOffset => ActiveProfile != null
+        ? ActiveProfile.positionOffset : Vector3.zero;
 
     private PlayerCharacterController targetController;
     private CinemachineBrain brain;
@@ -113,6 +151,8 @@ public sealed class CameraFollow : MonoBehaviour
     private float followTransitionElapsed;
     private bool followTransitionActive;
     private float freeCameraYawOffset;
+    private FollowCameraSettings lastAppliedFollowSettings;
+    private bool hasLastAppliedFollowSettings;
 
     private struct FollowCameraSettings
     {
@@ -220,12 +260,6 @@ public sealed class CameraFollow : MonoBehaviour
     {
         if (!initialized)
             Initialize();
-        CameraFollowProfile activeProfile = ActiveProfile;
-        if (activeProfile != previousActiveProfile)
-        {
-            previousActiveProfile = activeProfile;
-            followTransitionActive = false;
-        }
         if (GamePauseController.IsPaused)
             return;
         if (fixedCameraActive)
@@ -493,8 +527,8 @@ public sealed class CameraFollow : MonoBehaviour
 
     private void ConfigureCinemachineComponents()
     {
-        thirdPersonFollow.Damping = Vector3.one * followSmoothTime;
-        thirdPersonFollow.ShoulderOffset = Vector3.zero;
+        thirdPersonFollow.Damping = Vector3.one * ProfileSmoothTime;
+        thirdPersonFollow.ShoulderOffset = ProfilePositionOffset;
         thirdPersonFollow.VerticalArmLength = 0f;
         // CinemachineThirdPersonFollow interpola ShoulderOffset.x de -x a +x
         // usando CameraSide. Em .5, o resultado e sempre zero, anulando o eixo
@@ -612,6 +646,8 @@ public sealed class CameraFollow : MonoBehaviour
         CameraEffectFrame effects = effectStack != null
             ? effectStack.Evaluate() : CameraEffectFrame.Identity;
         FollowCameraSettings settings = EvaluateFollowCameraSettings();
+        lastAppliedFollowSettings = settings;
+        hasLastAppliedFollowSettings = true;
 
         trackingPivot.rotation = Quaternion.Euler(
             settings.pitch + effects.pitchOffset,
@@ -647,8 +683,8 @@ public sealed class CameraFollow : MonoBehaviour
             {
                 yaw = ProfileYaw + freeCameraYawOffset,
                 pitch = ProfilePitch,
-                smoothTime = followSmoothTime,
-                positionOffset = Vector3.zero,
+                smoothTime = ProfileSmoothTime,
+                positionOffset = ProfilePositionOffset,
                 distance = ProfileDistance,
                 fieldOfView = ProfileFieldOfView
             };
@@ -695,13 +731,39 @@ public sealed class CameraFollow : MonoBehaviour
             {
                 yaw = ProfileYaw + freeCameraYawOffset,
                 pitch = ProfilePitch,
-                smoothTime = followSmoothTime,
-                positionOffset = Vector3.zero,
+                smoothTime = ProfileSmoothTime,
+                positionOffset = ProfilePositionOffset,
                 distance = ProfileDistance,
                 fieldOfView = ProfileFieldOfView
             };
         followTransitionDuration = blend.BlendTime;
         followTransitionCurve = blend.BlendCurve;
+        followTransitionElapsed = 0f;
+        followTransitionActive = followTransitionDuration > 0f;
+    }
+
+    private void BeginProfileTransition(FollowCameraSettings from,
+        PlayerMovesetDefinition nextMoveset)
+    {
+        followTransitionFrom = from;
+        CameraFollowProfile nextProfile = nextMoveset != null
+            ? nextMoveset.CameraFollowProfile : null;
+        followTransitionTo = new FollowCameraSettings
+        {
+            yaw = (nextProfile != null ? nextProfile.yaw : yaw) + freeCameraYawOffset,
+            pitch = nextProfile != null ? nextProfile.pitch : pitch,
+            smoothTime = nextProfile != null
+                ? Mathf.Max(0f, nextProfile.followSmoothTime) : followSmoothTime,
+            positionOffset = nextProfile != null
+                ? nextProfile.positionOffset : Vector3.zero,
+            distance = nextProfile != null ? Mathf.Max(.1f, nextProfile.distance) : distance,
+            fieldOfView = nextProfile != null
+                ? Mathf.Clamp(nextProfile.fieldOfView, 1f, 179f) : baseFieldOfView
+        };
+        float transitionDuration = nextMoveset != null
+            ? nextMoveset.CameraProfileTransitionDuration : 0f;
+        followTransitionDuration = Mathf.Max(0f, transitionDuration);
+        followTransitionCurve = null;
         followTransitionElapsed = 0f;
         followTransitionActive = followTransitionDuration > 0f;
     }
