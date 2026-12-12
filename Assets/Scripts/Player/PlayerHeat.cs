@@ -32,12 +32,21 @@ public class PlayerHeat : MonoBehaviour
         public readonly float HeatConsumed;
         public readonly float DamageMultiplier;
         public readonly float PoiseMultiplier;
+        public readonly float TimingMultiplier;
+        public readonly float ActiveTimingMultiplier;
+        public readonly float RecoveryTimingMultiplier;
 
-        public HeavyAttackCharge(float heatConsumed, float damageMultiplier, float poiseMultiplier)
+        public HeavyAttackCharge(float heatConsumed, float damageMultiplier,
+            float poiseMultiplier, float timingMultiplier = 1f,
+            float activeTimingMultiplier = 1f,
+            float recoveryTimingMultiplier = 1f)
         {
             HeatConsumed = heatConsumed;
             DamageMultiplier = damageMultiplier;
             PoiseMultiplier = poiseMultiplier;
+            TimingMultiplier = timingMultiplier;
+            ActiveTimingMultiplier = activeTimingMultiplier;
+            RecoveryTimingMultiplier = recoveryTimingMultiplier;
         }
     }
 
@@ -46,12 +55,24 @@ public class PlayerHeat : MonoBehaviour
 
     public float maxHeat => Settings.maxHeat;
 
-    private DamageScalingMode dealtDamageScaling => Settings.dealtDamageScaling;
-    private float damageMultiplierPerNotch => Settings.damageMultiplierPerNotch;
+    private PlayerMovesetDefinition ActiveMoveset
+    {
+        get
+        {
+            if (movesetController == null)
+                movesetController = GetComponent<PlayerMovesetController>();
+            return movesetController != null ? movesetController.Moveset : null;
+        }
+    }
+    private DamageScalingMode dealtDamageScaling => ActiveMoveset != null
+        ? ActiveMoveset.dealtDamageScaling : DamageScalingMode.Linear;
+    private float damageMultiplierPerNotch => ActiveMoveset != null
+        ? ActiveMoveset.damageMultiplierPerNotch : .5f;
     private DamageScalingMode receivedDamageScaling => Settings.receivedDamageScaling;
     private float receivedDamageMultiplierPerNotch => Settings.receivedDamageMultiplierPerNotch;
 
-    public float heatGeneratedPerDamageDealt => Settings.heatGeneratedPerDamageDealt;
+    public float heatGeneratedPerDamageDealt => ActiveMoveset != null
+        ? ActiveMoveset.heatGeneratedPerDamageDealt : .3f;
 
     public float passiveHeatCoolingAfterGainDelay => Settings.passiveHeatCoolingAfterGainDelay;
     public float initialPassiveHeatCoolingPerSecond => Settings.initialPassiveHeatCoolingPerSecond;
@@ -108,7 +129,7 @@ public class PlayerHeat : MonoBehaviour
     public float HeavyDamageMultiplier => GetHeavyDamageMultiplier();
     public float ReceivedDamageMultiplier => !IsHeatModeActive ? 1f :
         CalculateDamageMultiplier(GetHeavyPowerNotches(currentHeat),
-            receivedDamageMultiplierPerNotch < 0f ? damageMultiplierPerNotch : receivedDamageMultiplierPerNotch,
+            receivedDamageMultiplierPerNotch,
             receivedDamageScaling);
     public float HeavyPoiseMultiplier => GetHeavyPoiseMultiplier();
     public bool IsHeatModeActive
@@ -328,33 +349,31 @@ public class PlayerHeat : MonoBehaviour
         return CaptureHeavyAttackCharge();
     }
 
-    /// <summary>Gasta ate o dano base do ataque em Heat e escala apenas pela carga gasta.</summary>
-    public HeavyAttackCharge ConsumeHeatForHeavyAttack(float baseDamage)
+    /// <summary>Captura o poder do Heat atual e gasta ate o custo baseado no dano base.</summary>
+    public HeavyAttackCharge ConsumeHeatForHeavyAttack(float baseDamage,
+        float costMultiplier = 1f)
     {
         if (!IsHeatModeActive || IsRaging)
             return new HeavyAttackCharge(0f, 1f, 1f);
 
         float heatConsumed = Mathf.Min(Mathf.Max(0f, currentHeat),
-            Mathf.Max(0f, baseDamage));
+            Mathf.Max(0f, baseDamage) * Mathf.Max(0f, costMultiplier));
         if (heatConsumed <= 0f)
             return new HeavyAttackCharge(0f, 1f, 1f);
 
-        float notches = heatConsumed / HeatPerNotch;
-        float damageMultiplier = GetHeavyDamageMultiplier(notches);
-        float poiseMultiplier = GetHeavyPoiseMultiplier(notches);
+        float notches = GetHeavyPowerNotches(currentHeat);
+        HeavyAttackCharge charge = CreateHeavyAttackCharge(heatConsumed, notches);
         float previousHeat = currentHeat;
         currentHeat = Mathf.Max(0f, currentHeat - heatConsumed);
         PlayHeatNotchSounds(previousHeat, currentHeat);
-        return new HeavyAttackCharge(heatConsumed, damageMultiplier,
-            poiseMultiplier);
+        return charge;
     }
 
     /// <summary>Captura a escala Heavy no limite de Heat sem gastar recurso durante a explosao de Burn.</summary>
     public HeavyAttackCharge CaptureBurnExplosionCharge()
     {
         float notches = GetHeavyPowerNotches(MaxHeat);
-        return new HeavyAttackCharge(0f, GetHeavyDamageMultiplier(notches),
-            GetHeavyPoiseMultiplier(notches));
+        return CreateHeavyAttackCharge(0f, notches);
     }
 
     private HeavyAttackCharge CaptureHeavyAttackCharge()
@@ -365,22 +384,19 @@ public class PlayerHeat : MonoBehaviour
         {
             currentHeat = MaxHeat;
             float notches = MaxHeat / HeatPerNotch;
-            return new HeavyAttackCharge(0f, GetHeavyDamageMultiplier(notches),
-                GetHeavyPoiseMultiplier(notches));
+            return CreateHeavyAttackCharge(0f, notches);
         }
         float availablePositiveHeat = Mathf.Max(0f, currentHeat);
         float currentPowerNotch = GetHeavyPowerNotches(currentHeat);
-        float damageMultiplier = GetHeavyDamageMultiplier(currentPowerNotch);
-        float poiseMultiplier = GetHeavyPoiseMultiplier(currentPowerNotch);
         float heatConsumed = availablePositiveHeat;
         if (heatConsumed <= 0f)
-            return new HeavyAttackCharge(0f, damageMultiplier, poiseMultiplier);
+        return CreateHeavyAttackCharge(heatConsumed, currentPowerNotch);
 
         float previousHeat = currentHeat;
         currentHeat = Mathf.Max(0f, currentHeat - heatConsumed);
         PlayHeatNotchSounds(previousHeat, currentHeat);
 
-        return new HeavyAttackCharge(heatConsumed, damageMultiplier, poiseMultiplier);
+        return CreateHeavyAttackCharge(heatConsumed, currentPowerNotch);
     }
 
     public int CalculateHeavyDamage(int baseDamage, float damageMultiplier)
@@ -406,7 +422,8 @@ public class PlayerHeat : MonoBehaviour
 
     private float GetHeavyDamageMultiplier(float notch)
     {
-        return CalculateDamageMultiplier(notch, damageMultiplierPerNotch, dealtDamageScaling);
+        return CalculateDamageMultiplier(notch, damageMultiplierPerNotch,
+            dealtDamageScaling);
     }
 
     private static float CalculateDamageMultiplier(float notch, float coefficient,
@@ -434,10 +451,41 @@ public class PlayerHeat : MonoBehaviour
         return GetHeavyPoiseMultiplier(GetHeavyPowerNotches(currentHeat));
     }
 
-    private static float GetHeavyPoiseMultiplier(float notch)
+    private float GetHeavyPoiseMultiplier(float notch)
     {
-        return 1f + Mathf.Max(0f, notch) * .5f;
+        PlayerMovesetDefinition moveset = ActiveMoveset;
+        return (1f + Mathf.Max(0f, notch) * .5f) *
+            Mathf.Max(0f, moveset != null ? moveset.heavyPoiseMultiplier : 1f) *
+            GetHeatCurveMultiplier(moveset != null
+                ? moveset.heavyPoiseByHeatNotch : null, notch);
     }
+
+    private HeavyAttackCharge CreateHeavyAttackCharge(float heatConsumed,
+        float notches)
+    {
+        float damageMultiplier = GetHeavyDamageMultiplier(notches);
+        float poiseMultiplier = GetHeavyPoiseMultiplier(notches);
+        float timingCurve = GetHeatCurveMultiplier(
+            Settings.heavyTimingEfficiencyByHeatNotch, notches);
+        float windupEfficiency = Mathf.Clamp01(
+            Settings.heavyWindupTimingEfficiency * timingCurve);
+        float activeEfficiency = Mathf.Clamp01(
+            Settings.heavyActiveTimingEfficiency * timingCurve);
+        float recoveryEfficiency = Mathf.Clamp01(
+            Settings.heavyRecoveryTimingEfficiency * timingCurve);
+        float timing = 1f / Mathf.Max(.01f,
+            Mathf.Lerp(1f, damageMultiplier, windupEfficiency));
+        float activeTiming = 1f / Mathf.Max(.01f,
+            Mathf.Lerp(1f, damageMultiplier, activeEfficiency));
+        float recoveryTiming = 1f / Mathf.Max(.01f,
+            Mathf.Lerp(1f, damageMultiplier, recoveryEfficiency));
+        return new HeavyAttackCharge(heatConsumed, damageMultiplier,
+            poiseMultiplier, timing, activeTiming, recoveryTiming);
+    }
+
+    private static float GetHeatCurveMultiplier(AnimationCurve curve, float notches) =>
+        curve != null && curve.length > 0
+            ? Mathf.Max(0f, curve.Evaluate(notches)) : 1f;
 
     private static int GetHeatNotch(float value, float maximum)
     {

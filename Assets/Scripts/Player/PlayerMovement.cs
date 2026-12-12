@@ -7,6 +7,7 @@ public partial class PlayerMovement : MonoBehaviour
 {
     private const float DefaultDashImpulse = 12.8f;
     private const float DefaultDashCooldown = 1.3f;
+    private const float DashJumpDescentDragMultiplier = 2.375f;
     private const float GroundedDownwardBias = -2f;
     private const float EnemyGroundContactGracePeriod = .12f;
     private const float FloatContactTolerance = .4f;
@@ -183,6 +184,8 @@ public partial class PlayerMovement : MonoBehaviour
     private bool isDashJump;
     private WaterSensor waterSensor;
     private bool isStandardJump;
+    private bool debugFlyNoclip;
+    private bool debugFlyColliderWasEnabled;
     private bool isJumpAscending;
     private bool wasAirborne;
     private RecoveryCancelAction queuedRecoveryCancelAction;
@@ -255,6 +258,12 @@ public partial class PlayerMovement : MonoBehaviour
             CombatImpactSystem.IsGameplayFrozen(this))
             return;
 
+        if (debugFlyNoclip)
+        {
+            UpdateDebugFlyNoclip();
+            return;
+        }
+
         if (playerState != null && playerState.IsGrabbed())
             return;
 
@@ -311,6 +320,7 @@ public partial class PlayerMovement : MonoBehaviour
         UpdateVerticalVelocity();
         if (wasAirborne && IsFloatingOnWater && verticalVelocity <= 0f)
         {
+            CompletePlayerJumpHeightLog();
             if (movesetController != null)
                 movesetController.ResetAerialCombo();
             wasAirborne = false;
@@ -320,6 +330,56 @@ public partial class PlayerMovement : MonoBehaviour
         RotateTowardsMovement();
 
         MoveCharacter();
+        SampleJumpDistanceLog();
+    }
+
+    public void DebugSetFlyNoclip(bool enabled)
+    {
+        if (!Debug.isDebugBuild || controller == null || enabled == debugFlyNoclip)
+            return;
+
+        debugFlyNoclip = enabled;
+        if (controller.Collider != null)
+        {
+            if (enabled)
+            {
+                debugFlyColliderWasEnabled = controller.Collider.enabled;
+                controller.Collider.enabled = false;
+            }
+            else
+            {
+                controller.Collider.enabled = debugFlyColliderWasEnabled;
+                verticalVelocity = 0f;
+                wasAirborne = !IsGrounded;
+            }
+        }
+
+        pendingLocomotionDisplacement = Vector3.zero;
+        pendingExternalDisplacement = Vector3.zero;
+        hasPendingMovementCommit = false;
+        swingMovementQueued = false;
+    }
+
+    public bool DebugFlyNoclipEnabled => debugFlyNoclip;
+
+    private void UpdateDebugFlyNoclip()
+    {
+        Vector2 input = GameInput.Move;
+        Vector3 forward = cameraTransform != null ? cameraTransform.forward : transform.forward;
+        Vector3 right = cameraTransform != null ? cameraTransform.right : transform.right;
+        forward.y = 0f;
+        right.y = 0f;
+        forward.Normalize();
+        right.Normalize();
+        Vector3 direction = right * input.x + forward * input.y;
+        if (direction.sqrMagnitude > 1f) direction.Normalize();
+        float vertical = (GameInput.JumpHeld ? 1f : 0f) -
+            (GameInput.CrouchHeld ? 1f : 0f);
+        transform.position += (direction + Vector3.up * vertical) *
+            (speed * 2f) * Time.deltaTime;
+        DesiredDirection = direction;
+        if (direction.sqrMagnitude > .001f)
+            transform.rotation = Quaternion.LookRotation(direction);
     }
 
     private void LateUpdate()
@@ -328,10 +388,17 @@ public partial class PlayerMovement : MonoBehaviour
         // reinicia ao mudar de frame). Zera-lo aqui fazia frames sem commit,
         // como hitstop ou pausa, parecerem uma violacao de 'um Move por frame'.
         CommitMovement();
+        SamplePlayerJumpHeightLog();
     }
 
     private void OnDisable()
     {
+        if (debugFlyNoclip)
+        {
+            debugFlyNoclip = false;
+            if (controller != null && controller.Collider != null)
+                controller.Collider.enabled = debugFlyColliderWasEnabled;
+        }
         pendingLocomotionDisplacement = Vector3.zero;
         pendingExternalDisplacement = Vector3.zero;
         hasPendingMovementCommit = false;
@@ -502,7 +569,10 @@ public partial class PlayerMovement : MonoBehaviour
         dashCooldownTimer = GetDashCooldown();
 
         if (!dashStartedGrounded)
+        {
             hasUsedAirDash = true;
+            MarkAirDashInDistanceLog();
+        }
 
         isDashJump = false;
         BreakMomentumIfDashingOpposite();
@@ -562,6 +632,12 @@ public partial class PlayerMovement : MonoBehaviour
             RecoveryCancelAction.Jump;
 
         bool wasDashing = playerState.IsDashing();
+        if (wasDashing && !dashStartedGrounded)
+        {
+            inputBuffer.TryConsume(PlayerBufferedInput.Jump);
+            return;
+        }
+
         bool heavyStaggerExit = playerState.IsHeavyStaggered() &&
             playerHealth != null && playerHealth.CanExitHeavyStaggerEarly;
         bool canStartJump = (playerState.IsNormal() || playerState.IsSliding() ||
@@ -597,13 +673,27 @@ public partial class PlayerMovement : MonoBehaviour
             dashTimer = 0f;
             dashStartedGrounded = false;
             isDashJump = true;
+            BeginJumpDistanceLog(JumpDistanceKind.DashJump);
         }
         else if (!IsGrounded)
         {
-            // O pulo aereo comum e uma ferramenta precisa: ele zera a
-            // velocidade horizontal, ao contrario do Dash Jump.
-            horizontalVelocity = Vector3.zero;
+            // O pulo duplo preserva o momentum horizontal para evitar uma
+            // freada brusca; CalculateAirVelocity ainda permite corrigir a direcao.
             isDashJump = false;
+            if (playerJumpHeightLogActive)
+                RegisterSecondJumpHeightLog();
+            if (jumpDistanceLogActive)
+                MarkSecondJumpInDistanceLog();
+            else if (usesCoyoteTime)
+            {
+                BeginPlayerJumpHeightLog(PlayerJumpHeightKind.SingleJump);
+                BeginJumpDistanceLog(JumpDistanceKind.SingleJump);
+            }
+        }
+        else
+        {
+            BeginPlayerJumpHeightLog(PlayerJumpHeightKind.SingleJump);
+            BeginJumpDistanceLog(JumpDistanceKind.SingleJump);
         }
 
         // Pulo para fora da agua funda: impulso horizontal extra na direcao do
@@ -628,7 +718,9 @@ public partial class PlayerMovement : MonoBehaviour
         BeginJumpAscent(GetJumpHeight() + jumpHeightBonus);
         isStandardJump = true;
         isLaunched = false;
-        if (!usesCoyoteTime)
+        if (wasDashing)
+            jumpsUsed = GetMaximumJumpCount();
+        else if (!usesCoyoteTime)
             jumpsUsed++;
     }
 
@@ -684,8 +776,12 @@ public partial class PlayerMovement : MonoBehaviour
         }
 
         if (wasAirborne)
+        {
+            CompletePlayerJumpHeightLog();
+            CompleteJumpDistanceLog();
             if (movesetController != null)
                 movesetController.ResetAerialCombo();
+        }
         wasAirborne = false;
         if (verticalVelocity <= 0f && !isLaunched)
             isStandardJump = false;
@@ -1058,7 +1154,19 @@ public partial class PlayerMovement : MonoBehaviour
         }
 
         if (isDashJump)
-            return SteerHorizontalVelocity(horizontalVelocity);
+        {
+            Vector3 dashJumpVelocity = horizontalVelocity;
+            if (!isJumpAscending)
+            {
+                dashJumpVelocity = Vector3.MoveTowards(
+                    dashJumpVelocity,
+                    Vector3.zero,
+                    airDrag * DashJumpDescentDragMultiplier * Time.deltaTime
+                );
+            }
+
+            return SteerHorizontalVelocity(dashJumpVelocity);
+        }
 
         if (playerState.IsSliding())
             return CalculateSlideVelocity();
@@ -1600,6 +1708,7 @@ public partial class PlayerMovement : MonoBehaviour
         if (wasAirborne && verticalVelocity <= 0f &&
             (collisionFlags & CollisionFlags.Below) != 0)
         {
+            CompletePlayerJumpHeightLog();
             if (movesetController != null)
                 movesetController.ResetAerialCombo();
             wasAirborne = false;

@@ -61,6 +61,7 @@
             <ui:Button name="god-mode-button" text="GOD MODE: OFF" />
             <ui:Button name="combat-override-button" text="COMBAT OVERRIDE: NEUTRAL" />
             <ui:Button name="slow-motion-button" text="SLOW MOTION: OFF" />
+            <ui:Button name="fly-noclip-button" text="FLY + NOCLIP: OFF" />
         </ui:VisualElement>
         <ui:VisualElement class="debug-menu-row">
             <ui:FloatField name="debug-time-scale-input" label="Game time" value="0.25" />

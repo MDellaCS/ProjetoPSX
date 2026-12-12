@@ -15,7 +15,7 @@ public static class GameSaveService
     [Serializable]
     public sealed class SaveData
     {
-        public int version = 2;
+        public int version = 3;
         public int slotIndex = AutomaticSlotIndex;
         public string scenePath;
         public string spawnId;
@@ -24,6 +24,7 @@ public static class GameSaveService
         public double playedSeconds;
         public int currentHealth;
         public float currentHeat;
+        public string mechanismWeaponId;
         public int currentVitalOil;
         public int currency;
         public string[] keyItemIds = Array.Empty<string>();
@@ -380,6 +381,8 @@ public static class GameSaveService
             playedSeconds = savedPlayTimeBase + sessionPlayedSeconds,
             currentHealth = health != null ? health.CurrentHealth : 0,
             currentHeat = heat != null ? heat.CurrentHeat : 0f,
+            mechanismWeaponId = player.GetComponent<PlayerMovesetController>()
+                ?.GetLastMechanismWeaponId(),
             currentVitalOil = health != null ? health.CurrentVitalOil : 0,
             currency = wallet != null ? wallet.Current : 0,
             keyItemIds = KeyItemInventory.ExportCollectedIds(),
@@ -402,6 +405,9 @@ public static class GameSaveService
         wallet.RestoreSaveValue(data.currency);
         KeyItemInventory.RestoreCollectedIds(data.keyItemIds, data.acquiredItemIds, false);
         GameWorldSaveState.Restore(data.worldObjects);
+        if (!string.IsNullOrWhiteSpace(data.mechanismWeaponId) &&
+            player.TryGetComponent(out PlayerMovesetController movesetController))
+            movesetController.RestoreMechanismWeapon(data.mechanismWeaponId);
         if (!afterDeath && player.TryGetComponent(out PlayerHeat heat))
             heat.RestoreSaveState(data.currentHeat);
         if (player.TryGetComponent(out PlayerHealth health))
@@ -465,7 +471,8 @@ public static class GameSaveService
         try
         {
             SaveData data = JsonUtility.FromJson<SaveData>(json);
-            return data != null && (data.version == 1 || data.version == 2) && !string.IsNullOrWhiteSpace(data.scenePath) &&
+            return data != null && (data.version == 1 || data.version == 2 ||
+                data.version == 3) && !string.IsNullOrWhiteSpace(data.scenePath) &&
                 !double.IsNaN(data.playedSeconds) && !double.IsInfinity(data.playedSeconds) &&
                 data.playedSeconds >= 0d && data.playedSeconds <= 315537897599d &&
                 !float.IsNaN(data.currentHeat) && !float.IsInfinity(data.currentHeat)

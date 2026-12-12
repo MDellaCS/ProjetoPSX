@@ -114,7 +114,7 @@ public sealed class PlayerAttackResolver : MonoBehaviour
         if (poiseHit.CanReact && effects.launchUp && TryGetComponent(out PlayerSlideAttack slide))
             slide.HandleSlideLaunch(enemy);
         if (heat != null && heat.IsHeatModeActive &&
-            strike.generatesHeatOnHit)
+            runtime.GeneratesHeatOnHit)
             heat.AddHeat(dealt * heat.heatGeneratedPerDamageDealt);
         if (runtime.Definition.excludeFromRevolverMeter)
             combatStatus?.RegisterDamageDealtToEnemy();
@@ -185,7 +185,7 @@ public sealed class PlayerAttackResolver : MonoBehaviour
         }
 
         if (heat != null && heat.IsHeatModeActive &&
-            strike.generatesHeatOnHit)
+            runtime.GeneratesHeatOnHit)
         {
             heat.AddHeat(damage * heat.heatGeneratedPerDamageDealt);
         }

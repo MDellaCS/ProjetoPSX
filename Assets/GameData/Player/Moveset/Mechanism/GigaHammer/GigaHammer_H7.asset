@@ -21,7 +21,7 @@ MonoBehaviour:
   cooldownDuration: 0
   holdActiveUntilGrounded: 0
   groundedFollowupAttack: {fileID: 0}
-  baseDamage: 40
+  baseDamage: 35
   poiseMultiplier: 3
   allowMovementWhileAttacking: 0
   movementProfile: {fileID: 11400000, guid: 883eaca59be6c3d49ad04fc119625704, type: 2}
@@ -54,7 +54,7 @@ MonoBehaviour:
       m_PostInfinity: 2
       m_RotationOrder: 4
   damageFalloff:
-    enabled: 1
+    enabled: 0
     startDistance: 5
     endDistance: 8
     damageMultiplier:
@@ -87,7 +87,7 @@ MonoBehaviour:
   effects:
     launchDown: 0
     selfLaunchDown: 0
-    launchUp: 0
+    launchUp: 1
     launchForwards: 1
     launchBackwards: 0
     juggle: 0

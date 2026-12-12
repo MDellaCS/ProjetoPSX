@@ -5,6 +5,8 @@ using UnityEngine;
 public sealed class PlayerMovesetController : MonoBehaviour
 {
     private static PlayerMovesetDefinition lastRuntimeMoveset;
+    private static PlayerMovesetDefinition lastMechanismMoveset;
+    private const string DebugWeaponPreferenceKey = "ProjetoPSX.Debug.LastMechanismWeapon.v1";
     private readonly struct AttackGesture
     {
         public readonly PlayerAttackInput Input;
@@ -32,6 +34,7 @@ public sealed class PlayerMovesetController : MonoBehaviour
     private PlayerMovement movement;
     private PlayerState playerState;
     private PlayerHealth playerHealth;
+    private PlayerHeat heat;
     private PlayerMovesetCatalog catalog;
     private LocalLightEmitter lightEmitter;
     private string currentNodeId;
@@ -60,6 +63,7 @@ public sealed class PlayerMovesetController : MonoBehaviour
     private static void ResetRuntimeMoveset()
     {
         lastRuntimeMoveset = null;
+        lastMechanismMoveset = null;
     }
 
     private void Awake()
@@ -69,13 +73,20 @@ public sealed class PlayerMovesetController : MonoBehaviour
         movement = GetComponent<PlayerMovement>();
         playerState = GetComponent<PlayerState>();
         playerHealth = GetComponent<PlayerHealth>();
+        heat = GetComponent<PlayerHeat>();
         catalog = PlayerMovesetCatalog.Load();
         if (catalog != null && catalog.availableMovesets != null &&
             lastRuntimeMoveset != null &&
-            catalog.availableMovesets.Contains(lastRuntimeMoveset))
+            (catalog.availableMovesets.Contains(lastRuntimeMoveset) ||
+             lastRuntimeMoveset == catalog.humanMoveset))
             moveset = lastRuntimeMoveset;
+        else if (Debug.isDebugBuild && catalog != null &&
+            TryGetSavedMechanismMoveset(out PlayerMovesetDefinition savedWeapon))
+            moveset = savedWeapon;
         else if (catalog != null && catalog.startingMoveset != null)
             moveset = catalog.startingMoveset;
+        if (IsMechanismMoveset(moveset))
+            SetLastMechanismMoveset(moveset, Debug.isDebugBuild);
         lastRuntimeMoveset = moveset;
         ApplyMovesetLight();
         attacks.AttackStarted += OnAttackStarted;
@@ -114,36 +125,102 @@ public sealed class PlayerMovesetController : MonoBehaviour
         if (!Debug.isDebugBuild) return;
         if (catalog == null)
             catalog = PlayerMovesetCatalog.Load();
-        if (catalog == null || catalog.availableMovesets == null ||
-            catalog.availableMovesets.Count == 0)
+        if (catalog == null)
             return;
 
-        int currentIndex = catalog.availableMovesets.IndexOf(moveset);
-        for (int offset = 1; offset <= catalog.availableMovesets.Count; offset++)
-        {
-            int nextIndex = (currentIndex + offset) % catalog.availableMovesets.Count;
-            PlayerMovesetDefinition next = catalog.availableMovesets[nextIndex];
-            if (next == null || next == moveset)
-                continue;
-
-            // Limpa estado antes de cancelar, pois AttackFinished pode consumir
-            // um Node pendente imediatamente.
-            pendingNode = null;
-            pendingGesture = default;
-            currentNodeId = null;
-            currentGesture = default;
-            inputBuffer?.ClearBufferedInputs(ignoreNextFrame: true);
-            attacks?.CancelAttack();
-            moveset = next;
-            ApplyMovesetLight();
-            lastRuntimeMoveset = moveset;
-            if (TryGetComponent(out PlayerHealth health))
-                health.ResetHealthForResourceMode();
-            if (TryGetComponent(out PlayerHeat heat))
-                heat.ResetHeatForResourceMode();
+        PlayerMovesetDefinition next = IsHumanMoveset(moveset)
+            ? GetLastMechanismMoveset()
+            : catalog.humanMoveset;
+        if (next == null || next == moveset)
             return;
-        }
+
+        pendingNode = null;
+        pendingGesture = default;
+        currentNodeId = null;
+        currentGesture = default;
+        inputBuffer?.ClearBufferedInputs(ignoreNextFrame: true);
+        attacks?.CancelAttack();
+        moveset = next;
+        if (IsMechanismMoveset(moveset))
+            SetLastMechanismMoveset(moveset, true);
+        ApplyMovesetLight();
+        lastRuntimeMoveset = moveset;
+        if (TryGetComponent(out PlayerHealth health))
+            health.ResetHealthForResourceMode();
+        if (TryGetComponent(out PlayerHeat heat))
+            heat.ResetHeatForResourceMode();
     }
+
+    public string GetLastMechanismWeaponId() => GetLastMechanismMoveset()?.displayName;
+
+    public void RestoreMechanismWeapon(string weaponId)
+    {
+        if (catalog == null)
+            catalog = PlayerMovesetCatalog.Load();
+        PlayerMovesetDefinition weapon = FindMechanismMoveset(weaponId);
+        if (weapon == null)
+            return;
+        SetLastMechanismMoveset(weapon, Debug.isDebugBuild);
+        moveset = weapon;
+        lastRuntimeMoveset = moveset;
+        ApplyMovesetLight();
+        if (TryGetComponent(out PlayerHealth health))
+            health.ResetHealthForResourceMode();
+        if (TryGetComponent(out PlayerHeat heat))
+            heat.ResetHeatForResourceMode();
+    }
+
+    private PlayerMovesetDefinition GetLastMechanismMoveset()
+    {
+        if (catalog?.availableMovesets == null)
+            return null;
+        if (IsMechanismMoveset(lastMechanismMoveset) &&
+            catalog.availableMovesets.Contains(lastMechanismMoveset))
+            return lastMechanismMoveset;
+        if (TryGetSavedMechanismMoveset(out PlayerMovesetDefinition savedWeapon))
+            return savedWeapon;
+        if (IsMechanismMoveset(catalog.startingMoveset))
+            return catalog.startingMoveset;
+        return catalog.availableMovesets.Find(IsMechanismMoveset);
+    }
+
+    private bool TryGetSavedMechanismMoveset(
+        out PlayerMovesetDefinition savedWeapon)
+    {
+        savedWeapon = null;
+        return catalog != null && Debug.isDebugBuild &&
+            PlayerPrefs.HasKey(DebugWeaponPreferenceKey) &&
+            (savedWeapon = FindMechanismMoveset(
+                PlayerPrefs.GetString(DebugWeaponPreferenceKey))) != null;
+    }
+
+    private PlayerMovesetDefinition FindMechanismMoveset(string weaponId)
+    {
+        if (catalog?.availableMovesets == null ||
+            string.IsNullOrWhiteSpace(weaponId))
+            return null;
+        return catalog.availableMovesets.Find(candidate =>
+            IsMechanismMoveset(candidate) && candidate.displayName == weaponId);
+    }
+
+    private void SetLastMechanismMoveset(PlayerMovesetDefinition weapon,
+        bool persistDebugPreference)
+    {
+        if (!IsMechanismMoveset(weapon))
+            return;
+        lastMechanismMoveset = weapon;
+        if (!persistDebugPreference || !Debug.isDebugBuild)
+            return;
+        PlayerPrefs.SetString(DebugWeaponPreferenceKey, weapon.displayName);
+        PlayerPrefs.Save();
+    }
+
+    private bool IsHumanMoveset(PlayerMovesetDefinition candidate) =>
+        candidate != null && (candidate == catalog?.humanMoveset ||
+            candidate.usesHealthInsteadOfHeat);
+
+    private bool IsMechanismMoveset(PlayerMovesetDefinition candidate) =>
+        candidate != null && !IsHumanMoveset(candidate);
 
     private void ApplyMovesetLight()
     {
@@ -201,6 +278,28 @@ public sealed class PlayerMovesetController : MonoBehaviour
             FindContinuation(routeInput, heldBranch, heldBranch);
         PlayerMoveNode requestedNode = continuation ??
             (heldBranch ? null : FindEntry(routeInput));
+        if (input == PlayerAttackInput.Heavy && attacks.IsAttacking &&
+            moveset.HeavyInputUsesLightComboGraph &&
+            attacks.CurrentPhase == PlayerAttackPhase.Windup &&
+            attacks.CurrentAttack.Kind == PlayerAttackKind.Light)
+        {
+            if (!HasHeatForHeavyInput(attacks.CurrentAttack.Definition))
+            {
+                SfxAudio.PlayInvalidAction(transform.position);
+                PlayerHUDToolkit.ShakeHeatForInsufficientResource();
+                if (!heldBranch)
+                    inputBuffer.TryConsume(buffered);
+                return;
+            }
+            if (attacks.PromoteCurrentAttackToHeavy(
+                moveset.heavyInputHeatCostMultiplier))
+            {
+                currentGesture = gesture;
+                if (!heldBranch)
+                    inputBuffer.TryConsume(buffered);
+                return;
+            }
+        }
         if (requestedNode == null)
             return;
         if (attacks.IsAttacking && requestedNode?.attack != null &&
@@ -216,6 +315,18 @@ public sealed class PlayerMovesetController : MonoBehaviour
         if (requestedNode != null &&
             !attacks.CanStartAttack(requestedNode.attack))
         {
+            return;
+        }
+        bool requestsHeatHeavy = moveset.HeavyInputUsesLightComboGraph &&
+            input == PlayerAttackInput.Heavy &&
+            requestedNode?.attack != null &&
+            !HasHeatForHeavyInput(requestedNode.attack);
+        if (requestsHeatHeavy)
+        {
+            SfxAudio.PlayInvalidAction(transform.position);
+            PlayerHUDToolkit.ShakeHeatForInsufficientResource();
+            if (!heldBranch)
+                inputBuffer.TryConsume(buffered);
             return;
         }
         if (heldBranch && attacks.IsAttacking)
@@ -469,6 +580,7 @@ public sealed class PlayerMovesetController : MonoBehaviour
 
         weaponSwitchAttackInProgress = true;
         moveset = next;
+        SetLastMechanismMoveset(moveset, Debug.isDebugBuild);
         lastRuntimeMoveset = moveset;
         ApplyMovesetLight();
     }
@@ -527,6 +639,17 @@ public sealed class PlayerMovesetController : MonoBehaviour
         }
         currentGesture = gesture;
         return true;
+    }
+
+    private bool HasHeatForHeavyInput(PlayerAttackDefinition attack)
+    {
+        if (attack == null || heat == null || !heat.IsHeatModeActive ||
+            heat.IsRaging)
+            return true;
+
+        float requiredHeat = Mathf.Max(0f, attack.baseDamage) *
+            Mathf.Max(0f, moveset.heavyInputHeatCostMultiplier);
+        return heat.CurrentHeat >= requiredHeat;
     }
 
     public void ResetSequence()

@@ -16,14 +16,15 @@ MonoBehaviour:
   kind: 0
   context: 1
   windupDuration: 0.02
-  activeDuration: 0.15
+  activeDuration: 0.1
   recoveryDuration: 0.05
   cooldownDuration: 0
   holdActiveUntilGrounded: 0
+  groundedFollowupAttack: {fileID: 0}
   baseDamage: 3
   poiseMultiplier: 1
   allowMovementWhileAttacking: 0
-  movementProfile: {fileID: 11400000, guid: 726fc32666db41c3bae0b1a91738b02f, type: 2}
+  movementProfile: {fileID: 11400000, guid: 0c6a2beb09f3fbd4e9dd98fd09e3564b, type: 2}
   movement:
     forwardDistance: 0
     startNormalized: 0
@@ -81,6 +82,7 @@ MonoBehaviour:
       m_PostInfinity: 2
       m_RotationOrder: 4
   generatesHeatOnHit: 1
+  excludeFromRevolverMeter: 0
   usesExtendedArmHitbox: 1
   effects:
     launchDown: 0

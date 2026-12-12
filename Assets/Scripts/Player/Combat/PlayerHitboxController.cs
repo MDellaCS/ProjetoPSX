@@ -4,6 +4,9 @@ using UnityEngine;
 [DisallowMultipleComponent]
 public sealed class PlayerHitboxController : MonoBehaviour
 {
+    private const float SweepStepDistance = .1f;
+    private const int SweepMaxSteps = 48;
+
     [Tooltip("Arquivo com as configuracoes deste componente do jogador.")]
     [SerializeField] private PlayerHitboxControllerSettings settings;
     private PlayerHitboxControllerSettings Settings => settings != null ? settings : DefaultSettings;
@@ -116,7 +119,7 @@ public sealed class PlayerHitboxController : MonoBehaviour
         if (state.cycle != currentCycle) { state.valid = false; state.cycle = currentCycle; }
         int steps = 1;
         if (state.valid)
-            steps = CombatHitboxSweep.GetStepCount(state.position, center);
+            steps = GetSweepStepCount(state.position, center);
         Vector3 previousSampleCenter = state.valid
             ? state.position
             : GetInitialImpactDirectionReference(track, progress, center, rotation);
@@ -161,6 +164,10 @@ public sealed class PlayerHitboxController : MonoBehaviour
             });
         }
     }
+
+    private static int GetSweepStepCount(Vector3 previous, Vector3 current) =>
+        Mathf.Clamp(Mathf.CeilToInt(Vector3.Distance(previous, current) /
+            SweepStepDistance), 1, SweepMaxSteps);
 
     private void Query(PlayerAttackDefinition strike, PlayerHitboxTrackDefinition track,
         Vector3 center, Quaternion rotation, Vector3 a, Vector3 b,

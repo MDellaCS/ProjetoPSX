@@ -135,6 +135,26 @@ public sealed class PlayerAttackController : MonoBehaviour
             useBaseDamageHeatCost: useBaseDamageHeatCost);
     }
 
+    public bool PromoteCurrentAttackToHeavy(float heatCostMultiplier)
+    {
+        if (!IsAttacking || CurrentPhase != PlayerAttackPhase.Windup ||
+            CurrentAttack.Kind != PlayerAttackKind.Light)
+            return false;
+
+        PlayerMovesetDefinition moveset = movesetController != null
+            ? movesetController.Moveset : null;
+        float rotationSpeed = moveset != null
+            ? moveset.GetWindupActiveRotationSpeed(PlayerAttackKind.Heavy)
+            : CurrentAttack.WindupActiveRotationSpeed;
+        float windupProgress = CurrentPhaseProgress;
+        if (!CurrentAttack.PromoteToHeavy(heat, rotationSpeed,
+            heatCostMultiplier))
+            return false;
+
+        phaseTimer = CurrentAttack.WindupDuration * (1f - windupProgress);
+        return true;
+    }
+
     /// <summary>Inicia a definicao especial de grapple sem limitar o contexto ao chao/ar.</summary>
     public bool TryStartGrappleAttack(PlayerAttackDefinition definition)
     {
@@ -176,7 +196,8 @@ public sealed class PlayerAttackController : MonoBehaviour
             rotationSpeed, extendedArmRadius, extendedArmHeightOffset,
             isGrappleAttack,
             moveset != null ? moveset.ExtendedArmHitboxDamagePercent : 100f,
-            useBaseDamageHeatCost);
+            useBaseDamageHeatCost,
+            moveset != null ? moveset.heavyInputHeatCostMultiplier : 1f);
         RecordAttackStart(definition);
         groundedFollowupPending = definition.holdActiveUntilGrounded &&
             definition.groundedFollowupAttack != null &&

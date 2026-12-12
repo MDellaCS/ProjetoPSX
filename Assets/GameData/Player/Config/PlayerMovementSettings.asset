@@ -37,13 +37,13 @@ MonoBehaviour:
   steepSlopeMaximumSlideSpeed: 15
   gravity: -60
   terminalFallSpeed: 50
-  jumpHeight: 5
+  jumpHeight: 7.5
   coyoteTime: 0.12
   jumpDuration: 0.2
   jumpHoldGravityMultiplier: 0.2
   dashDuration: 0.3
-  airControl: 40
-  airMaxSpeedMultiplier: 1
-  airDrag: 8
+  airControl: 45
+  airMaxSpeedMultiplier: 1.1
+  airDrag: 7
   enemyHeadSeparationSpeed: 10
   interactionWeight: 5

@@ -5,6 +5,7 @@ using UnityEngine.UIElements;
 [RequireComponent(typeof(PanelRenderer))]
 public class PlayerHUDToolkit : MonoBehaviour
 {
+    private static PlayerHUDToolkit activeInstance;
     [Tooltip("PanelRenderer que desenha o PlayerHUD e seu filho visual PlayerHeatHUD.")]
     [SerializeField] private PanelRenderer panelRenderer;
     [Tooltip("Transform do jogador acompanhado por este HUD. Se vazio, procura o objeto com a tag Player.")]
@@ -96,9 +97,19 @@ public class PlayerHUDToolkit : MonoBehaviour
     private float heatLossValue, healthLossValue, vitalOilLossValue;
     private float heatLossAt, healthLossAt, vitalOilLossAt;
     private PlayerHealth subscribedHealth;
+    private float heatErrorShakeRemaining;
+    private const float HeatErrorShakeDuration = .32f;
+    private const float HeatErrorShakeAmplitude = 9f;
+
+    public static void ShakeHeatForInsufficientResource()
+    {
+        if (activeInstance != null)
+            activeInstance.heatErrorShakeRemaining = HeatErrorShakeDuration;
+    }
 
     private void Awake()
     {
+        activeInstance = this;
         if (panelRenderer == null)
             panelRenderer = GetComponent<PanelRenderer>();
         if (panelRenderer != null)
@@ -119,6 +130,8 @@ public class PlayerHUDToolkit : MonoBehaviour
 
     private void OnDestroy()
     {
+        if (activeInstance == this)
+            activeInstance = null;
         UnsubscribeHealth();
         if (panelRenderer != null)
             panelRenderer.UnregisterUIReloadCallback(HandleUIReload);
@@ -129,6 +142,7 @@ public class PlayerHUDToolkit : MonoBehaviour
 
     private void Update()
     {
+        UpdateHeatErrorShake();
         if (playerHeat == null || playerHealth == null || movesetController == null)
             ResolvePlayerComponents();
         bool usesHealth = movesetController != null && movesetController.UsesHealth;
@@ -175,6 +189,25 @@ public class PlayerHUDToolkit : MonoBehaviour
 
         UpdateThermometer();
         UpdateMultiplierPresentation();
+    }
+
+    private void UpdateHeatErrorShake()
+    {
+        if (heatThermometer == null)
+            return;
+        if (heatErrorShakeRemaining <= 0f)
+        {
+            heatThermometer.style.marginLeft = -thermometerPanelWidth * .5f;
+            return;
+        }
+
+        heatErrorShakeRemaining = Mathf.Max(0f,
+            heatErrorShakeRemaining - Time.unscaledDeltaTime);
+        float progress = 1f - heatErrorShakeRemaining / HeatErrorShakeDuration;
+        float offset = Mathf.Sin(progress * Mathf.PI * 18f) *
+            HeatErrorShakeAmplitude * (1f - progress);
+        heatThermometer.style.marginLeft =
+            -thermometerPanelWidth * .5f + offset;
     }
 
     private void UpdateDebugResourceValues(bool usesHealth)

@@ -160,9 +160,8 @@ public sealed class PlayerHeatSettingsEditor : PlayerSettingsEditor
     private static readonly Group[] groups =
     {
         new Group("Capacidade de Heat", "maxHeat"),
-        new Group("Dano causado", "dealtDamageScaling", "damageMultiplierPerNotch"),
+        new Group("Ataques Heavy: tempos", "heavyWindupTimingEfficiency", "heavyActiveTimingEfficiency", "heavyRecoveryTimingEfficiency", "heavyTimingEfficiencyByHeatNotch"),
         new Group("Dano recebido", "receivedDamageScaling", "receivedDamageMultiplierPerNotch"),
-        new Group("Ganho por ataque leve", "heatGeneratedPerDamageDealt"),
         new Group("Resfriamento passivo", "passiveHeatCoolingAfterGainDelay", "initialPassiveHeatCoolingPerSecond", "finalPassiveHeatCoolingPerSecond", "passiveHeatCoolingRampDuration", "passiveHeatCoolingRampExponent"),
         new Group("Burn", "burnPreExplosionDuration", "burnInitialStunDuration", "burningDuration", "burningHeatDescentCurve", "burnFinalStunDuration", "burnMovementSpeedMultiplier"),
         new Group("Explosao de Burn", "burnExplosionAttack"),

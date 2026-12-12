@@ -35,6 +35,10 @@ public sealed class SfxAudio : AudioModule<SfxAudioSettings>
         GetModule<SfxAudio>().PlayClip(clip, volume, 1f, Vector3.zero, 128);
     }
 
+    /// <summary>Reproduz o som global configurado para uma acao invalida.</summary>
+    public static void PlayInvalidAction(Vector3 position) =>
+        Play(CurrentSettings.invalidAction, position);
+
     /// <summary>Reproduz um SFX e devolve uma referencia que pode interrompe-lo sem afetar outras vozes.</summary>
     public static AudioPlaybackHandle PlayTracked(AudioCue cue, Vector3 position)
     {

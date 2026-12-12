@@ -149,6 +149,7 @@ public class PlayerDebugToolkitHUD : MonoBehaviour
     private Button godModeButton;
     private Button combatOverrideButton;
     private Button slowMotionButton;
+    private Button flyNoclipButton;
     private Button resetSaveButton;
     private float resetConfirmationExpiresAt;
     private VisualElement debugSubmenu;
@@ -207,6 +208,9 @@ public class PlayerDebugToolkitHUD : MonoBehaviour
 
         if (GameInput.DebugMenuPressed)
             SetDebugMenuVisible(!IsDebugMenuVisible);
+
+        if (GameInput.DebugFlyNoclipPressed)
+            ToggleFlyNoclip();
 
         UpdateDps();
         UpdateBpm();
@@ -282,6 +286,7 @@ public class PlayerDebugToolkitHUD : MonoBehaviour
         godModeButton = rootVisualElement.Q<Button>("god-mode-button");
         combatOverrideButton = rootVisualElement.Q<Button>("combat-override-button");
         slowMotionButton = rootVisualElement.Q<Button>("slow-motion-button");
+        flyNoclipButton = rootVisualElement.Q<Button>("fly-noclip-button");
         resetSaveButton = rootVisualElement.Q<Button>("reset-save-button");
         debugSubmenu = rootVisualElement.Q<VisualElement>("debug-submenu");
         debugSubmenuTitle = rootVisualElement.Q<Label>("debug-submenu-title");
@@ -840,6 +845,7 @@ public class PlayerDebugToolkitHUD : MonoBehaviour
         BindButton(root, "kill-player-button", KillPlayer);
         BindButton(root, "kill-player-immediately-button", KillPlayerImmediately);
         BindButton(root, "slow-motion-button", ToggleSlowMotion);
+        BindButton(root, "fly-noclip-button", ToggleFlyNoclip);
         BindButton(root, "debug-time-scale-apply", ApplyDebugTimeScale);
         BindButton(root, "debug-bpm-apply", ApplyDebugBpm);
         BindButton(root, "next-moveset-button", CycleMoveset);
@@ -1093,6 +1099,16 @@ public class PlayerDebugToolkitHUD : MonoBehaviour
         UpdateDebugActionLabels();
     }
 
+    private void ToggleFlyNoclip()
+    {
+        if (!Debug.isDebugBuild || playerMovement == null) return;
+        playerMovement.DebugSetFlyNoclip(!playerMovement.DebugFlyNoclipEnabled);
+        UpdateDebugActionLabels();
+        SetActionStatus(playerMovement.DebugFlyNoclipEnabled
+            ? "Fly + noclip enabled. Space: up; crouch: down."
+            : "Fly + noclip disabled.");
+    }
+
     private void ApplyDebugTimeScale()
     {
         if (!Debug.isDebugBuild || debugTimeScaleInput == null) return;
@@ -1176,6 +1192,10 @@ public class PlayerDebugToolkitHUD : MonoBehaviour
             slowMotionButton.text = GameDebugTimeScale.IsSlowMotion
                 ? $"RESET GAME TIME ({GameDebugTimeScale.CurrentScale:0.###}x)"
                 : "SLOW MOTION: OFF";
+        if (flyNoclipButton != null)
+            flyNoclipButton.text = "FLY + NOCLIP: " +
+                (playerMovement != null && playerMovement.DebugFlyNoclipEnabled
+                    ? "ON" : "OFF");
         if (resetSaveButton != null && Time.unscaledTime > resetConfirmationExpiresAt)
             resetSaveButton.text = "RESET GAME SAVE";
     }

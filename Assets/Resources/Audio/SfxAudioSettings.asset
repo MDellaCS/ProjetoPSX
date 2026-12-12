@@ -31,6 +31,7 @@ MonoBehaviour:
       pitch: 1.1225
       pitchVariation: 0
       priority: 128
+      spatialBlend: 0
     loss:
       clips:
       - {fileID: 8300000, guid: 7b6c20fcbc3fe5f409f4df7399187d9f, type: 3}
@@ -39,6 +40,7 @@ MonoBehaviour:
       pitch: 1.1225
       pitchVariation: 0
       priority: 128
+      spatialBlend: 0
   - gain:
       clips:
       - {fileID: 8300000, guid: 2750985d67757c44b82dea5033572e56, type: 3}
@@ -47,6 +49,7 @@ MonoBehaviour:
       pitch: 1.3348
       pitchVariation: 0
       priority: 128
+      spatialBlend: 0
     loss:
       clips:
       - {fileID: 8300000, guid: 7b6c20fcbc3fe5f409f4df7399187d9f, type: 3}
@@ -55,6 +58,7 @@ MonoBehaviour:
       pitch: 1.3348
       pitchVariation: 0
       priority: 128
+      spatialBlend: 0
   - gain:
       clips:
       - {fileID: 8300000, guid: 2750985d67757c44b82dea5033572e56, type: 3}
@@ -63,6 +67,7 @@ MonoBehaviour:
       pitch: 1.4983
       pitchVariation: 0
       priority: 128
+      spatialBlend: 0
     loss:
       clips:
       - {fileID: 8300000, guid: 7b6c20fcbc3fe5f409f4df7399187d9f, type: 3}
@@ -71,6 +76,7 @@ MonoBehaviour:
       pitch: 1.4983
       pitchVariation: 0
       priority: 128
+      spatialBlend: 0
   - gain:
       clips:
       - {fileID: 8300000, guid: 2750985d67757c44b82dea5033572e56, type: 3}
@@ -79,6 +85,7 @@ MonoBehaviour:
       pitch: 1.6818
       pitchVariation: 0
       priority: 128
+      spatialBlend: 0
     loss:
       clips:
       - {fileID: 8300000, guid: 7b6c20fcbc3fe5f409f4df7399187d9f, type: 3}
@@ -87,6 +94,7 @@ MonoBehaviour:
       pitch: 1.6818
       pitchVariation: 0
       priority: 128
+      spatialBlend: 0
   - gain:
       clips:
       - {fileID: 8300000, guid: 2750985d67757c44b82dea5033572e56, type: 3}
@@ -95,6 +103,7 @@ MonoBehaviour:
       pitch: 2
       pitchVariation: 0
       priority: 128
+      spatialBlend: 0
     loss:
       clips:
       - {fileID: 8300000, guid: 7b6c20fcbc3fe5f409f4df7399187d9f, type: 3}
@@ -103,6 +112,7 @@ MonoBehaviour:
       pitch: 2
       pitchVariation: 0
       priority: 128
+      spatialBlend: 0
   - gain:
       clips:
       - {fileID: 8300000, guid: 2750985d67757c44b82dea5033572e56, type: 3}
@@ -111,6 +121,7 @@ MonoBehaviour:
       pitch: 2.2449
       pitchVariation: 0
       priority: 128
+      spatialBlend: 0
     loss:
       clips:
       - {fileID: 8300000, guid: 7b6c20fcbc3fe5f409f4df7399187d9f, type: 3}
@@ -119,6 +130,7 @@ MonoBehaviour:
       pitch: 2.2449
       pitchVariation: 0
       priority: 128
+      spatialBlend: 0
   - gain:
       clips:
       - {fileID: 8300000, guid: 2750985d67757c44b82dea5033572e56, type: 3}
@@ -127,6 +139,7 @@ MonoBehaviour:
       pitch: 2.6697
       pitchVariation: 0
       priority: 128
+      spatialBlend: 0
     loss:
       clips:
       - {fileID: 8300000, guid: 7b6c20fcbc3fe5f409f4df7399187d9f, type: 3}
@@ -135,6 +148,7 @@ MonoBehaviour:
       pitch: 2.6697
       pitchVariation: 0
       priority: 128
+      spatialBlend: 0
   - gain:
       clips:
       - {fileID: 8300000, guid: 2750985d67757c44b82dea5033572e56, type: 3}
@@ -143,6 +157,7 @@ MonoBehaviour:
       pitch: 2.9966
       pitchVariation: 0
       priority: 128
+      spatialBlend: 0
     loss:
       clips:
       - {fileID: 8300000, guid: 7b6c20fcbc3fe5f409f4df7399187d9f, type: 3}
@@ -151,6 +166,7 @@ MonoBehaviour:
       pitch: 2.9966
       pitchVariation: 0
       priority: 128
+      spatialBlend: 0
   - gain:
       clips:
       - {fileID: 8300000, guid: 2750985d67757c44b82dea5033572e56, type: 3}
@@ -159,6 +175,7 @@ MonoBehaviour:
       pitch: 3.3636
       pitchVariation: 0
       priority: 128
+      spatialBlend: 0
     loss:
       clips:
       - {fileID: 8300000, guid: 7b6c20fcbc3fe5f409f4df7399187d9f, type: 3}
@@ -167,6 +184,7 @@ MonoBehaviour:
       pitch: 3.3636
       pitchVariation: 0
       priority: 128
+      spatialBlend: 0
   - gain:
       clips:
       - {fileID: 8300000, guid: 2750985d67757c44b82dea5033572e56, type: 3}
@@ -175,6 +193,7 @@ MonoBehaviour:
       pitch: 4
       pitchVariation: 0
       priority: 128
+      spatialBlend: 0
     loss:
       clips:
       - {fileID: 8300000, guid: 7b6c20fcbc3fe5f409f4df7399187d9f, type: 3}
@@ -183,6 +202,7 @@ MonoBehaviour:
       pitch: 4
       pitchVariation: 0
       priority: 128
+      spatialBlend: 0
   heatFallClip: {fileID: 8300000, guid: 547f9b4d25a2e9f4493ee6721101f208, type: 3}
   heatRiseClips:
   - {fileID: 8300000, guid: 4094e0e175bf0f64c95fba57676996a7, type: 3}
@@ -210,6 +230,7 @@ MonoBehaviour:
       pitch: 1
       pitchVariation: 0
       priority: 128
+      spatialBlend: 0
     genericHit:
       clips:
       - {fileID: 8300000, guid: 729bf64523bd709419856a0b2e46ba55, type: 3}
@@ -220,6 +241,7 @@ MonoBehaviour:
       pitch: 1
       pitchVariation: 0
       priority: 96
+      spatialBlend: 0
     fabricHit:
       clips: []
       volume: 1
@@ -227,6 +249,7 @@ MonoBehaviour:
       pitch: 1
       pitchVariation: 0
       priority: 128
+      spatialBlend: 0
     metalHit:
       clips: []
       volume: 1
@@ -234,6 +257,7 @@ MonoBehaviour:
       pitch: 1
       pitchVariation: 0
       priority: 128
+      spatialBlend: 0
     glassHit:
       clips: []
       volume: 1
@@ -241,6 +265,7 @@ MonoBehaviour:
       pitch: 1
       pitchVariation: 0
       priority: 128
+      spatialBlend: 0
     stoneHit:
       clips: []
       volume: 1
@@ -248,6 +273,7 @@ MonoBehaviour:
       pitch: 1
       pitchVariation: 0
       priority: 128
+      spatialBlend: 0
   playerHeavyAttack:
     attackStart:
       clips:
@@ -261,14 +287,16 @@ MonoBehaviour:
       pitch: 1
       pitchVariation: 0
       priority: 128
+      spatialBlend: 0
     genericHit:
       clips:
-      - {fileID: 8300000, guid: 08a671e30506fdd48acd44725941ead8, type: 3}
-      volume: 0.51
+      - {fileID: 8300000, guid: a1ae0f7f850f7734ebabe5c179e395ae, type: 3}
+      volume: 0.12
       volumeVariation: 0
-      pitch: 1
-      pitchVariation: 0.14
+      pitch: 0.6
+      pitchVariation: 0
       priority: 88
+      spatialBlend: 0
     fabricHit:
       clips: []
       volume: 1
@@ -276,6 +304,7 @@ MonoBehaviour:
       pitch: 1
       pitchVariation: 0
       priority: 128
+      spatialBlend: 0
     metalHit:
       clips: []
       volume: 1
@@ -283,6 +312,7 @@ MonoBehaviour:
       pitch: 1
       pitchVariation: 0
       priority: 128
+      spatialBlend: 0
     glassHit:
       clips: []
       volume: 1
@@ -290,6 +320,7 @@ MonoBehaviour:
       pitch: 1
       pitchVariation: 0
       priority: 128
+      spatialBlend: 0
     stoneHit:
       clips: []
       volume: 1
@@ -297,6 +328,7 @@ MonoBehaviour:
       pitch: 1
       pitchVariation: 0
       priority: 128
+      spatialBlend: 0
   playerHurt:
     clips:
     - {fileID: 8300000, guid: 65200ad6ce1174a4e8851195879567b6, type: 3}
@@ -305,6 +337,16 @@ MonoBehaviour:
     pitch: 1
     pitchVariation: 0
     priority: 80
+    spatialBlend: 0
+  invalidAction:
+    clips:
+    - {fileID: 8300000, guid: 96e8fccfa5162a14d988e8832fd364bd, type: 3}
+    volume: 0.16
+    volumeVariation: 0
+    pitch: 1
+    pitchVariation: 0
+    priority: 128
+    spatialBlend: 0
   playerFootstep:
     clips:
     - {fileID: 8300000, guid: 2a6b5d16d3ed2524cb1a4467be16631a, type: 3}
@@ -313,6 +355,7 @@ MonoBehaviour:
     pitch: 1
     pitchVariation: 0.025
     priority: 160
+    spatialBlend: 0
   enemyFootstep:
     clips:
     - {fileID: 8300000, guid: 8e001351cd7065543a068386cde4c960, type: 3}
@@ -321,3 +364,4 @@ MonoBehaviour:
     pitch: 1
     pitchVariation: 0.05
     priority: 160
+    spatialBlend: 0

@@ -69,6 +69,16 @@ public sealed class PlayerMovesetDefinition : ScriptableObject
     public LocalLightProfile LightProfile => lightProfile;
     [Tooltip("Substitui o Heat global por Health neste moveset e desativa o pity mechanic, como no modo Human.")]
     public bool usesHealthInsteadOfHeat;
+    [Tooltip("Formato do aumento de dano dos ataques Heavy conforme os notches de Heat gastos.")]
+    public PlayerHeat.DamageScalingMode dealtDamageScaling = PlayerHeat.DamageScalingMode.Linear;
+    [Tooltip("Coeficiente do aumento de dano Heavy por notch de Heat, segundo o formato escolhido.")]
+    [Min(0f)] public float damageMultiplierPerNotch = .5f;
+    [Tooltip("Multiplicador global do poise de ataques Heavy deste moveset, antes do bonus por notch.")]
+    [Min(0f)] public float heavyPoiseMultiplier = 1f;
+    [Tooltip("Curva que multiplica o poise Heavy conforme os notches de Heat gastos. X representa notches; Y multiplica o poise.")]
+    public AnimationCurve heavyPoiseByHeatNotch = AnimationCurve.Linear(0f, 1f, 10f, 1f);
+    [Tooltip("Heat gerado por cada ponto de dano causado por ataques leves deste moveset marcados para gerar Heat.")]
+    [Min(0f)] public float heatGeneratedPerDamageDealt = .3f;
     [Tooltip("Ataque executado automaticamente durante o slide deste moveset. Vazio deixa o slide sem ataque.")]
     public PlayerAttackDefinition slideAttack;
     [Tooltip("Ataque com dano e hitbox executado ao trocar para outra arma a partir deste moveset. A troca de moveset ocorre assim que o ataque comeca.")]
@@ -78,6 +88,8 @@ public sealed class PlayerMovesetDefinition : ScriptableObject
     [Tooltip("Faz os cliques direitos usarem o mesmo grafo de combo dos cliques esquerdos, escolhendo a versao Heavy a cada golpe e gastando Heat proporcional ao dano base.")]
     [SerializeField] private bool heavyInputUsesLightComboGraph;
     public bool HeavyInputUsesLightComboGraph => heavyInputUsesLightComboGraph;
+    [Tooltip("Multiplicador do Heat gasto por dano base nos golpes iniciados pelo clique direito. 1 gasta ate o dano base; 0 nao gasta Heat.")]
+    [Min(0f)] public float heavyInputHeatCostMultiplier = 1f;
     [Tooltip("Multiplicador da velocidade de caminhada base do PlayerMovement para este moveset. 1 mantem a velocidade base; valores menores ou maiores ajustam apenas este moveset.")]
     [Min(0f)] public float movementSpeedMultiplier = 1f;
     [Tooltip("Multiplicador da aceleracao base do PlayerMovement para este moveset. 1 mantem a aceleracao base; valores maiores fazem a velocidade responder mais rapido ao comando.")]

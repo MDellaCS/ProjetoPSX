@@ -5,18 +5,19 @@ public sealed class PlayerHeatSettings : ScriptableObject, ISerializationCallbac
 {
     [Tooltip("Limite positivo inicial de Heat, antes dos upgrades. Cada 10 Heat equivale a um notch de poder; Carga adiciona capacidade acima deste limite.")]
     [Min(1f)] public float maxHeat = 100f;
-    [Tooltip("Formato do aumento de dano causado por pesados conforme os notches de Heat. Linear usa n, quadratico n ao quadrado, cubico n ao cubo e exponencial 2 elevado a n menos 1.")]
-    public PlayerHeat.DamageScalingMode dealtDamageScaling = PlayerHeat.DamageScalingMode.Linear;
-    [Tooltip("Coeficiente do aumento de dano causado por ataques pesados. Multiplica o resultado do modo de escalonamento escolhido; no modo linear, 0,5 resulta em 2x com dois notches.")]
-    [InspectorName("Dano causado por notch")]
-    [Min(0f)] public float damageMultiplierPerNotch = .5f;
+    [Tooltip("Quanto o multiplicador de dano reduz Windup. 0 ignora Heat; 0,5 aplica metade da reducao calculada; 1 aplica a reducao completa.")]
+    [Range(0f, 1f)] public float heavyWindupTimingEfficiency = .5f;
+    [Tooltip("Fracao da reducao de Windup/Recovery aplicada ao tempo Active. 0 nao reduz Active; 0,5 aplica metade da mesma reducao.")]
+    [Range(0f, 1f)] public float heavyActiveTimingEfficiency = .5f;
+    [Tooltip("Quanto o multiplicador de dano reduz Recovery. 0 ignora Heat; 0,5 aplica metade da reducao calculada; 1 aplica a reducao completa.")]
+    [Range(0f, 1f)] public float heavyRecoveryTimingEfficiency = .5f;
+    [Tooltip("Curva que ajusta a eficiencia temporal do Heat por notches gastos. X representa notches; Y multiplica as eficiencias de Windup, Recovery e Active.")]
+    public AnimationCurve heavyTimingEfficiencyByHeatNotch = AnimationCurve.Linear(0f, 1f, 10f, 1f);
     [Tooltip("Formato do aumento de dano recebido conforme os notches de Heat. Linear usa n, quadratico n ao quadrado, cubico n ao cubo e exponencial 2 elevado a n menos 1.")]
     public PlayerHeat.DamageScalingMode receivedDamageScaling = PlayerHeat.DamageScalingMode.Linear;
-    [Tooltip("Coeficiente do aumento de dano recebido. Multiplica o resultado do modo de escalonamento escolhido; no modo linear, 0,5 resulta em 2x com dois notches.")]
+    [Tooltip("Coeficiente do aumento de dano recebido por notch, segundo o formato escolhido.")]
     [InspectorName("Dano recebido por notch")]
-    [Min(0f)] public float receivedDamageMultiplierPerNotch = -1f;
-    [Tooltip("Heat gerado por cada ponto de dano realmente retirado da vida do inimigo por um ataque leve marcado para gerar Heat.")]
-    [Min(0f)] public float heatGeneratedPerDamageDealt = .3f;
+    [Min(0f)] public float receivedDamageMultiplierPerNotch = .5f;
     [Tooltip("Tempo minimo desde o ultimo ganho de Heat, ou desde sair de combate, antes que o resfriamento passivo possa comecar. Enquanto em combate, este tempo fica travado e nao comeca a contar.")]
     [Min(0f)] public float passiveHeatCoolingAfterGainDelay = 3f;
     [Tooltip("Heat removido por segundo no inicio do resfriamento, apos o Start Delay.")]
@@ -45,7 +46,6 @@ public sealed class PlayerHeatSettings : ScriptableObject, ISerializationCallbac
 
     public void OnAfterDeserialize()
     {
-        if (receivedDamageMultiplierPerNotch < 0f)
-            receivedDamageMultiplierPerNotch = Mathf.Max(0f, damageMultiplierPerNotch);
+        heavyTimingEfficiencyByHeatNotch ??= AnimationCurve.Linear(0f, 1f, 10f, 1f);
     }
 }

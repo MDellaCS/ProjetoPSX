@@ -126,6 +126,16 @@ public static class GameInput
         }
     }
 
+    public static bool DebugFlyNoclipPressed
+    {
+        get
+        {
+            if (!Debug.isDebugBuild || LoadingScreenHUD.BlocksGameplayInput)
+                return false;
+            return Keyboard.current != null && Keyboard.current.f5Key.wasPressedThisFrame;
+        }
+    }
+
     public static bool UIClickPressed
     {
         get

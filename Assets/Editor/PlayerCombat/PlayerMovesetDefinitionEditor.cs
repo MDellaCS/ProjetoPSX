@@ -15,6 +15,14 @@ public sealed class PlayerMovesetDefinitionEditor : Editor
         DrawField("lightProfile");
         DrawField("usesHealthInsteadOfHeat");
 
+        EditorGUILayout.Space();
+        EditorGUILayout.LabelField("Heat e dano", EditorStyles.boldLabel);
+        DrawField("dealtDamageScaling");
+        DrawField("damageMultiplierPerNotch");
+        DrawField("heavyPoiseMultiplier");
+        DrawField("heavyPoiseByHeatNotch");
+        DrawField("heatGeneratedPerDamageDealt");
+
         MovesetUsage usage = GetUsage();
 
         EditorGUILayout.Space();
@@ -49,6 +57,7 @@ public sealed class PlayerMovesetDefinitionEditor : Editor
         {
             DrawField("weaponSwitchAttack");
             DrawField("heavyInputUsesLightComboGraph");
+            DrawField("heavyInputHeatCostMultiplier");
         }
         EditorGUILayout.EndFoldoutHeaderGroup();
 

@@ -91,6 +91,8 @@ public sealed class SfxAudioSettings : AudioModuleSettings
     public GameplayAttackAudioSet playerHeavyAttack = new();
     [Tooltip("Som tocado quando o jogador recebe um golpe de inimigo.")]
     public AudioCue playerHurt = new();
+    [Tooltip("Som global de acao invalida ou recurso insuficiente, reutilizavel por qualquer sistema de gameplay.")]
+    public AudioCue invalidAction = new();
     [Tooltip("Som de passos do jogador enquanto caminha no chao.")]
     public AudioCue playerFootstep = new();
 

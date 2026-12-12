@@ -16,10 +16,39 @@ MonoBehaviour:
   cameraFollowProfile: {fileID: 11400000, guid: db87a5e7bc4c493cb2f5d57669b004dc, type: 2}
   lightProfile: {fileID: 11400000, guid: fee44bc3042e29d488b9274d4bd98917, type: 2}
   usesHealthInsteadOfHeat: 0
+  dealtDamageScaling: 1
+  damageMultiplierPerNotch: 0.2
+  heavyPoiseMultiplier: 1
+  heavyPoiseByHeatNotch:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 1
+      value: 1
+      inSlope: 2
+      outSlope: 2
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  heatGeneratedPerDamageDealt: 0.2
   slideAttack: {fileID: 11400000, guid: 3f2c125bf55c4183af0d06e68182f856, type: 2}
   weaponSwitchAttack: {fileID: 11400000, guid: 8cf497e92d4a4cf3a29a923226fd58f0, type: 2}
   heavyInputUsesLightComboGraph: 1
-  movementSpeedMultiplier: 0.68
+  heavyInputHeatCostMultiplier: 2
+  movementSpeedMultiplier: 0.7
   accelerationMultiplier: 0.3
   releaseDecelerationMultiplier: 0.3
   reverseDecelerationMultiplier: 0.3
@@ -31,7 +60,7 @@ MonoBehaviour:
   allowJump: 1
   allowAirDash: 0
   jumpHeightMultiplier: 1
-  jumpDurationMultiplier: 0.9
+  jumpDurationMultiplier: 1
   dashImpulse: 9
   dashCooldown: 1
   attackMovementSpeedPercent: 33

@@ -720,6 +720,15 @@ public sealed class CameraFollow : MonoBehaviour
             // descer junto com o encolhimento.
             if (targetMovement == null)
                 target.TryGetComponent(out targetMovement);
+            if (targetMovement != null && targetMovement.DebugFlyNoclipEnabled)
+            {
+                float flyHeight = targetController.height *
+                    Mathf.Abs(target.lossyScale.y);
+                Vector3 flyCenter = target.TransformPoint(targetController.center);
+                float flyHeightOffset = flyHeight *
+                    (targetHeightOffsetPercent / 100f);
+                return flyCenter + Vector3.up * flyHeightOffset;
+            }
             float standingHeight = bounds.size.y *
                 (targetMovement != null ? targetMovement.StandingHeightRatio : 1f);
             Vector3 standingCenter = new(bounds.center.x,
