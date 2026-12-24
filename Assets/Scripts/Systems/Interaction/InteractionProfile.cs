@@ -18,6 +18,7 @@ public enum InteractionAreaShape
 /// O comportamento continua no InteractableBase que consome o perfil.
 /// </summary>
 [CreateAssetMenu(fileName = "InteractionProfile", menuName = "Projeto PSX/Interaction/Profile")]
+[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 public sealed class InteractionProfile : ScriptableObject
 {
     private static readonly Dictionary<int, InteractionProfile> runtimeDefaults = new();
@@ -166,3 +167,4 @@ public sealed class InteractionProfile : ScriptableObject
         dialogueLeaveAreaScale = Mathf.Max(1f, dialogueLeaveAreaScale);
     }
 }
+

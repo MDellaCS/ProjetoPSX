@@ -3,6 +3,7 @@ using UnityEngine;
 
 /// <summary>Vida, Poise, Stagger, morte e feedback de dano do inimigo.</summary>
 [DisallowMultipleComponent]
+[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 public sealed class EnemyHealth : MonoBehaviour
 {
     private const float UnkillableHealthRegenPerSecond = 10000f;
@@ -527,3 +528,4 @@ public sealed class EnemyHealth : MonoBehaviour
         }
     }
 }
+

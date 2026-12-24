@@ -4,6 +4,7 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 
 /// <summary>Armazena cinco campanhas manuais e um checkpoint automatico isolado.</summary>
+[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 public static class GameSaveService
 {
     public const int ManualSlotCount = 5;
@@ -530,3 +531,4 @@ public sealed class PlayerUpgradeSaveEntry
     public string id;
     public int level;
 }
+

@@ -2,6 +2,7 @@ using UnityEngine;
 
 /// <summary>Ferramenta opcional de autoria; nao participa da simulacao.</summary>
 [ExecuteAlways]
+[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 public sealed class PlayerAttackPreview : MonoBehaviour
 {
     private static PlayerAttackPreview editorTarget;
@@ -314,3 +315,4 @@ internal static class AttackPreviewGrid
         Gizmos.color = previousColor;
     }
 }
+

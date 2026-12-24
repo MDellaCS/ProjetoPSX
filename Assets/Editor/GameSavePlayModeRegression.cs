@@ -11,6 +11,7 @@ using UnityEngine.UIElements;
 
 /// <summary>Regressao opt-in com Bootstrap real, preservando preferencias e cenas do usuario.</summary>
 [InitializeOnLoad]
+[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 public static class GameSavePlayModeRegression
 {
     private const string Pending = "GameSavePlayModeRegression.Pending";
@@ -306,3 +307,4 @@ public static class GameSavePlayModeRegression
 
     [Serializable] private sealed class Levels { public PlayerUpgradeSaveEntry[] entries; }
 }
+

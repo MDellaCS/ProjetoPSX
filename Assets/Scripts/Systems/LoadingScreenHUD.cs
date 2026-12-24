@@ -9,6 +9,7 @@ using UnityEngine.UIElements;
 [DefaultExecutionOrder(-32000)]
 [DisallowMultipleComponent]
 [RequireComponent(typeof(PanelRenderer))]
+[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 public sealed class LoadingScreenHUD : MonoBehaviour
 {
     private const string LayoutResource = "LoadingScreenHUD/LoadingScreenHUD";
@@ -361,3 +362,4 @@ public sealed class LoadingScreenHUD : MonoBehaviour
         HideAfterSceneReady();
     }
 }
+

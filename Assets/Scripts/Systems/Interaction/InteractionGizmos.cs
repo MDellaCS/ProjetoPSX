@@ -44,6 +44,17 @@ public static class InteractionGizmos
         Gizmos.matrix = previous;
     }
 
+    /// <summary>Esfera de alcance preenchida com contorno, usando o padrÃ£o visual das interaÃ§Ãµes.</summary>
+    public static void DrawSphere(Vector3 center, float radius, Color fill, Color line)
+    {
+        if (radius <= 0f) return;
+
+        Gizmos.color = fill;
+        Gizmos.DrawSphere(center, radius);
+        Gizmos.color = line;
+        Gizmos.DrawWireSphere(center, radius);
+    }
+
     /// <summary>Caixa preenchida com contorno, no espaco atual de Gizmos.matrix.</summary>
     public static void DrawBox(Vector3 center, Vector3 size, Color fill, Color line)
     {
@@ -62,6 +73,7 @@ public enum DebugGizmoGroup { Interaction, Lights, Camera, Water, World, Encount
     DebugHud, EnemyAggression, PlayerCurrentAttack, PlayerAttackBpm, EnemyHealth, EnemyGrab,
     PlayerMoveset }
 
+[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 public static class DebugGizmoSettings
 {
     private static readonly System.Collections.Generic.Dictionary<DebugGizmoGroup, bool> values = new();
@@ -110,3 +122,4 @@ public static class DebugGizmoSettings
         PlayerPrefs.Save();
     }
 }
+

@@ -2,6 +2,7 @@ using UnityEngine;
 using UnityEngine.Rendering;
 
 /// <summary>Sincroniza a fog com o ambiente ativo antes da renderizacao.</summary>
+[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 public static class FogRuntime
 {
     private const int CurveSamples = 128;
@@ -121,3 +122,4 @@ public static class FogRuntime
         Shader.SetGlobalVector(WindId, new Vector4(wind.x,wind.y,wind.z,0));
     }
 }
+

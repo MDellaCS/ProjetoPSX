@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>Reserva ataques exclusivos por tipo e os inicia apos alguns frames.</summary>
+[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 public static class EnemySpecialAttackQueue
 {
     private sealed class Reservation
@@ -150,3 +151,4 @@ public static class EnemySpecialAttackQueue
             reservations.Remove(attackType);
     }
 }
+

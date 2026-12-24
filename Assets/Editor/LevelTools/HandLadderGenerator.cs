@@ -2,6 +2,7 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 
+[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 internal static class HandLadderGenerator
 {
     private const string GeneratedName = "[Generated] Hand Ladder";
@@ -12,7 +13,7 @@ internal static class HandLadderGenerator
         if (ladder == null) return;
         Transform old = ladder.GeneratedRoot;
         if (old != null) Undo.DestroyObjectImmediate(old.gameObject);
-        Undo.RecordObject(ladder, "Atualizar escada de mão");
+        Undo.RecordObject(ladder, "Atualizar escada de mÃ£o");
 
         HandLadderProfile profile = ladder.Profile;
         if (profile == null || profile.rungPrefab == null)
@@ -23,7 +24,7 @@ internal static class HandLadderGenerator
         }
 
         GameObject rootObject = new(GeneratedName);
-        Undo.RegisterCreatedObjectUndo(rootObject, "Gerar escada de mão");
+        Undo.RegisterCreatedObjectUndo(rootObject, "Gerar escada de mÃ£o");
         Transform root = rootObject.transform;
         root.SetParent(ladder.transform, false);
         root.localPosition = Vector3.zero;
@@ -162,8 +163,8 @@ internal static class HandLadderGenerator
             Quaternion.Angle(t.rotation, rotation) > .01f;
         if (moved || ladder.Attachment != HandLadderAttachment.Surface)
         {
-            Undo.RecordObject(t, "Encaixar escada na superfície");
-            Undo.RecordObject(ladder, "Encaixar escada na superfície");
+            Undo.RecordObject(t, "Encaixar escada na superfÃ­cie");
+            Undo.RecordObject(ladder, "Encaixar escada na superfÃ­cie");
             t.SetPositionAndRotation(position, rotation);
             ladder.SetAttachment(HandLadderAttachment.Surface);
             EditorUtility.SetDirty(ladder);
@@ -176,7 +177,7 @@ internal static class HandLadderGenerator
             ? ladder.HasSpine : !spine.ApproximatelyEquals(ladder.Spine);
         if (spineChanged)
         {
-            Undo.RecordObject(ladder, "Acompanhar curvatura da superfície");
+            Undo.RecordObject(ladder, "Acompanhar curvatura da superfÃ­cie");
             ladder.SetSpine(spine);
             EditorUtility.SetDirty(ladder);
             GenerateNow(ladder);
@@ -208,7 +209,7 @@ internal static class HandLadderGenerator
     {
         GameObject instance = PrefabUtility.InstantiatePrefab(prefab) as GameObject;
         if (instance == null) instance = Object.Instantiate(prefab);
-        Undo.RegisterCreatedObjectUndo(instance, "Gerar módulo da escada");
+        Undo.RegisterCreatedObjectUndo(instance, "Gerar mÃ³dulo da escada");
         instance.name = name;
         Transform t = instance.transform;
         t.SetParent(root, false);
@@ -327,7 +328,7 @@ internal sealed class HandLadderEditor : Editor
         float areaStart = Mathf.Clamp01(Mathf.Min(effectiveArea.x, effectiveArea.y));
         float areaEnd = Mathf.Clamp01(Mathf.Max(effectiveArea.x, effectiveArea.y));
         EditorGUILayout.MinMaxSlider(new GUIContent("Area efetiva",
-            "Seleciona o trecho da base (0) ao topo (1) com degraus, trilhos e área de escalada."),
+            "Seleciona o trecho da base (0) ao topo (1) com degraus, trilhos e Ã¡rea de escalada."),
             ref areaStart, ref areaEnd, 0f, 1f);
         EditorGUILayout.LabelField($"{areaStart:0.00} - {areaEnd:0.00}",
             EditorStyles.miniLabel);
@@ -342,11 +343,11 @@ internal sealed class HandLadderEditor : Editor
         EditorGUILayout.Space();
         using (new EditorGUILayout.HorizontalScope())
         {
-            if (GUILayout.Button("Encaixar na superfície"))
+            if (GUILayout.Button("Encaixar na superfÃ­cie"))
             {
                 if (!HandLadderGenerator.TrySnapToSurface(ladder))
                     Debug.LogWarning(
-                        $"Hand Ladder '{ladder.name}': nenhuma superfície encontrada atrás da escada (seta rosa = frente; procura na direção oposta, até {ladder.SurfaceSearchDistance} m, nas camadas Surface Layers).",
+                        $"Hand Ladder '{ladder.name}': nenhuma superfÃ­cie encontrada atrÃ¡s da escada (seta rosa = frente; procura na direÃ§Ã£o oposta, atÃ© {ladder.SurfaceSearchDistance} m, nas camadas Surface Layers).",
                         ladder);
             }
 
@@ -358,8 +359,8 @@ internal sealed class HandLadderEditor : Editor
             if (GUILayout.Button("Atualizar visual gerado"))
                 HandLadderGenerator.GenerateNow(ladder);
         EditorGUILayout.HelpBox(
-            "Gizmos: caixa ciano = zona onde o prompt aparece; seta rosa = normal (direção do salto); linha amarela = trilho do jogador; esferas verde/laranja = saídas do topo/base. " +
-            "Sem perfil, a escada não gera visual: use sua própria malha e ajuste Height pelos gizmos.",
+            "Gizmos: caixa ciano = zona onde o prompt aparece; seta rosa = normal (direÃ§Ã£o do salto); linha amarela = trilho do jogador; esferas verde/laranja = saÃ­das do topo/base. " +
+            "Sem perfil, a escada nÃ£o gera visual: use sua prÃ³pria malha e ajuste Height pelos gizmos.",
             MessageType.Info);
         if (changed && ladder.Attachment != HandLadderAttachment.Surface && ladder.HasSpine)
         {
@@ -796,3 +797,4 @@ internal static class HandLadderGenerationRegression
         }
     }
 }
+

@@ -3,6 +3,7 @@ using UnityEngine.InputSystem;
 using System;
 
 [DisallowMultipleComponent]
+[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 public sealed class PlayerCombatStatus : MonoBehaviour
 {
     /// <summary>Dano de vida realmente aplicado por um ataque do jogador.</summary>
@@ -78,3 +79,4 @@ public sealed class PlayerCombatStatus : MonoBehaviour
         };
     }
 }
+

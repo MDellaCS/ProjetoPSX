@@ -7,6 +7,7 @@ using UnityEngine.UIElements;
 /// <summary>Uma unica tela modal, compartilhada por todos os terminais do mapa.</summary>
 [RequireComponent(typeof(PanelRenderer))]
 [DisallowMultipleComponent]
+[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 public sealed class CurrencyShopHUD : MonoBehaviour
 {
     private sealed class AttributeRow
@@ -316,12 +317,12 @@ public sealed class CurrencyShopHUD : MonoBehaviour
                         .Append(string.IsNullOrWhiteSpace(unlock.displayName) ? unlock.id : unlock.displayName)
                         .Append(index <= level ? " [DESBLOQUEADO]" : " [BLOQUEADO]");
                     if (!string.IsNullOrWhiteSpace(unlock.description))
-                        details.Append(" — ").Append(unlock.description);
+                        details.Append(" â€” ").Append(unlock.description);
                 }
             }
             row.Description.text = details.ToString();
             row.Buy.text = !definition.purchasable ? "TBD" : level >= maximumLevel ? "NIVEL MAXIMO" :
-                "SUBIR PARA " + (level + 1) + " — " + definition.Price(level + 1) + " CURRENCY";
+                "SUBIR PARA " + (level + 1) + " â€” " + definition.Price(level + 1) + " CURRENCY";
             row.Buy.SetEnabled(definition.purchasable && level < maximumLevel &&
                 definition.GetLevel(level + 1) != null && wallet.Current >= definition.Price(level + 1));
         }
@@ -334,3 +335,4 @@ public sealed class CurrencyShopHUD : MonoBehaviour
         return label;
     }
 }
+

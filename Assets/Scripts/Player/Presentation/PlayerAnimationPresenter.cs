@@ -8,6 +8,7 @@ using UnityEngine;
 /// nunca interfere na simulacao.
 /// </summary>
 [DisallowMultipleComponent]
+[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 public class PlayerAnimationPresenter : MonoBehaviour
 {
     [Tooltip("Arquivo com as configuracoes deste componente do jogador.")]
@@ -197,3 +198,4 @@ public class PlayerAnimationPresenter : MonoBehaviour
         }
     }
 }
+

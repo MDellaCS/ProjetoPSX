@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>Inventario ilimitado de itens-chave, persistido entre cenas e sessoes.</summary>
+[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 public static class KeyItemInventory
 {
     private const string SaveKey = "ProjetoPSX.KeyItems.V1";
@@ -197,3 +198,4 @@ public static class KeyItemInventory
         public List<string> acquiredIds = new();
     }
 }
+

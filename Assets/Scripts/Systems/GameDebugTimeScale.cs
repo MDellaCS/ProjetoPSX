@@ -1,6 +1,7 @@
 using UnityEngine;
 
 /// <summary>Controle temporario de velocidade global para testes de combate.</summary>
+[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 public static class GameDebugTimeScale
 {
     public const float SlowMotionScale = .25f;
@@ -37,3 +38,4 @@ public static class GameDebugTimeScale
         return true;
     }
 }
+

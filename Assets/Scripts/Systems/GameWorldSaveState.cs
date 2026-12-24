@@ -5,6 +5,7 @@ using UnityEngine.Events;
 using UnityEngine.SceneManagement;
 
 /// <summary>Preserva ativacoes de portas e objetos ligados aos eventos de itens, sem repetir seus efeitos.</summary>
+[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 public static class GameWorldSaveState
 {
     [Serializable]
@@ -139,3 +140,4 @@ public static class GameWorldSaveState
             if (target.gameObject != null) target.gameObject.SetActive(target.initialActive);
     }
 }
+

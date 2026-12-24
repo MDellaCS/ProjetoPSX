@@ -4,6 +4,7 @@ using UnityEngine.Serialization;
 /// <summary>Configuracao global da tela de loading (tempos de espera e fade).</summary>
 [CreateAssetMenu(menuName = "Projeto PSX/Systems/Loading Screen Settings",
     fileName = "LoadingScreenSettings")]
+[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 public sealed class LoadingScreenSettings : ScriptableObject
 {
     public const string ResourcePath = "LoadingScreenHUD/LoadingScreenSettings";
@@ -40,3 +41,4 @@ public sealed class LoadingScreenSettings : ScriptableObject
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetCache() => cached = null;
 }
+

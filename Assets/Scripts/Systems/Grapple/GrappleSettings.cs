@@ -37,6 +37,7 @@ public sealed class MovementGrappleSettings
 /// (travessia). Fica em Resources/Player/GrappleSettings; sem o asset usa os padroes.
 /// </summary>
 [CreateAssetMenu(menuName = "Projeto PSX/Grapple Settings", fileName = "GrappleSettings")]
+[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 public sealed class GrappleSettings : ScriptableObject
 {
     private const string ResourcePath = "Player/GrappleSettings";
@@ -71,3 +72,4 @@ public sealed class GrappleSettings : ScriptableObject
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetStatics() => instance = null;
 }
+

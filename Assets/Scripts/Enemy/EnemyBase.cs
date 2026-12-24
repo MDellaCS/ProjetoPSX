@@ -20,6 +20,7 @@ public interface IFlyingEnemyCollision
 [RequireComponent(typeof(EnemyDebug))]
 [RequireComponent(typeof(EnemyReactionController))]
 [RequireComponent(typeof(EnemyBodyPartDeathParticles))]
+[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 public class EnemyBase : MonoBehaviour
 {
     public enum State
@@ -103,7 +104,7 @@ public class EnemyBase : MonoBehaviour
     public bool IsSpawning => isSpawning;
     public bool IsGrapplePulled => isGrapplePulled;
 
-    [Tooltip("Exibe a barra de chefe e participa da vitória do encontro quando derrotado.")]
+    [Tooltip("Exibe a barra de chefe e participa da vitÃ³ria do encontro quando derrotado.")]
     [SerializeField] private bool isBoss;
     [Tooltip("Nome mostrado na barra do chefe. Vazio usa o nome da entidade.")]
     [SerializeField] private string bossName;
@@ -538,3 +539,4 @@ public class EnemyBase : MonoBehaviour
     }
 
 }
+

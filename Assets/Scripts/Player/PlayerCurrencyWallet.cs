@@ -3,6 +3,7 @@ using UnityEngine;
 
 /// <summary>Carteira persistente do jogador para recursos coletados no mundo.</summary>
 [DisallowMultipleComponent]
+[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 public sealed class PlayerCurrencyWallet : MonoBehaviour
 {
     [Tooltip("Arquivo com as configuracoes deste componente do jogador.")]
@@ -171,3 +172,4 @@ public sealed class PlayerCurrencyWallet : MonoBehaviour
         hasUnsavedChanges = false;
     }
 }
+

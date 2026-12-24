@@ -7,6 +7,7 @@ using UnityEngine;
 /// o prompt e entrega o input Interagir a ele. Sem objetos interativos na cena
 /// nao existe driver nem custo.
 /// </summary>
+[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 public static class InteractionSystem
 {
     private static readonly List<InteractableBase> items = new();
@@ -41,3 +42,4 @@ public static class InteractionSystem
             driver.Forget(item);
     }
 }
+

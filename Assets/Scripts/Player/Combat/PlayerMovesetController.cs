@@ -2,6 +2,7 @@ using UnityEngine;
 
 [DisallowMultipleComponent]
 [RequireComponent(typeof(PlayerAttackController))]
+[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 public sealed class PlayerMovesetController : MonoBehaviour
 {
     private static PlayerMovesetDefinition lastRuntimeMoveset;
@@ -735,3 +736,4 @@ public sealed class PlayerMovesetController : MonoBehaviour
         inputBuffer?.ClearBufferedAttackInputs();
     }
 }
+

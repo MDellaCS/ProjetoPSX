@@ -35,6 +35,7 @@ public sealed class WorldObjectHealthBarSettings
 [DisallowMultipleComponent]
 [RequireComponent(typeof(Collider))]
 [AddComponentMenu("Projeto PSX/World/World Object")]
+[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 public sealed class WorldObject : MonoBehaviour, IPlayerAttackTarget
 {
     private const int MaximumStateChainDepth = 8;
@@ -328,3 +329,4 @@ public sealed class WorldObject : MonoBehaviour, IPlayerAttackTarget
         Gizmos.DrawWireCube(collider.bounds.center, collider.bounds.size);
     }
 }
+

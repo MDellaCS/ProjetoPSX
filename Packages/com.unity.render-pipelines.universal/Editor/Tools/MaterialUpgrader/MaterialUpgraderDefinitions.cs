@@ -322,7 +322,7 @@ namespace UnityEditor.Rendering.Universal
             // or is enabled and may be modified at runtime. This state depends on the values of the current flag and emissive color.
             // The fixup routine makes sure that the material is in the correct state if/when changes are made to the mode or color.
             MaterialEditor.FixupEmissiveFlag(material);
-            bool shouldEmissionBeEnabled = (material.globalIlluminationFlags & MaterialGlobalIlluminationFlags.AnyEmissive) != 0;
+            bool shouldEmissionBeEnabled = (material.globalIlluminationFlags & (MaterialGlobalIlluminationFlags.RealtimeDirectEmission | MaterialGlobalIlluminationFlags.RealtimeIndirectEmission | MaterialGlobalIlluminationFlags.BakedEmission)) != 0;
             CoreUtils.SetKeyword(material, "_EMISSION", shouldEmissionBeEnabled);
             MaterialUpgradeUtils.DisableKeywords(material);
         }
@@ -450,11 +450,13 @@ namespace UnityEditor.Rendering.Universal
             // If _EMISSION keyword is enabled, ensure globalIlluminationFlags are set correctly
             if (material.IsKeywordEnabled("_EMISSION"))
             {
-                LightingSettings lightingSettingsOrDefaultsFallback = Lightmapping.GetLightingSettingsOrDefaultsFallback();
+#pragma warning disable 618
                 MaterialGlobalIlluminationFlags materialGlobalIlluminationFlags =
-                    (lightingSettingsOrDefaultsFallback.realtimeGI ? MaterialGlobalIlluminationFlags.RealtimeEmissive :
-                    (lightingSettingsOrDefaultsFallback.bakedGI ? MaterialGlobalIlluminationFlags.BakedEmissive :
+                    MaterialGlobalIlluminationFlags.RealtimeDirectEmission |
+                    (Lightmapping.realtimeGI ? MaterialGlobalIlluminationFlags.RealtimeIndirectEmission :
+                    (Lightmapping.bakedGI ? MaterialGlobalIlluminationFlags.BakedEmission :
                     MaterialGlobalIlluminationFlags.None));
+#pragma warning restore 618
                 material.globalIlluminationFlags = materialGlobalIlluminationFlags;
             }
 

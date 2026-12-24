@@ -20,7 +20,8 @@ public sealed class GameSettingsData
     public GameSettingsData Copy() => (GameSettingsData)MemberwiseClone();
 }
 
-/// <summary>Guarda preferências, aplica prévias e valida dados antigos ou inválidos.</summary>
+/// <summary>Guarda preferÃªncias, aplica prÃ©vias e valida dados antigos ou invÃ¡lidos.</summary>
+[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 public static class GameSettingsService
 {
     private const string SaveKey = "ProjetoPSX.Settings.V1";
@@ -101,7 +102,7 @@ public static class GameSettingsService
         if (!string.IsNullOrEmpty(json))
         {
             try { loaded = JsonUtility.FromJson<GameSettingsData>(json); }
-            catch (ArgumentException) { /* Dados inválidos voltam ao padrão. */ }
+            catch (ArgumentException) { /* Dados invÃ¡lidos voltam ao padrÃ£o. */ }
         }
         if (loaded != null && loaded.version == 1)
         {
@@ -146,3 +147,4 @@ public static class GameSettingsService
             ? -1 : applied.frameRateCap;
     }
 }
+

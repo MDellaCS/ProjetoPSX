@@ -5,6 +5,7 @@ using UnityEngine.InputSystem;
 /// Acesso unico ao asset de acoes configurado em Project Settings > Input System.
 /// Gameplay e UI nunca ficam ativos simultaneamente durante uma pausa.
 /// </summary>
+[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 public static class GameInput
 {
     private static InputActionMap gameplay;
@@ -301,3 +302,4 @@ public static class GameInput
         }
     }
 }
+

@@ -8,6 +8,7 @@ using UnityEngine.UIElements;
 /// O UXML precisa ter os elementos "debug-panel" e "debug-text".
 /// </summary>
 [RequireComponent(typeof(PanelRenderer))]
+[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 public class PlayerDebugToolkitHUD : MonoBehaviour
 {
     private const string DebugHudVisibleKey = "ProjetoPSX.Debug.HudVisible.v1";
@@ -1357,3 +1358,4 @@ public class PlayerDebugToolkitHUD : MonoBehaviour
         return (value > 0f ? "+" : string.Empty) + value.ToString("0.0");
     }
 }
+

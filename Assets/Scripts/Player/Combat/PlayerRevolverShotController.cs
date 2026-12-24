@@ -9,8 +9,10 @@ using UnityEditor;
 [RequireComponent(typeof(PlayerHeat), typeof(PlayerAttackController),
     typeof(PlayerState))]
 [RequireComponent(typeof(PlayerMovement), typeof(PlayerCombatStatus))]
+[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 public sealed class PlayerRevolverShotController : MonoBehaviour
 {
+[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
     private sealed class RaycastHitDistanceComparer : IComparer<RaycastHit>
     {
         public static readonly RaycastHitDistanceComparer Instance = new();
@@ -468,3 +470,4 @@ public sealed class PlayerRevolverShotController : MonoBehaviour
 #endif
     }
 }
+

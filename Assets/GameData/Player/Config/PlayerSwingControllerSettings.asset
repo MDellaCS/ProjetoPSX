@@ -14,68 +14,45 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   releaseOnJump: 1
   minimumAnchorHeight: 0
-  cameraViewportMargin: 0.03
+  cameraViewportMargin: 0.085
   obstructionMask:
     serializedVersion: 2
     m_Bits: 243
   anchorSurfaceTolerance: 0.25
-  swingCycleDuration: 2.5
-  swingAngleAmplitude: 35
+  swingCycleDuration: 0.66
+  swingFigureEightOpening: 0.02
+  swingPullSpeed: 33
+  swingEntryPathWeight: 45
+  debugGizmoRadius: 0.11
+  swingAngleAmplitude: 55.6
   swingMotionCurve:
     serializedVersion: 2
     m_Curve:
     - serializedVersion: 3
       time: 0
       value: 0
-      inSlope: 6.283
-      outSlope: 6.283
-      tangentMode: 0
-      weightedMode: 0
-      inWeight: 0
-      outWeight: 0
-    - serializedVersion: 3
-      time: 0.25
-      value: 1
-      inSlope: 0
-      outSlope: 0
-      tangentMode: 0
-      weightedMode: 0
-      inWeight: 0
-      outWeight: 0
-    - serializedVersion: 3
-      time: 0.5
-      value: 0
-      inSlope: -6.283
-      outSlope: -6.283
-      tangentMode: 0
-      weightedMode: 0
-      inWeight: 0
-      outWeight: 0
-    - serializedVersion: 3
-      time: 0.75
-      value: -1
-      inSlope: 0
-      outSlope: 0
-      tangentMode: 0
+      inSlope: 1
+      outSlope: 1
+      tangentMode: 34
       weightedMode: 0
       inWeight: 0
       outWeight: 0
     - serializedVersion: 3
       time: 1
-      value: 0
-      inSlope: 6.283
-      outSlope: 6.283
-      tangentMode: 0
+      value: 1
+      inSlope: 1
+      outSlope: 1
+      tangentMode: 34
       weightedMode: 0
       inWeight: 0
       outWeight: 0
     m_PreInfinity: 2
     m_PostInfinity: 2
     m_RotationOrder: 4
-  jumpReleaseUpwardSpeed: 0
+  jumpReleaseForwardForce: 20
   faceSwingDirection: 0
   swingRotationSpeed: 540
   detachOnWorldCollision: 1
   ropeAttachOffset: {x: 0, y: 1.5, z: 0}
-  ropeWidth: 0.08
-  ropeColor: {r: 1, g: 0, b: 0.18937719, a: 1}
+  ropeWidth: 2.68
+  ropeColor: {r: 1, g: 0, b: 0.18823528, a: 1}

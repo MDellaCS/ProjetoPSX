@@ -2,7 +2,8 @@ using System;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-/// <summary>Overrides de input, conflito entre ações e rebinding interativo.</summary>
+/// <summary>Overrides de input, conflito entre aÃ§Ãµes e rebinding interativo.</summary>
+[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 public static class GameInputBindings
 {
     private const string SaveKey = "ProjetoPSX.InputBindings.V1";
@@ -161,13 +162,13 @@ public static class GameInputBindings
                 else
                     BindingsChanged?.Invoke();
                 finished?.Invoke(!conflict, conflict
-                    ? "Tecla já usada por outra ação." : "Atalho alterado. Clique Aplicar para salvar.");
+                    ? "Tecla jÃ¡ usada por outra aÃ§Ã£o." : "Atalho alterado. Clique Aplicar para salvar.");
             })
             .OnCancel(_ =>
             {
                 DisposeOperation();
                 LastRebindFrame = Time.frameCount;
-                finished?.Invoke(false, "Alteração cancelada.");
+                finished?.Invoke(false, "AlteraÃ§Ã£o cancelada.");
             });
         operation.Start();
     }
@@ -234,3 +235,4 @@ public static class GameInputBindings
         return false;
     }
 }
+

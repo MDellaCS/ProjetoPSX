@@ -15,6 +15,7 @@ public enum PlayerBufferedInput
 /// A primeira acao valida ocupa o buffer; presses adicionais aguardam a proxima
 /// janela, evitando que varias acoes sejam enfileiradas ao mesmo tempo.
 /// </summary>
+[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 public class PlayerInputBuffer : MonoBehaviour
 {
     [Tooltip("Arquivo com as configuracoes deste componente do jogador.")]
@@ -372,3 +373,4 @@ public class PlayerInputBuffer : MonoBehaviour
         }
     }
 }
+

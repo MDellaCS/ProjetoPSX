@@ -8,6 +8,7 @@ using UnityEngine.UIElements;
 /// </summary>
 [DisallowMultipleComponent]
 [RequireComponent(typeof(PanelRenderer))]
+[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 public class AreaTitleHUD : MonoBehaviour
 {
     private static AreaTitleHUD instance;
@@ -119,7 +120,7 @@ public class AreaTitleHUD : MonoBehaviour
     private IEnumerator Start()
     {
         // PanelRenderer pode carregar o UXML antes que os componentes MonoBehaviour
-        // registrem seus callbacks. Reatribuir o mesmo asset força uma recarga com
+        // registrem seus callbacks. Reatribuir o mesmo asset forÃ§a uma recarga com
         // este HUD ja inscrito, e faz o callback entregar a arvore atual.
         yield return null;
         if (!uiReloadReceived && panelRenderer != null)
@@ -264,3 +265,4 @@ public class AreaTitleHUD : MonoBehaviour
         soundPitch = Mathf.Clamp(soundPitch, .1f, 3f);
     }
 }
+

@@ -1,6 +1,7 @@
 using UnityEngine;
 
 /// <summary>Apaga os dados persistentes do jogo sem afetar as preferencias da Unity.</summary>
+[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 public static class GameSaveResetService
 {
     private static bool isResetting;
@@ -77,3 +78,4 @@ public static class GameSaveResetService
         }
     }
 }
+

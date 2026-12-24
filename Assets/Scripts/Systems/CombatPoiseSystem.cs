@@ -8,7 +8,7 @@ public enum CombatReactionType
     LaunchUp = 3,
     LaunchDown = 4,
     LaunchForwards = 5,
-    // Mantido no fim para não alterar os valores serializados das reações antigas.
+    // Mantido no fim para nÃ£o alterar os valores serializados das reaÃ§Ãµes antigas.
     LaunchUpForwards = 6,
     [InspectorName("Launch Backwards")]
     LaunchBackwards = 7
@@ -151,6 +151,7 @@ public sealed class CombatPoiseState
 
 /// <summary>Regras globais compartilhadas por todo o sistema de Poise.</summary>
 [DisallowMultipleComponent]
+[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 public sealed class CombatPoiseSystem : MonoBehaviour
 {
     /// <summary>Massa virtual de paredes e chao: superficies imoveis.</summary>
@@ -263,3 +264,4 @@ public sealed class CombatPoiseSystem : MonoBehaviour
         instance = this;
     }
 }
+

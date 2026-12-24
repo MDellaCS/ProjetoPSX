@@ -1,6 +1,7 @@
 using UnityEngine;
 
 [DisallowMultipleComponent]
+[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 public sealed class PlayerLockOn : MonoBehaviour
 {
     [Tooltip("Arquivo com as configuracoes deste componente do jogador.")]
@@ -314,3 +315,4 @@ public static class PlayerLockOnSelection
         return distanceSquared <= effectiveLossRange * effectiveLossRange;
     }
 }
+

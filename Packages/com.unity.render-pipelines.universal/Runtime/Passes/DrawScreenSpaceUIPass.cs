@@ -49,7 +49,7 @@ namespace UnityEngine.Rendering.Universal
         {
 #if ENABLE_UIELEMENTS_MODULE
             m_RequiresComposition = cameraData.rendersOverlayUI
-                && UIElementsRuntimeUtility.AnyOverlayPanelHasBackdropFilter()
+                && UnityEngine.Rendering.UIElementsRuntimeUtilityBridge.AnyOverlayPanelHasBackdropFilter()
                 && !cameraData.stackLastCameraOutputToHDR;
 #else
             m_RequiresComposition = false;

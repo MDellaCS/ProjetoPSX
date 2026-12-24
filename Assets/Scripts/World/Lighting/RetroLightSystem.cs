@@ -50,6 +50,7 @@ public sealed class RetroLight
 /// as luzes locais viram arrays globais lidos pelo shader "Projeto PSX/Retro Lit".
 /// Por camera escolhe ate maxVisibleLights luzes visiveis (as mais proximas vencem).
 /// </summary>
+[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 public static class RetroLightSystem
 {
     public const int MaxLights = 32;
@@ -417,3 +418,4 @@ public static class RetroLightSystem
 
     }
 }
+

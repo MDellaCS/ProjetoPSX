@@ -56,10 +56,10 @@ namespace UnityEditor.Rendering
             public void GetSharedMaterials(List<IMaterial> materials)
             {
                 materials.Clear();
-                var m = ListPool<Material>.Get();
+                var m = UnityEngine.Pool.ListPool<Material>.Get();
                 m_Renderer.GetSharedMaterials(m);
                 materials.AddRange(m.Select(mm => (MaterialProxy)mm).Cast<IMaterial>());
-                ListPool<Material>.Release(m);
+                UnityEngine.Pool.ListPool<Material>.Release(m);
             }
 
             public static implicit operator Renderer(RendererProxy proxy) => proxy.m_Renderer;

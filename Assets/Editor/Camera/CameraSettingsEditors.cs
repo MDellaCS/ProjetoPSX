@@ -2,6 +2,7 @@ using UnityEditor;
 
 [CustomEditor(typeof(CameraFollowSettings))]
 [CanEditMultipleObjects]
+[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 public sealed class CameraFollowSettingsEditor : PlayerSettingsEditor
 {
     private static readonly Group[] groups =
@@ -16,6 +17,7 @@ public sealed class CameraFollowSettingsEditor : PlayerSettingsEditor
 
 [CustomEditor(typeof(CameraGameplayEffectsSettings))]
 [CanEditMultipleObjects]
+[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 public sealed class CameraGameplayEffectsSettingsEditor : PlayerSettingsEditor
 {
     private static readonly Group[] groups =
@@ -27,3 +29,4 @@ public sealed class CameraGameplayEffectsSettingsEditor : PlayerSettingsEditor
     };
     protected override Group[] Groups => groups;
 }
+

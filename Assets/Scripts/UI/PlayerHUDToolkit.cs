@@ -3,6 +3,7 @@ using UnityEngine;
 using UnityEngine.UIElements;
 
 [RequireComponent(typeof(PanelRenderer))]
+[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 public class PlayerHUDToolkit : MonoBehaviour
 {
     private static PlayerHUDToolkit activeInstance;
@@ -167,7 +168,7 @@ public class PlayerHUDToolkit : MonoBehaviour
             {
                 revolverReadyShown = ready;
                 revolverMeterLabel.text = ready
-                    ? "REVOLVER  •  PRONTO" : "REVOLVER";
+                    ? "REVOLVER  â€¢  PRONTO" : "REVOLVER";
                 revolverMeter.EnableInClassList("revolver-meter--ready", ready);
             }
         }
@@ -622,3 +623,4 @@ public class PlayerHUDToolkit : MonoBehaviour
         return gradient;
     }
 }
+

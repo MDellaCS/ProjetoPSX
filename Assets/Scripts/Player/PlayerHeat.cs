@@ -3,6 +3,7 @@ using UnityEngine.InputSystem;
 using System.Collections.Generic;
 using System;
 
+[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 public class PlayerHeat : MonoBehaviour
 {
     /// <summary>Estado termico substituido por uma nova sessao ou dados carregados.</summary>
@@ -660,3 +661,4 @@ public class PlayerHeat : MonoBehaviour
     }
 
 }
+

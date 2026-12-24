@@ -13,6 +13,7 @@ using UnityEngine.Serialization;
 [DefaultExecutionOrder(-100)]
 [DisallowMultipleComponent]
 [RequireComponent(typeof(Camera))]
+[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 public sealed class CameraFollow : MonoBehaviour
 {
     public static CameraFollow Instance { get; private set; }
@@ -833,3 +834,4 @@ public sealed class CameraFollow : MonoBehaviour
         Cursor.visible = false;
     }
 }
+

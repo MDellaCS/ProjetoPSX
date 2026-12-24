@@ -10,6 +10,7 @@ using UnityEngine.UIElements;
 /// </summary>
 [DisallowMultipleComponent]
 [RequireComponent(typeof(PanelRenderer))]
+[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 public sealed class GrappleTargetHUD : MonoBehaviour
 {
     private const string LayoutResource = "GrappleTargetHUD/GrappleTargetHUD";
@@ -178,3 +179,4 @@ public sealed class GrappleTargetHUD : MonoBehaviour
         shownKind = kind;
     }
 }
+

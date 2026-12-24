@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>Historico e total de dano de um alvo, exibidos enquanto o F3 esta aberto.</summary>
+[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 public sealed class DamageNumber : MonoBehaviour
 {
     private struct Hit
@@ -137,3 +138,4 @@ public sealed class DamageNumber : MonoBehaviour
         GUI.Label(rect, text, textStyle);
     }
 }
+

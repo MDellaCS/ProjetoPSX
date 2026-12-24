@@ -5,8 +5,10 @@ using UnityEngine;
 [DisallowMultipleComponent]
 [RequireComponent(typeof(PlayerMovement), typeof(PlayerState),
     typeof(PlayerGrappleAttackController))]
+[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 public sealed class PlayerSwingController : MonoBehaviour
 {
+    private const float BaseSwingRopeLength = 7f;
     [Tooltip("Arquivo com as configuracoes deste componente do jogador.")]
     [SerializeField] private PlayerSwingControllerSettings settings;
     private PlayerSwingControllerSettings Settings => settings != null ? settings : DefaultSettings;
@@ -32,9 +34,13 @@ public sealed class PlayerSwingController : MonoBehaviour
     private float anchorSurfaceTolerance => Settings.anchorSurfaceTolerance;
 
     private float swingCycleDuration => Settings.swingCycleDuration;
-    private float swingAngleAmplitude => Settings.swingAngleAmplitude;
     private AnimationCurve swingMotionCurve => Settings.swingMotionCurve;
-    private float jumpReleaseUpwardSpeed => Settings.jumpReleaseUpwardSpeed;
+    internal float SwingFigureEightOpening => Settings.swingFigureEightOpening;
+    private float swingPullSpeed => Settings.swingPullSpeed;
+    private float swingEntryPathWeight => Settings.swingEntryPathWeight;
+    internal float SwingDebugGizmoRadius =>
+        Mathf.Max(.01f, Settings.debugGizmoRadius);
+    private float jumpReleaseForwardForce => Settings.jumpReleaseForwardForce;
 
     private bool faceSwingDirection => Settings.faceSwingDirection;
     private float swingRotationSpeed => Settings.swingRotationSpeed;
@@ -59,11 +65,12 @@ public sealed class PlayerSwingController : MonoBehaviour
     private PlayerSwingAnchor currentAnchor;
     private Vector3 swingPlaneForward;
     private float ropeLength;
-    private float swingAngle;
-    private float swingBaseAngle;
-    private float swingElapsed;
+    private float currentSwingCycleDuration;
+    private float swingCycleProgress;
     private Vector3 lastSwingVelocity;
     private bool isSwinging;
+    private bool isPullToMode;
+    private bool isEnteringSwingPath;
     private PlayerInputBuffer inputBuffer;
 
     public bool IsSwinging => isSwinging;
@@ -134,6 +141,20 @@ public sealed class PlayerSwingController : MonoBehaviour
             return;
         }
 
+        if (GameInput.DashPressed)
+        {
+            Vector3 dashDirection = lastSwingVelocity;
+            ReleaseSwing(false);
+            movement.TryStartDashImmediately(dashDirection);
+            return;
+        }
+
+        if (GameInput.CrouchPressed)
+        {
+            ReleaseSwing(false);
+            return;
+        }
+
         if (SwingPressed())
         {
             ReleaseSwing(false);
@@ -146,7 +167,10 @@ public sealed class PlayerSwingController : MonoBehaviour
             return;
         }
 
-        TickPendulum(Time.deltaTime);
+        if (isPullToMode)
+            TickPullTo(Time.deltaTime);
+        else
+            TickPendulum(Time.deltaTime);
     }
 
     private void TryCancelAttackForGrapple()
@@ -497,19 +521,97 @@ public sealed class PlayerSwingController : MonoBehaviour
         if (!movement.BeginSwingMotion())
             return;
 
+        Vector3 entryDirection = anchor.Position - playerCenter;
+        entryDirection.y = 0f;
+        if (entryDirection.sqrMagnitude < .0001f)
+            entryDirection = anchor.SwingForward;
+        if (entryDirection.sqrMagnitude > .0001f)
+        {
+            transform.rotation = Quaternion.LookRotation(entryDirection.normalized);
+            playerCenter = GetPlayerCenter();
+        }
+
         currentAnchor = anchor;
-        swingPlaneForward = anchor.SwingForward;
-        ropeLength = anchor.RopeLength;
-        Vector3 relative = playerCenter - anchor.Position;
-        swingBaseAngle = Mathf.Atan2(Vector3.Dot(relative, swingPlaneForward),
-            -relative.y);
-        swingAngle = swingBaseAngle;
-        swingElapsed = 0f;
+        isPullToMode = anchor.Mode == PlayerSwingAnchor.SwingMode.PullTo;
+        if (!isPullToMode)
+        {
+            swingPlaneForward = anchor.SwingForward;
+            ropeLength = anchor.RopeLength;
+            currentSwingCycleDuration = swingCycleDuration *
+                (ropeLength / BaseSwingRopeLength);
+            swingCycleProgress = FindClosestSwingPathProgress(anchor,
+                playerCenter);
+            isEnteringSwingPath = true;
+        }
+        else
+        {
+            isEnteringSwingPath = false;
+        }
         lastSwingVelocity = Vector3.zero;
 
-        Vector3 targetCenter = GetPendulumPosition();
-        movement.MoveDuringSwing(targetCenter - playerCenter);
         isSwinging = true;
+        UpdateRopeVisual();
+    }
+
+    private float FindClosestSwingPathProgress(PlayerSwingAnchor anchor,
+        Vector3 playerCenter)
+    {
+        const int samples = 128;
+        float bestProgress = 0f;
+        float bestDistance = float.PositiveInfinity;
+        for (int i = 0; i < samples; i++)
+        {
+            float progress = i / (float)samples;
+            float distance = (anchor.GetSwingPathPosition(
+                GetSwingPathProgress(progress), SwingFigureEightOpening) - playerCenter)
+                .sqrMagnitude;
+            if (distance >= bestDistance) continue;
+            bestDistance = distance;
+            bestProgress = progress;
+        }
+
+        float step = 1f / samples;
+        float left = bestProgress - step;
+        float right = bestProgress + step;
+        for (int i = 0; i < 8; i++)
+        {
+            float first = (2f * left + right) / 3f;
+            float second = (left + 2f * right) / 3f;
+            float firstDistance = (anchor.GetSwingPathPosition(
+                GetSwingPathProgress(Mathf.Repeat(first, 1f)),
+                SwingFigureEightOpening) -
+                playerCenter).sqrMagnitude;
+            float secondDistance = (anchor.GetSwingPathPosition(
+                GetSwingPathProgress(Mathf.Repeat(second, 1f)),
+                SwingFigureEightOpening) -
+                playerCenter).sqrMagnitude;
+            if (firstDistance < secondDistance)
+                right = second;
+            else
+                left = first;
+        }
+
+        return Mathf.Repeat((left + right) * .5f, 1f);
+    }
+
+    private void TickPullTo(float deltaTime)
+    {
+        if (currentAnchor == null || deltaTime <= 0f)
+        {
+            ReleaseSwing(false);
+            return;
+        }
+
+        Vector3 playerCenter = GetPlayerCenter();
+        Vector3 targetCenter = currentAnchor.Position;
+        Vector3 displacement = Vector3.MoveTowards(playerCenter, targetCenter,
+            swingPullSpeed * deltaTime) - playerCenter;
+        float remainingDistance = Vector3.Distance(playerCenter, targetCenter);
+        lastSwingVelocity = remainingDistance <= .12f ||
+            displacement.sqrMagnitude < .0001f
+                ? Vector3.zero
+                : displacement / deltaTime;
+        movement.MoveDuringSwing(displacement);
         UpdateRopeVisual();
     }
 
@@ -521,18 +623,37 @@ public sealed class PlayerSwingController : MonoBehaviour
             return;
         }
 
-        swingElapsed += deltaTime;
-        float cycleProgress = Mathf.Repeat(
-            swingElapsed / swingCycleDuration, 1f);
-        float curveValue = swingMotionCurve != null &&
-            swingMotionCurve.length > 0
-            ? Mathf.Clamp(swingMotionCurve.Evaluate(cycleProgress), -1f, 1f)
-            : 0f;
-        swingAngle = swingBaseAngle +
-            curveValue * swingAngleAmplitude * Mathf.Deg2Rad;
+        Vector3 playerCenter = GetPlayerCenter();
+        Vector3 targetCenter;
+        if (isEnteringSwingPath)
+        {
+            float pathWeight = swingEntryPathWeight * .01f;
+            swingCycleProgress = Mathf.Repeat(swingCycleProgress +
+                deltaTime / Mathf.Max(.1f, currentSwingCycleDuration) *
+                pathWeight, 1f);
+            targetCenter = currentAnchor.GetSwingPathPosition(
+                GetSwingPathProgress(swingCycleProgress),
+                SwingFigureEightOpening);
+            Vector3 entryDisplacement = Vector3.MoveTowards(playerCenter,
+                targetCenter, swingPullSpeed * deltaTime) -
+                playerCenter;
+            float remainingDistance = Vector3.Distance(playerCenter,
+                targetCenter);
+            isEnteringSwingPath = remainingDistance > .12f;
+            lastSwingVelocity = !isEnteringSwingPath ||
+                entryDisplacement.sqrMagnitude < .0001f
+                    ? Vector3.zero
+                    : entryDisplacement / deltaTime;
+            movement.MoveDuringSwing(entryDisplacement);
+            UpdateRopeVisual();
+            return;
+        }
 
-        Vector3 targetCenter = GetPendulumPosition();
-        Vector3 displacement = targetCenter - GetPlayerCenter();
+        swingCycleProgress = Mathf.Repeat(swingCycleProgress + deltaTime /
+            Mathf.Max(.1f, currentSwingCycleDuration), 1f);
+        targetCenter = currentAnchor.GetSwingPathPosition(
+            GetSwingPathProgress(swingCycleProgress), SwingFigureEightOpening);
+        Vector3 displacement = targetCenter - playerCenter;
         lastSwingVelocity = displacement / deltaTime;
         movement.MoveDuringSwing(displacement);
 
@@ -552,17 +673,18 @@ public sealed class PlayerSwingController : MonoBehaviour
 
     internal void OnMovementCommitted(CollisionFlags collision)
     {
-        if (isSwinging && detachOnWorldCollision &&
+        if (isSwinging && !isPullToMode && detachOnWorldCollision &&
             collision != CollisionFlags.None)
             ReleaseSwing(false);
     }
 
-    private Vector3 GetPendulumPosition()
+    private float GetSwingPathProgress(float cycleProgress)
     {
-        float horizontal = Mathf.Sin(swingAngle) * ropeLength;
-        float vertical = Mathf.Cos(swingAngle) * ropeLength;
-        return currentAnchor.Position + swingPlaneForward * horizontal -
-            Vector3.up * vertical;
+        float pathProgress = swingMotionCurve != null &&
+            swingMotionCurve.length > 0
+            ? swingMotionCurve.Evaluate(cycleProgress)
+            : cycleProgress;
+        return Mathf.Clamp01(pathProgress);
     }
 
     private Vector3 GetPlayerCenter()
@@ -592,20 +714,33 @@ public sealed class PlayerSwingController : MonoBehaviour
         if (!isSwinging)
             return;
 
+        Vector3 releaseVelocity = lastSwingVelocity;
+        if (releasedByJump && jumpReleaseForwardForce > 0f)
+        {
+            Vector3 forward = Vector3.ProjectOnPlane(transform.forward,
+                Vector3.up);
+            if (forward.sqrMagnitude < .0001f)
+                forward = Vector3.ProjectOnPlane(lastSwingVelocity, Vector3.up);
+            if (forward.sqrMagnitude < .0001f)
+                forward = swingPlaneForward;
+            releaseVelocity += forward.normalized * jumpReleaseForwardForce;
+        }
+
         isSwinging = false;
+        isPullToMode = false;
+        isEnteringSwingPath = false;
         currentAnchor = null;
-        swingElapsed = 0f;
         if (ropeRenderer != null)
             ropeRenderer.enabled = false;
-        movement.EndSwingMotion(lastSwingVelocity, releasedByJump,
-            jumpReleaseUpwardSpeed);
+        movement.EndSwingMotion(releaseVelocity, releasedByJump);
     }
 
     private void ClearSwingState()
     {
         isSwinging = false;
+        isPullToMode = false;
+        isEnteringSwingPath = false;
         currentAnchor = null;
-        swingElapsed = 0f;
         if (ropeRenderer != null)
             ropeRenderer.enabled = false;
     }
@@ -618,8 +753,22 @@ public sealed class PlayerSwingController : MonoBehaviour
             return;
         }
 
-        Gizmos.color = new Color(1f, .7f, .1f, .9f);
-        Gizmos.DrawLine(currentAnchor.Position, GetPlayerCenter());
-        Gizmos.DrawWireSphere(GetPendulumPosition(), .12f);
+        Vector3 start = currentAnchor.Position;
+        Vector3 rope = GetPlayerCenter() - start;
+        float ropeLength = rope.magnitude;
+        if (ropeLength > .001f)
+        {
+            Gizmos.color = new Color(.48f, .015f, .025f, 1f);
+            Matrix4x4 previousMatrix = Gizmos.matrix;
+            Gizmos.matrix = Matrix4x4.TRS(start,
+                Quaternion.LookRotation(rope / ropeLength), Vector3.one);
+            Gizmos.DrawCube(new Vector3(0f, 0f, ropeLength * .5f),
+                new Vector3(.18f, .18f, ropeLength));
+            Gizmos.matrix = previousMatrix;
+        }
+        Gizmos.DrawWireSphere(currentAnchor.GetSwingPathPosition(
+            GetSwingPathProgress(swingCycleProgress),
+            SwingFigureEightOpening), .12f);
     }
 }
+

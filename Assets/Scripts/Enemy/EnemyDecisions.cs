@@ -2,6 +2,7 @@ using UnityEngine;
 
 /// <summary>Taticas e posicionamento de grupo do inimigo.</summary>
 [DisallowMultipleComponent]
+[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 public sealed class EnemyDecisions : MonoBehaviour
 {
     private enum RepositionMode
@@ -466,7 +467,7 @@ public sealed class EnemyDecisions : MonoBehaviour
     }
 
     /// <summary>
-    /// Converte uma decisao tática em locomocao. EnemyMovement e a unica
+    /// Converte uma decisao tÃ¡tica em locomocao. EnemyMovement e a unica
     /// camada que traduz essas intencoes para Tank Controls ou movimento livre.
     /// </summary>
     private void TickReposition()
@@ -718,3 +719,4 @@ public sealed class EnemyDecisions : MonoBehaviour
     internal void OnDamaged(int damage) => aggression.OnDamaged(damage);
     internal void ReactToPlayerDamagedByEnemy() => aggression.ReactToPlayerDamagedByEnemy();
 }
+

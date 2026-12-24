@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 
 [DisallowMultipleComponent]
+[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 public sealed class PlayerHitboxController : MonoBehaviour
 {
     private const float SweepStepDistance = .1f;
@@ -533,3 +534,4 @@ internal static class PlayerHitboxRepeat
         rotation = player.rotation * new Quaternion(local.x, -local.y, -local.z, local.w);
     }
 }
+

@@ -3,6 +3,7 @@ using UnityEngine.UIElements;
 
 /// <summary>Modal reutilizavel para destacar a obtencao de um item e pausar o jogo.</summary>
 [DisallowMultipleComponent]
+[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 public sealed class ItemAcquisitionModalHUD : MonoBehaviour
 {
     private static ItemAcquisitionModalHUD instance;
@@ -147,3 +148,4 @@ public sealed class ItemAcquisitionModalHUD : MonoBehaviour
         }
     }
 }
+

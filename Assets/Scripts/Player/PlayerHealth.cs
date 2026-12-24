@@ -2,6 +2,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 
 [RequireComponent(typeof(PlayerState))]
+[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 public class PlayerHealth : MonoBehaviour
 {
     [Tooltip("Arquivo com as configuracoes deste componente do jogador.")]
@@ -252,8 +253,8 @@ public class PlayerHealth : MonoBehaviour
 
     void EndStagger()
     {
-        // Se o dano levou o jogador à morte,
-        // não podemos voltar para Normal.
+        // Se o dano levou o jogador Ã  morte,
+        // nÃ£o podemos voltar para Normal.
         if (playerState.IsDead())
             return;
 
@@ -310,7 +311,7 @@ public class PlayerHealth : MonoBehaviour
         if (damage > 0)
             movesetController?.BreakSequence();
 
-        // Um ataque inimigo conectado mantém o jogador em combate.
+        // Um ataque inimigo conectado mantÃ©m o jogador em combate.
         if (causedByEnemy)
         {
             if (combatStatus != null)
@@ -375,7 +376,7 @@ public class PlayerHealth : MonoBehaviour
         }
 
         // Se chegamos a -1000,
-        // PlayerHeat já colocou o jogador
+        // PlayerHeat jÃ¡ colocou o jogador
         // no estado Dead.
         if (playerState.IsDead())
             return true;
@@ -514,3 +515,4 @@ public class PlayerHealth : MonoBehaviour
     }
 
 }
+

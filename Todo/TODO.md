@@ -9,3 +9,6 @@
 - Dialogo/Cutscene (Pending): integrar DialogueController a Timeline. Um Signal deve abrir uma fala modal, pausar somente o PlayableDirector, retomar a Timeline ao confirmar e concluir corretamente quando a cutscene for pulada. Nao implementar ate a proxima iteracao de dialogos em cutscene.
 
 - No futuro, salvar o moveset atual apenas junto ao save, para carregar o jogo com a arma que o jogador estava usando.
+
+
+- Fazer corrida como Silksong: se segurar dash, o personagem começa a correr. Correr por 2.5s deixa em toggle.

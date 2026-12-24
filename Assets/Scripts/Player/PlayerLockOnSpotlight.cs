@@ -3,6 +3,7 @@ using UnityEngine;
 /// <summary>Apresentacao do foco, separada da selecao de alvo.</summary>
 [DisallowMultipleComponent]
 [RequireComponent(typeof(PlayerLockOn))]
+[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 public sealed class PlayerLockOnSpotlight : MonoBehaviour
 {
     [Tooltip("Arquivo com os ajustes da luz de lock-on do jogador.")]
@@ -319,3 +320,4 @@ public sealed class PlayerLockOnSpotlight : MonoBehaviour
     }
 
 }
+

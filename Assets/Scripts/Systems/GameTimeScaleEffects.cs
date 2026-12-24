@@ -2,6 +2,7 @@ using UnityEngine;
 
 /// <summary>Camada global de efeitos temporarios de velocidade do jogo.</summary>
 [DisallowMultipleComponent]
+[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 public sealed class GameTimeScaleEffects : MonoBehaviour
 {
     private const string SettingsResourceName = "Gameplay/GameSlowMotionSettings";
@@ -198,3 +199,4 @@ public sealed class GameTimeScaleEffects : MonoBehaviour
         Time.timeScale = debugTimeScale * multiplier;
     }
 }
+

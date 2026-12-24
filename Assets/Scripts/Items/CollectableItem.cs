@@ -4,6 +4,7 @@ using System.Collections.Generic;
 /// <summary>Coleta item-chave por interacao contextual e mostra a modal reutilizavel.</summary>
 [AddComponentMenu("Projeto PSX/Items/Collectable Item")]
 [RequireComponent(typeof(InteractionArea))]
+[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 public class CollectableItem : InteractableBase
 {
     private static readonly HashSet<CollectableItem> knownCollectables = new();
@@ -202,3 +203,4 @@ public class CollectableItem : InteractableBase
         Gizmos.DrawWireSphere(transform.TransformPoint(glintOffset), .16f);
     }
 }
+

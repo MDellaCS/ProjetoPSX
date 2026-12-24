@@ -2,6 +2,7 @@ using UnityEngine;
 
 /// <summary>Humor e agressividade do inimigo, incluindo modificadores temporarios.</summary>
 [DisallowMultipleComponent]
+[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 public sealed class EnemyAggression : MonoBehaviour
 {
     private static int cachedVisibilityFrame = -1;
@@ -48,11 +49,11 @@ public sealed class EnemyAggression : MonoBehaviour
     [Range(0f, 1f)] [SerializeField] private float lowEnemyHealthPercent = .35f;
     [Tooltip("Chance de reduzir agressividade na proxima mudanca de humor com pouca vida.")]
     [Range(0f, 1f)] [SerializeField] private float lowEnemyHealthDecreaseChance = .75f;
-    [Tooltip("Abaixo desta fração do recurso defensivo do jogador, a agressividade sobe. Usa Heat no moveset de Heat e vida restante no moveset Health.")]
+    [Tooltip("Abaixo desta fraÃ§Ã£o do recurso defensivo do jogador, a agressividade sobe. Usa Heat no moveset de Heat e vida restante no moveset Health.")]
     [Range(0f, 1f)] [SerializeField] private float lowPlayerHealthPercent = .3f;
     [Tooltip("Agressividade ganha por segundo com o jogador em pouca vida.")]
     [Min(0f)] [SerializeField] private float lowPlayerHealthAggressionGainPerSecond = 14f;
-    [Tooltip("Acima desta fração do recurso defensivo do jogador, a agressividade cai. Usa Heat no moveset de Heat e vida restante no moveset Health.")]
+    [Tooltip("Acima desta fraÃ§Ã£o do recurso defensivo do jogador, a agressividade cai. Usa Heat no moveset de Heat e vida restante no moveset Health.")]
     [Range(0f, 1f)] [SerializeField] private float highPlayerHealthPercent = .75f;
     [Tooltip("Agressividade perdida por segundo quando o recurso defensivo do jogador esta alto.")]
     [Min(0f)] [SerializeField] private float highPlayerHealthAggressionLossPerSecond = 10f;
@@ -307,3 +308,4 @@ internal static class EnemyLockOnAggression
         return Mathf.Clamp(aggression - Mathf.Max(0f, otherPenalty), minimumOther, maximumOther);
     }
 }
+

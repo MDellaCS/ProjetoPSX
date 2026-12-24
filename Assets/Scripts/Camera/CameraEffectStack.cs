@@ -8,6 +8,7 @@ using UnityEngine;
 /// produziram e envia impactos temporarios ao sistema de Impulse do Cinemachine.
 /// </summary>
 [DisallowMultipleComponent]
+[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 public sealed class CameraEffectStack : MonoBehaviour
 {
     private sealed class YawImpulse
@@ -219,3 +220,4 @@ internal struct CameraEffectFrame
 
     public static CameraEffectFrame Identity => new();
 }
+

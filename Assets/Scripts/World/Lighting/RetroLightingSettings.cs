@@ -25,6 +25,7 @@ public enum RetroLightingRendererOverride
 /// Ambiente fica em RetroEnvironmentProfile; luzes em LocalLightProfile.
 /// </summary>
 [CreateAssetMenu(menuName = "Projeto PSX/Lighting/Retro Lighting Settings", fileName = "RetroLightingSettings")]
+[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 public sealed class RetroLightingSettings : ScriptableObject
 {
     public const string ResourcePath = "Lighting/RetroLightingSettings";
@@ -80,3 +81,4 @@ public sealed class RetroLightingSettings : ScriptableObject
 
     private void OnValidate() => RetroLightSystem.MarkEnvironmentDirty();
 }
+

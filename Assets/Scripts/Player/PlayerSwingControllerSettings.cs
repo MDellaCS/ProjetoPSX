@@ -1,8 +1,27 @@
 using UnityEngine;
+#if UNITY_EDITOR
+using UnityEditor;
+#endif
 
 [CreateAssetMenu(menuName = "Projeto PSX/Player/Settings/PlayerSwingController", fileName = "PlayerSwingControllerSettings")]
+[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 public sealed class PlayerSwingControllerSettings : ScriptableObject
 {
+#if UNITY_EDITOR
+    private static PlayerSwingControllerSettings editorDefaultSettings;
+    internal static PlayerSwingControllerSettings EditorDefaultSettings
+    {
+        get
+        {
+            if (editorDefaultSettings == null)
+                editorDefaultSettings = AssetDatabase.LoadAssetAtPath<
+                    PlayerSwingControllerSettings>(
+                    "Assets/GameData/Player/Config/PlayerSwingControllerSettings.asset");
+            return editorDefaultSettings;
+        }
+    }
+#endif
+
     [Tooltip("Permite soltar a corda ao pressionar o input normal de pulo.")]
     public bool releaseOnJump = true;
     [Tooltip("O ponto precisa estar pelo menos esta altura acima do centro do jogador.")]
@@ -13,19 +32,24 @@ public sealed class PlayerSwingControllerSettings : ScriptableObject
     public LayerMask obstructionMask = Physics.DefaultRaycastLayers;
     [Tooltip("Distancia final antes da ancora em que um collider pode ser tratado como a superficie onde o ponto foi colocado.")]
     [Min(0f)] public float anchorSurfaceTolerance = .25f;
-    [Tooltip("Duracao de um ciclo completo do movimento configurado pela curva.")]
+    [Tooltip("DuraÃ§Ã£o base de um ciclo completo para corda de 7 metros. Cordas mais longas aumentam proporcionalmente a duraÃ§Ã£o.")]
     [Min(.1f)] public float swingCycleDuration = 2.5f;
-    [Tooltip("Angulo maximo para cada lado em torno da posicao inicial do jogador, em graus.")]
-    [Range(0f, 85f)] public float swingAngleAmplitude = 35f;
-    [Tooltip("Curva repetida a cada ciclo. O eixo X e o progresso de 0 a 1; o eixo Y vai de -1 a 1 e define o deslocamento entre os lados do arco.")]
+    [Tooltip("Abertura lateral global do percurso em oito como proporÃ§Ã£o da corda; 0,25 abre cada lado em atÃ© 25% do comprimento.")]
+    [Range(0f, .75f)] public float swingFigureEightOpening = .25f;
+    [Tooltip("Velocidade global com que o jogador Ã© puxado atÃ© o ponto no modo Pull To ou atÃ© o percurso Pendulum.")]
+    [Min(.1f)] public float swingPullSpeed = 12f;
+    [Tooltip("Peso de 0 a 100 para o avanÃ§o do percurso enquanto o jogador Ã© puxado. 0 mantÃ©m o ponto de entrada parado; 100 avanÃ§a no ritmo normal do ciclo.")]
+    [Range(0f, 100f)] public float swingEntryPathWeight = 35f;
+    [Tooltip("Raio global dos gizmos que marcam os pontos de swing.")]
+    [Min(.01f)] public float debugGizmoRadius = .18f;
+    [HideInInspector] [Range(0f, 85f)]
+    public float swingAngleAmplitude = 35f; // Mantido para preservar assets antigos; configurado por ponto de swing.
+    [Tooltip("Curva do ciclo: X Ã© o progresso de 0 a 1 e Y percorre o oito de 0 a 1 uma vez. O prÃ³prio percurso jÃ¡ alterna entre ida e volta.")]
     public AnimationCurve swingMotionCurve = new(
-        new Keyframe(0f, 0f, 6.283f, 6.283f),
-        new Keyframe(.25f, 1f, 0f, 0f),
-        new Keyframe(.5f, 0f, -6.283f, -6.283f),
-        new Keyframe(.75f, -1f, 0f, 0f),
-        new Keyframe(1f, 0f, 6.283f, 6.283f));
-    [Tooltip("Impulso vertical extra somado ao pulo normal ao soltar o balanco com o input de pulo.")]
-    [Min(0f)] public float jumpReleaseUpwardSpeed = 2f;
+        new Keyframe(0f, 0f, 0f, 0f),
+        new Keyframe(1f, 1f, 0f, 0f));
+    [Tooltip("Impulso horizontal somado Ã  velocidade do jogador ao saltar para fora do swing, na direÃ§Ã£o para a qual estÃ¡ virado.")]
+    [Min(0f)] public float jumpReleaseForwardForce = 3f;
     [Tooltip("Faz o corpo acompanhar gradualmente a direcao horizontal do balanco.")]
     public bool faceSwingDirection = true;
     [Tooltip("Rapidez de rotacao do corpo enquanto balanca, em graus por segundo.")]
@@ -41,7 +65,11 @@ public sealed class PlayerSwingControllerSettings : ScriptableObject
     private void OnValidate()
     {
         swingCycleDuration = Mathf.Max(.1f, swingCycleDuration);
-        swingAngleAmplitude = Mathf.Clamp(swingAngleAmplitude, 0f, 85f);
+        swingFigureEightOpening = Mathf.Clamp(swingFigureEightOpening, 0f, .75f);
+        swingPullSpeed = Mathf.Max(.1f, swingPullSpeed);
+        swingEntryPathWeight = Mathf.Clamp(swingEntryPathWeight, 0f, 100f);
+        debugGizmoRadius = Mathf.Max(.01f, debugGizmoRadius);
         ropeWidth = Mathf.Max(.001f, ropeWidth);
     }
 }
+

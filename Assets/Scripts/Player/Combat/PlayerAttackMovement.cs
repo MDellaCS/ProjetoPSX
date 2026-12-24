@@ -1,6 +1,7 @@
 using UnityEngine;
 
 [DisallowMultipleComponent]
+[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 public sealed class PlayerAttackMovement : MonoBehaviour
 {
     [Tooltip("Arquivo com as configuracoes deste componente do jogador.")]
@@ -139,3 +140,4 @@ public sealed class PlayerAttackMovement : MonoBehaviour
         data.movementCurve != null ? Mathf.Clamp01(data.movementCurve.Evaluate(value)) : value;
 
 }
+

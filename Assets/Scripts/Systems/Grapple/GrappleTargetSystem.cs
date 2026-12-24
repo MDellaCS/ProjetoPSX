@@ -41,6 +41,7 @@ public interface IGrappleTargetProvider
 /// inimigos, escadas e o que mais usar o gancho). O melhor alvo e reavaliado
 /// poucas vezes por segundo e exibido pelo <see cref="GrappleTargetHUD"/>.
 /// </summary>
+[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 public static class GrappleTargetSystem
 {
     private const float EvaluationInterval = .05f;
@@ -103,3 +104,4 @@ public static class GrappleTargetSystem
             }
     }
 }
+

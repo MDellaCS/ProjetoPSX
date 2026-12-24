@@ -3,6 +3,7 @@ using UnityEngine;
 
 /// <summary>Servico central, pooled e independente para particulas de combate.</summary>
 [DisallowMultipleComponent]
+[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 public sealed class CombatParticleSystem : MonoBehaviour
 {
     private static CombatParticleSystem instance;
@@ -367,3 +368,4 @@ public sealed class CombatParticleSystem : MonoBehaviour
         return material;
     }
 }
+

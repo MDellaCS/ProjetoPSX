@@ -9,6 +9,7 @@ using UnityEngine.UIElements;
 /// mantendo a apresentacao da camera e da interface independentes.
 /// </summary>
 [DisallowMultipleComponent]
+[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 public class CombatImpactSystem : MonoBehaviour
 {
     private sealed class PendingImpact
@@ -571,3 +572,4 @@ public class CombatImpactSystem : MonoBehaviour
         return transform.root;
     }
 }
+

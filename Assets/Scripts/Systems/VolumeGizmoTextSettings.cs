@@ -1,7 +1,8 @@
-﻿using UnityEngine;
+using UnityEngine;
 
 /// <summary>Configuracoes globais do texto usado nos gizmos de volume.</summary>
 [CreateAssetMenu(menuName = "Projeto PSX/Debug/Texto de Gizmos de Volume", fileName = "VolumeGizmoTextSettings")]
+[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 public sealed class VolumeGizmoTextSettings : ScriptableObject
 {
     private static VolumeGizmoTextSettings instance;
@@ -38,3 +39,4 @@ public sealed class VolumeGizmoTextSettings : ScriptableObject
         }
     }
 }
+

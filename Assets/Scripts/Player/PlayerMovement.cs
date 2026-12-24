@@ -515,13 +515,33 @@ public partial class PlayerMovement : MonoBehaviour
 
     private void TryStartDash()
     {
+        TryStartDash(immediateInput: false);
+    }
+
+    internal bool TryStartDashImmediately(Vector3 fallbackDirection)
+    {
+        DesiredDirection = ReadMovementDirection();
+        if (DesiredDirection.sqrMagnitude < .0001f)
+        {
+            fallbackDirection.y = 0f;
+            if (fallbackDirection.sqrMagnitude < .0001f)
+                fallbackDirection = transform.forward;
+            DesiredDirection = fallbackDirection.normalized;
+        }
+
+        inputBuffer?.ClearBufferedInput(PlayerBufferedInput.Dash);
+        return TryStartDash(immediateInput: true);
+    }
+
+    private bool TryStartDash(bool immediateInput)
+    {
         if (!CanDash || !WaterAllowsDash)
         {
             if (inputBuffer != null)
                 inputBuffer.TryConsume(PlayerBufferedInput.Dash);
             if (queuedRecoveryCancelAction == RecoveryCancelAction.Dash)
                 queuedRecoveryCancelAction = RecoveryCancelAction.None;
-            return;
+            return false;
         }
 
         if (playerState.IsAttacking())
@@ -536,7 +556,7 @@ public partial class PlayerMovement : MonoBehaviour
                 );
             }
 
-            return;
+            return false;
         }
 
         bool isQueuedDash = queuedRecoveryCancelAction ==
@@ -551,15 +571,15 @@ public partial class PlayerMovement : MonoBehaviour
             (!IsGrounded && (!CanAirDash || hasUsedAirDash)) ||
             DesiredDirection.sqrMagnitude < 0.0001f)
         {
-            return;
+            return false;
         }
 
-        if (!isQueuedDash &&
+        if (!immediateInput && !isQueuedDash &&
             !inputBuffer.TryConsume(PlayerBufferedInput.Dash))
-            return;
+            return false;
 
         if (heavyStaggerExit && !playerHealth.TryExitHeavyStaggerEarly())
-            return;
+            return false;
 
         queuedRecoveryCancelAction = RecoveryCancelAction.None;
         SetCrouching(false);
@@ -587,6 +607,7 @@ public partial class PlayerMovement : MonoBehaviour
         // O impulso continua acumulando com o momentum existente e respeita a agua.
         horizontalVelocity += DesiredDirection * GetDashImpulse() *
             (waterSensor != null ? waterSensor.DashDistanceMultiplier : 1f);
+        return true;
     }
 
     private void UpdateDashCooldown()
@@ -1803,17 +1824,15 @@ public partial class PlayerMovement : MonoBehaviour
 
     /// <summary>Devolve a velocidade tangencial ao movimento normal ao soltar a corda.</summary>
     public void EndSwingMotion(Vector3 releaseVelocity,
-        bool releasedByJump = false, float jumpUpwardBonus = 0f)
+        bool releasedByJump = false)
     {
         if (playerState == null || !playerState.IsSwinging())
             return;
 
         horizontalVelocity = new Vector3(releaseVelocity.x, 0f,
             releaseVelocity.z);
-        float bonusHeight = Mathf.Max(0f, jumpUpwardBonus) *
-            GetJumpDuration() * .5f;
         if (releasedByJump)
-            BeginJumpAscent(GetJumpHeight() + bonusHeight);
+            BeginJumpAscent(GetJumpHeight());
         else
         {
             isJumpAscending = false;

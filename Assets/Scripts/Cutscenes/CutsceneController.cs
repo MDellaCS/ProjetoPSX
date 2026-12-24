@@ -7,12 +7,13 @@ using UnityEditor;
 #endif
 
 /// <summary>
-/// Controla uma Timeline de cutscene e expõe um estado global para gameplay.
+/// Controla uma Timeline de cutscene e expÃµe um estado global para gameplay.
 /// A Timeline continua em tempo normal; apenas os sistemas escolhidos ficam
-/// bloqueados, permitindo câmera, animação e eventos de cenário funcionarem.
+/// bloqueados, permitindo cÃ¢mera, animaÃ§Ã£o e eventos de cenÃ¡rio funcionarem.
 /// </summary>
 [DisallowMultipleComponent]
 [RequireComponent(typeof(PlayableDirector))]
+[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 public sealed class CutsceneController : MonoBehaviour
 {
     [Header("Timeline")]
@@ -26,7 +27,7 @@ public sealed class CutsceneController : MonoBehaviour
     [SerializeField] private bool lockPlayerControl = true;
     [Tooltip("Congela a IA e os ataques dos inimigos enquanto a Timeline toca.")]
     [SerializeField] private bool freezeEnemies = true;
-    [Tooltip("Permite encerrar a cutscene pela tecla configurada, avançando a Timeline para seu estado final.")]
+    [Tooltip("Permite encerrar a cutscene pela tecla configurada, avanÃ§ando a Timeline para seu estado final.")]
     [SerializeField] private bool allowSkip = true;
     [Tooltip("Player afetado pela cutscene. Se vazio, procura o objeto com a tag Player ao iniciar.")]
     [SerializeField] private Transform player;
@@ -43,7 +44,7 @@ public sealed class CutsceneController : MonoBehaviour
     [SerializeField, HideInInspector] private string scenePathOnFinish;
 
     [Header("Eventos")]
-    [Tooltip("Chamado imediatamente antes de a Timeline começar a tocar.")]
+    [Tooltip("Chamado imediatamente antes de a Timeline comeÃ§ar a tocar.")]
     [SerializeField] private UnityEvent onStarted;
     [Tooltip("Chamado ao fim natural ou ao pular a cutscene, depois de restaurar o gameplay.")]
     [SerializeField] private UnityEvent onFinished;
@@ -185,8 +186,8 @@ public sealed class CutsceneController : MonoBehaviour
     public void StartCutscene() => PlayCutscene();
 
     /// <summary>
-    /// Avança a Timeline ao último frame para que o cenário fique no estado
-    /// final correto, então devolve o gameplay ao jogador.
+    /// AvanÃ§a a Timeline ao Ãºltimo frame para que o cenÃ¡rio fique no estado
+    /// final correto, entÃ£o devolve o gameplay ao jogador.
     /// </summary>
     public void SkipCutscene()
     {
@@ -270,3 +271,4 @@ public sealed class CutsceneController : MonoBehaviour
             inputBuffer.ClearBufferedInputs(true);
     }
 }
+

@@ -46,6 +46,7 @@ public abstract class PlayerSettingsEditor : Editor
 
 [CustomEditor(typeof(PlayerMovementSettings))]
 [CanEditMultipleObjects]
+[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 public sealed class PlayerMovementSettingsEditor : PlayerSettingsEditor
 {
     private static readonly Group[] groups =
@@ -67,6 +68,7 @@ public sealed class PlayerMovementSettingsEditor : PlayerSettingsEditor
 
 [CustomEditor(typeof(PlayerAnimationPresenterSettings))]
 [CanEditMultipleObjects]
+[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 public sealed class PlayerAnimationPresenterSettingsEditor : PlayerSettingsEditor
 {
     private static readonly Group[] groups =
@@ -78,6 +80,7 @@ public sealed class PlayerAnimationPresenterSettingsEditor : PlayerSettingsEdito
 
 [CustomEditor(typeof(PlayerAttackMovementSettings))]
 [CanEditMultipleObjects]
+[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 public sealed class PlayerAttackMovementSettingsEditor : PlayerSettingsEditor
 {
     private static readonly Group[] groups =
@@ -89,6 +92,7 @@ public sealed class PlayerAttackMovementSettingsEditor : PlayerSettingsEditor
 
 [CustomEditor(typeof(PlayerCombatStatusSettings))]
 [CanEditMultipleObjects]
+[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 public sealed class PlayerCombatStatusSettingsEditor : PlayerSettingsEditor
 {
     private static readonly Group[] groups =
@@ -100,6 +104,7 @@ public sealed class PlayerCombatStatusSettingsEditor : PlayerSettingsEditor
 
 [CustomEditor(typeof(PlayerRevolverShotSettings))]
 [CanEditMultipleObjects]
+[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 public sealed class PlayerRevolverShotSettingsEditor : PlayerSettingsEditor
 {
     private static readonly Group[] groups =
@@ -116,6 +121,7 @@ public sealed class PlayerRevolverShotSettingsEditor : PlayerSettingsEditor
 
 [CustomEditor(typeof(PlayerCurrencyWalletSettings))]
 [CanEditMultipleObjects]
+[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 public sealed class PlayerCurrencyWalletSettingsEditor : PlayerSettingsEditor
 {
     private static readonly Group[] groups =
@@ -128,6 +134,7 @@ public sealed class PlayerCurrencyWalletSettingsEditor : PlayerSettingsEditor
 
 [CustomEditor(typeof(PlayerHealthSettings))]
 [CanEditMultipleObjects]
+[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 public sealed class PlayerHealthSettingsEditor : PlayerSettingsEditor
 {
     private static readonly Group[] groups =
@@ -143,6 +150,7 @@ public sealed class PlayerHealthSettingsEditor : PlayerSettingsEditor
 
 [CustomEditor(typeof(PlayerHeatLightDriverSettings))]
 [CanEditMultipleObjects]
+[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 public sealed class PlayerHeatLightDriverSettingsEditor : PlayerSettingsEditor
 {
     private static readonly Group[] groups =
@@ -155,6 +163,7 @@ public sealed class PlayerHeatLightDriverSettingsEditor : PlayerSettingsEditor
 
 [CustomEditor(typeof(PlayerHeatSettings))]
 [CanEditMultipleObjects]
+[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 public sealed class PlayerHeatSettingsEditor : PlayerSettingsEditor
 {
     private static readonly Group[] groups =
@@ -171,6 +180,7 @@ public sealed class PlayerHeatSettingsEditor : PlayerSettingsEditor
 
 [CustomEditor(typeof(PlayerHitboxControllerSettings))]
 [CanEditMultipleObjects]
+[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 public sealed class PlayerHitboxControllerSettingsEditor : PlayerSettingsEditor
 {
     private static readonly Group[] groups =
@@ -182,6 +192,7 @@ public sealed class PlayerHitboxControllerSettingsEditor : PlayerSettingsEditor
 
 [CustomEditor(typeof(PlayerInputBufferSettings))]
 [CanEditMultipleObjects]
+[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 public sealed class PlayerInputBufferSettingsEditor : PlayerSettingsEditor
 {
     private static readonly Group[] groups =
@@ -193,6 +204,7 @@ public sealed class PlayerInputBufferSettingsEditor : PlayerSettingsEditor
 
 [CustomEditor(typeof(PlayerLockOnSettings))]
 [CanEditMultipleObjects]
+[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 public sealed class PlayerLockOnSettingsEditor : PlayerSettingsEditor
 {
     private static readonly Group[] groups =
@@ -207,6 +219,7 @@ public sealed class PlayerLockOnSettingsEditor : PlayerSettingsEditor
 
 [CustomEditor(typeof(PlayerSlideAttackSettings))]
 [CanEditMultipleObjects]
+[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 public sealed class PlayerSlideAttackSettingsEditor : PlayerSettingsEditor
 {
     private static readonly Group[] groups =
@@ -218,13 +231,16 @@ public sealed class PlayerSlideAttackSettingsEditor : PlayerSettingsEditor
 
 [CustomEditor(typeof(PlayerSwingControllerSettings))]
 [CanEditMultipleObjects]
+[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 public sealed class PlayerSwingControllerSettingsEditor : PlayerSettingsEditor
 {
     private static readonly Group[] groups =
     {
         new Group("Comandos", "releaseOnJump"),
         new Group("Selecao de ancora", "minimumAnchorHeight", "cameraViewportMargin", "obstructionMask", "anchorSurfaceTolerance"),
-        new Group("Movimento", "swingCycleDuration", "swingAngleAmplitude", "swingMotionCurve", "jumpReleaseUpwardSpeed", "detachOnWorldCollision"),
+        new Group("Gizmos", "debugGizmoRadius"),
+        new Group("Movimento", "swingCycleDuration", "swingFigureEightOpening", "swingMotionCurve", "jumpReleaseForwardForce", "detachOnWorldCollision"),
+        new Group("Entrada no percurso", "swingPullSpeed", "swingEntryPathWeight"),
         new Group("Rotacao", "faceSwingDirection", "swingRotationSpeed"),
         new Group("Corda", "ropeAttachOffset", "ropeWidth", "ropeColor"),
     };
@@ -233,6 +249,7 @@ public sealed class PlayerSwingControllerSettingsEditor : PlayerSettingsEditor
 
 [CustomEditor(typeof(PlayerLockOnSpotlightSettings))]
 [CanEditMultipleObjects]
+[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 public sealed class PlayerLockOnSpotlightSettingsEditor : PlayerSettingsEditor
 {
     private static readonly Group[] groups =
@@ -247,6 +264,7 @@ public sealed class PlayerLockOnSpotlightSettingsEditor : PlayerSettingsEditor
 
 [CustomEditor(typeof(PlayerLocalLightEmitterSettings))]
 [CanEditMultipleObjects]
+[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 public sealed class PlayerLocalLightEmitterSettingsEditor : PlayerSettingsEditor
 {
     private static readonly Group[] groups =
@@ -271,3 +289,4 @@ public sealed class PlayerLocalLightEmitterEditor : Editor
         serializedObject.ApplyModifiedProperties();
     }
 }
+

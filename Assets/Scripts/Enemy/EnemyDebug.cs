@@ -2,6 +2,7 @@ using UnityEngine;
 
 /// <summary>Dados do inimigo para F3 e visualizacao das hitboxes.</summary>
 [DisallowMultipleComponent]
+[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 public sealed class EnemyDebug : MonoBehaviour
 {
     private static GUIStyle aggressionStyle;
@@ -77,7 +78,7 @@ public sealed class EnemyDebug : MonoBehaviour
         if (EnemyDirector.IsLeadEnemy(owner))
         {
             GUI.color = new Color(1f, .8f, .1f, 1f);
-            GUI.Label(new Rect(x, y - 46f, width, 48f), "▼",
+            GUI.Label(new Rect(x, y - 46f, width, 48f), "â–¼",
                 leadArrowStyle);
         }
 
@@ -236,3 +237,4 @@ public sealed class EnemyDebug : MonoBehaviour
             "TARGET: " + (brain.Target != null ? brain.Target.name : "None");
     }
 }
+

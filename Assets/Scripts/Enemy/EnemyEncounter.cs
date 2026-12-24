@@ -3,6 +3,7 @@ using UnityEngine;
 
 /// <summary>Orquestra as ondas filhas, o player e as barreiras da arena.</summary>
 [DisallowMultipleComponent]
+[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 public sealed class EnemyEncounter : MonoBehaviour
 {
     private static readonly HashSet<EnemyEncounter> active = new();
@@ -369,3 +370,4 @@ public sealed class EnemyEncounter : MonoBehaviour
     }
 
 }
+

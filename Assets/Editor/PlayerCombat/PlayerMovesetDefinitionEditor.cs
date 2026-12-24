@@ -2,6 +2,7 @@ using UnityEditor;
 using UnityEngine;
 
 [CustomEditor(typeof(PlayerMovesetDefinition))]
+[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 public sealed class PlayerMovesetDefinitionEditor : Editor
 {
     private static bool showWeaponSwitch = true;
@@ -174,3 +175,4 @@ public sealed class PlayerMovesetDefinitionEditor : Editor
         public bool hasHeldTransitions;
     }
 }
+

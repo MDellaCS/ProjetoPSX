@@ -6,6 +6,7 @@ using UnityEngine;
 /// continua responsavel por perseguir, defender e escolher cada golpe.
 /// </summary>
 [DisallowMultipleComponent]
+[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 public class EnemyDirector : MonoBehaviour
 {
     private static EnemyDirector activeDirector;
@@ -477,3 +478,4 @@ internal static class EnemyDirectorSelectionMath
         Mathf.Exp(Mathf.Clamp((score - bestScore) * .05f, -60f, 0f)) *
         (locked ? Mathf.Max(1f, multiplier) : 1f);
 }
+

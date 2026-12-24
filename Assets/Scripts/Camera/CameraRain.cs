@@ -4,6 +4,7 @@ using System.Collections.Generic;
 
 /// <summary>Emite chuva em espaco mundial num volume ao redor da camera de jogo.</summary>
 [DisallowMultipleComponent]
+[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 public sealed class CameraRain : MonoBehaviour
 {
     private static int revision;
@@ -269,3 +270,4 @@ public sealed class CameraRain : MonoBehaviour
         skyCache.Clear();
     }
 }
+

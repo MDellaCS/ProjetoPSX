@@ -61,7 +61,7 @@ namespace UnityEditor.Rendering.Universal
             defaultIndex = 0;
 
 
-            using (ListPool<ScriptableRendererData>.Get(out var tmp))
+            using (UnityEngine.Pool.ListPool<ScriptableRendererData>.Get(out var tmp))
             {
                 tmp.Add(CreateRenderer2DDataAsset());
 

@@ -5,6 +5,7 @@ using UnityEngine;
 /// Coloque Player, camera, HUDs e sistemas globais como filhos deste objeto.
 /// </summary>
 [DisallowMultipleComponent]
+[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 public sealed class PersistentGameRoot : MonoBehaviour
 {
     public static PersistentGameRoot Instance { get; private set; }
@@ -33,3 +34,4 @@ public sealed class PersistentGameRoot : MonoBehaviour
             Instance = null;
     }
 }
+

@@ -312,7 +312,9 @@ namespace UnityEditor.Rendering.Universal
             
             static void OcclusionCullingWithWarningTileOnlyMode(UniversalRenderPipelineSerializedCamera serialized, Editor owner)
             {
+#pragma warning disable 618 // This compatibility setting is still part of the camera serialized data.
                 DisplayTileOnlyModeWarning(serialized.baseCameraSettings.occlusionCulling, p => p.boolValue, CameraUI.Rendering.Styles.occlusionCulling, serialized);
+#pragma warning restore 618
             }
         }
     }

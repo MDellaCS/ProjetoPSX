@@ -132,7 +132,7 @@ namespace UnityEditor.Rendering.Universal
                 }
 
                 // Force all Inspector windows to repaint so the Light Type dropdown updates
-                InspectorWindow.RepaintAllInspectors();
+                UnityEditorInternal.InternalEditorUtility.RepaintAllViews();
             }
 
             EditorGUI.EndProperty();

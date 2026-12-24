@@ -5,6 +5,7 @@ using UnityEngine;
 /// Faz a ponte entre o movimento de slide e o ataque configurado no moveset.
 /// </summary>
 [DisallowMultipleComponent]
+[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 public class PlayerSlideAttack : MonoBehaviour
 {
     [Tooltip("Arquivo com as configuracoes deste componente do jogador.")]
@@ -139,3 +140,4 @@ public class PlayerSlideAttack : MonoBehaviour
     private void OnDisable() => ignoredEnemyCollisions.Clear();
 
 }
+

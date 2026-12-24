@@ -6,6 +6,7 @@ using UnityEngine;
 /// Arbitra pedidos de pausa de menus e eventos do jogo. O tempo volta ao
 /// valor anterior apenas quando todos os solicitantes liberam sua pausa.
 /// </summary>
+[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 public static class GamePauseController
 {
     private static readonly HashSet<object> owners = new();
@@ -53,3 +54,4 @@ public static class GamePauseController
         PauseChanged?.Invoke(false);
     }
 }
+

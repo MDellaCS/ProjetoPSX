@@ -2,6 +2,7 @@ using UnityEngine;
 
 /// <summary>Valores globais das unidades usadas na vida e nos ataques.</summary>
 [CreateAssetMenu(menuName = "Projeto PSX/Combat/Unit Settings", fileName = "Combat/CombatUnitSettings")]
+[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 public sealed class CombatUnitSettings : ScriptableObject
 {
     private static CombatUnitSettings instance;
@@ -43,3 +44,4 @@ public sealed class CombatUnitSettings : ScriptableObject
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetStatics() => instance = null;
 }
+

@@ -7,6 +7,7 @@ using UnityEngine.SceneManagement;
 /// (somente em memoria; nenhum asset ou cena e alterado). Roda uma vez por cena carregada,
 /// nunca por frame. Controlado por RetroLightingSettings.autoConvertSceneMaterials.
 /// </summary>
+[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 public static class RetroMaterialSwapper
 {
     private static readonly Dictionary<Material, Material> Cache = new();
@@ -92,3 +93,4 @@ public static class RetroMaterialSwapper
         return swapped;
     }
 }
+

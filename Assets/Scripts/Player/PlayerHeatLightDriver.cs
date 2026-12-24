@@ -3,6 +3,7 @@ using UnityEngine;
 /// <summary>Adapta o Heat do jogador aos valores de um emissor local, sem acoplar combate a iluminacao.</summary>
 [DisallowMultipleComponent]
 [AddComponentMenu("Projeto PSX/Player/Player Heat Light Driver")]
+[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 public sealed class PlayerHeatLightDriver : MonoBehaviour
 {
     [Tooltip("Arquivo com as configuracoes deste componente do jogador.")]
@@ -129,3 +130,4 @@ public sealed class PlayerHeatLightDriver : MonoBehaviour
             movesetController = GetComponent<PlayerMovesetController>();
     }
 }
+

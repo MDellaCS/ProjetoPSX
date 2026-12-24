@@ -9,6 +9,7 @@ using UnityEngine.UIElements;
 /// </summary>
 [DisallowMultipleComponent]
 [RequireComponent(typeof(PanelRenderer))]
+[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 public sealed class WorldObjectHealthBarHUD : MonoBehaviour
 {
     private const string LayoutResource = "WorldObjectHealthBarHUD/WorldObjectHealthBarHUD";
@@ -204,3 +205,4 @@ public sealed class WorldObjectHealthBarHUD : MonoBehaviour
     }
 
 }
+

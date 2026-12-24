@@ -8,6 +8,7 @@ using UnityEngine;
 /// Resources/Audio; todos sao criados sob demanda sob um unico objeto
 /// persistente, entao nenhuma cena precisa conter componentes de audio.
 /// </summary>
+[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 public abstract class AudioModule : MonoBehaviour
 {
     protected sealed class Voice
@@ -248,3 +249,4 @@ public sealed class AudioPlaybackHandle
         module = null;
     }
 }
+

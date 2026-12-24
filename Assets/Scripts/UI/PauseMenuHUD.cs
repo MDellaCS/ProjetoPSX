@@ -4,9 +4,10 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
 
-/// <summary>Menu de pausa e opções em UI Toolkit, com aplicação e cancelamento.</summary>
+/// <summary>Menu de pausa e opÃ§Ãµes em UI Toolkit, com aplicaÃ§Ã£o e cancelamento.</summary>
 [DisallowMultipleComponent]
 [RequireComponent(typeof(PanelRenderer))]
+[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 public sealed class PauseMenuHUD : MonoBehaviour
 {
     private enum SettingsPage { Audio, Video, Camera, Controls, Accessibility }
@@ -28,7 +29,7 @@ public sealed class PauseMenuHUD : MonoBehaviour
     internal VisualElement UIRoot => root;
 
     [Header("References")]
-    [Tooltip("Panel Renderer que apresenta o UXML do menu de pausa e configurações.")]
+    [Tooltip("Panel Renderer que apresenta o UXML do menu de pausa e configuraÃ§Ãµes.")]
     [SerializeField] private PanelRenderer panelRenderer;
 
     private readonly List<Button> buttons = new();
@@ -336,7 +337,7 @@ public sealed class PauseMenuHUD : MonoBehaviour
             // Mesmo menu nos dois modos; so mudam os textos e comandos.
             SetButtonText(primaryButton, mainMenuMode ? "Novo Jogo" : "Continuar");
             SetButtonText(saveButton, mainMenuMode ? "Continuar" : "Carregar Save");
-            SetButtonText(optionsButton, "Opções");
+            SetButtonText(optionsButton, "OpÃ§Ãµes");
             SetButtonText(exitButton, mainMenuMode ? "Sair" : "Voltar ao Menu Inicial");
 
             BuildConfirmSlot(primaryButton, "menu-primary-confirm", "menu-primary-yes",
@@ -380,7 +381,7 @@ public sealed class PauseMenuHUD : MonoBehaviour
             BuildOptions();
 
             Button defaultsButton = root.Q<Button>("settings-defaults-button");
-            SetButtonText(defaultsButton, "Restaurar Padrões");
+            SetButtonText(defaultsButton, "Restaurar PadrÃµes");
             bool restoring = pending == PendingConfirm.RestoreDefaults;
             BuildConfirmSlot(defaultsButton, "settings-defaults-confirm", "settings-defaults-yes",
                 "settings-defaults-no", restoring, ConfirmRestoreDefaults, MenuAudioCue.Warning);
@@ -404,7 +405,7 @@ public sealed class PauseMenuHUD : MonoBehaviour
         Button yes = root.Q<Button>(yesName);
         Button no = root.Q<Button>(noName);
         SetButtonText(yes, "Sim");
-        SetButtonText(no, "Não");
+        SetButtonText(no, "NÃ£o");
         if (original != null)
             original.style.visibility = confirming ? Visibility.Hidden : Visibility.Visible;
         if (row != null)
@@ -423,7 +424,7 @@ public sealed class PauseMenuHUD : MonoBehaviour
         if (saveSlotsTitle != null)
             saveSlotsTitle.text = saveSlotsMode switch
             {
-            SaveSlotsMode.Sanctuary when GameSaveService.ActiveManualSlot < 0 => "SANTUARIO — ESCOLHA UM SLOT",
+            SaveSlotsMode.Sanctuary when GameSaveService.ActiveManualSlot < 0 => "SANTUARIO â€” ESCOLHA UM SLOT",
             SaveSlotsMode.Sanctuary => "SANTUARIO",
                 _ => "CARREGAR JOGO"
             };
@@ -444,7 +445,7 @@ public sealed class PauseMenuHUD : MonoBehaviour
             Button button = manualSlotButtons[slot];
             GameSaveService.SlotInfo info = GameSaveService.GetManualSlot(slot);
             if (button == null) continue;
-            SetButtonText(button, $"{info.DisplayName} — {info.Summary}");
+            SetButtonText(button, $"{info.DisplayName} â€” {info.Summary}");
             bool enabled = saveSlotsMode == SaveSlotsMode.Load
                 ? info.IsOccupied
                 : saveSlotsMode == SaveSlotsMode.Sanctuary && chooseFirstSlot;
@@ -459,7 +460,7 @@ public sealed class PauseMenuHUD : MonoBehaviour
         if (automaticSlotButton != null)
         {
             GameSaveService.SlotInfo info = GameSaveService.GetCheckpointSlot();
-            SetButtonText(automaticSlotButton, $"{info.DisplayName} — {info.Summary}");
+            SetButtonText(automaticSlotButton, $"{info.DisplayName} â€” {info.Summary}");
             bool enabled = saveSlotsMode == SaveSlotsMode.Load && info.IsOccupied;
             automaticSlotButton.SetEnabled(enabled);
             if (enabled)
@@ -959,7 +960,7 @@ public sealed class PauseMenuHUD : MonoBehaviour
             case SettingsPage.Video:
                 AddToggle("Tela cheia", editingSettings.fullScreen,
                     value => editingSettings.fullScreen = value);
-                AddToggle("Sincronização vertical", editingSettings.verticalSync,
+                AddToggle("SincronizaÃ§Ã£o vertical", editingSettings.verticalSync,
                     value => editingSettings.verticalSync = value);
                 int[] caps = { 0, 30, 60, 90, 120, 144, 240 };
                 AddOption("Limite de FPS: " + (editingSettings.frameRateCap == 0
@@ -989,7 +990,7 @@ public sealed class PauseMenuHUD : MonoBehaviour
                 BuildControls();
                 break;
             case SettingsPage.Accessibility:
-                AddStep("Tremor da câmera", editingSettings.cameraShake, 0f, 1f,
+                AddStep("Tremor da cÃ¢mera", editingSettings.cameraShake, 0f, 1f,
                     value => editingSettings.cameraShake = value);
                 AddStep("Escala dos menus", editingSettings.menuScale, .8f, 1.4f,
                     value => editingSettings.menuScale = value);
@@ -1039,7 +1040,7 @@ public sealed class PauseMenuHUD : MonoBehaviour
     }
 
     private void AddToggle(string label, bool current, Action<bool> setter) =>
-        AddOption(label + ": " + (current ? "SIM" : "NÃO"), () =>
+        AddOption(label + ": " + (current ? "SIM" : "NÃƒO"), () =>
         { setter(!current); PreviewAndRebuild(); }, MenuAudioCue.Toggle);
 
     private void AddOption(string text, Action command,
@@ -1086,7 +1087,7 @@ public sealed class PauseMenuHUD : MonoBehaviour
 
     private void StartRebind(InputAction action, int index)
     {
-        if (status != null) status.text = "Pressione a nova tecla ou botão. Esc cancela.";
+        if (status != null) status.text = "Pressione a nova tecla ou botÃ£o. Esc cancela.";
         GameInputBindings.BeginRebind(action, index, (_, message) =>
         {
             if (status != null) status.text = message;
@@ -1152,7 +1153,7 @@ public sealed class PauseMenuHUD : MonoBehaviour
     private void ApplyMenuModePresentation()
     {
         if (settingsTitle != null)
-            settingsTitle.text = "OPÇÕES";
+            settingsTitle.text = "OPÃ‡Ã•ES";
         if (options != null)
         {
             options.verticalScrollerVisibility = ScrollerVisibility.Hidden;
@@ -1237,3 +1238,4 @@ public sealed class PauseMenuHUD : MonoBehaviour
 #endif
     }
 }
+

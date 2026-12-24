@@ -2,6 +2,7 @@ using UnityEditor;
 using UnityEngine;
 
 [InitializeOnLoad]
+[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 internal static class WorldDistanceGridEditor
 {
     private const string SettingsPath = "World/WorldDistanceGridSettings";
@@ -33,3 +34,4 @@ internal static class WorldDistanceGridEditor
         }
     }
 }
+

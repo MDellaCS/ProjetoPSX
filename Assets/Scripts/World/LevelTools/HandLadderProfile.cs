@@ -17,6 +17,7 @@ public enum HandLadderPrefabAxis
 /// comportamento, para escadas com malha propria.
 /// </summary>
 [CreateAssetMenu(menuName = "Projeto PSX/Level Design/Hand Ladder Profile", fileName = "HandLadderProfile")]
+[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 public sealed class HandLadderProfile : ScriptableObject
 {
     private static HandLadderProfile defaultProfile;
@@ -67,9 +68,9 @@ public sealed class HandLadderProfile : ScriptableObject
     [FormerlySerializedAs("defaultWidth")]
     [Tooltip("Largura, em metros, das escadas deste perfil; afeta degraus, trilhos e area de escalada.")]
     [Min(.1f)] public float width = 1.2f;
-    [Tooltip("Ajusta automaticamente os segmentos à curvatura: usa menos trechos em linhas retas e mais em curvas.")]
+    [Tooltip("Ajusta automaticamente os segmentos Ã  curvatura: usa menos trechos em linhas retas e mais em curvas.")]
     public bool autoSampleSpacing = true;
-    [Tooltip("Distância máxima entre amostras ao medir a superfície. No modo automático, limita a precisão da medição antes de simplificar os segmentos.")]
+    [Tooltip("DistÃ¢ncia mÃ¡xima entre amostras ao medir a superfÃ­cie. No modo automÃ¡tico, limita a precisÃ£o da mediÃ§Ã£o antes de simplificar os segmentos.")]
     [Min(.1f)] public float sampleSpacing = .3f;
 
     [Header("Distancia da superficie")]
@@ -112,3 +113,4 @@ public sealed class HandLadderProfile : ScriptableObject
     [Tooltip("Duracao, em segundos, do movimento pre-feito que leva o jogador da escada ate o ponto de saida (topo ou base).")]
     [Min(.1f)] public float exitDuration = .5f;
 }
+

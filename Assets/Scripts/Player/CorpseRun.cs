@@ -5,6 +5,7 @@ using UnityEngine.SceneManagement;
 
 /// <summary>Persiste e reconstrui o unico inimigo Corpse Run do jogo.</summary>
 [DisallowMultipleComponent]
+[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 public sealed class CorpseRun : MonoBehaviour
 {
     internal const string SaveKey = "ProjetoPSX.CorpseRun.v1";
@@ -213,3 +214,4 @@ public sealed class CorpseRun : MonoBehaviour
         PlayerPrefs.Save();
     }
 }
+

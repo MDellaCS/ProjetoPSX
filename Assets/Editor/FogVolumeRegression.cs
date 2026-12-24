@@ -1,7 +1,8 @@
-﻿using UnityEditor;
+using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 
+[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 public static class FogVolumeRegression
 {
     private static double started;
@@ -96,3 +97,4 @@ public static class FogVolumeRegression
         return pixel.r - pixel.g;
     }
 }
+

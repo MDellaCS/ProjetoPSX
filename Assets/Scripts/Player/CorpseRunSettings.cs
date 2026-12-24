@@ -1,6 +1,7 @@
 using UnityEngine;
 
 [CreateAssetMenu(fileName = "CorpseRunSettings", menuName = "Projeto PSX/Progression/Corpse Run Settings")]
+[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 public sealed class CorpseRunSettings : ScriptableObject
 {
     [Tooltip("Prefab do inimigo que guarda o dinheiro perdido. Configure nele o moveset, visual e combate da copia do jogador.")]
@@ -26,3 +27,4 @@ public sealed class CorpseRunSettings : ScriptableObject
         return instance;
     }
 }
+

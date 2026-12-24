@@ -110,6 +110,7 @@ public struct HandLadderGrip
 /// </summary>
 [DisallowMultipleComponent]
 [AddComponentMenu("Projeto PSX/Level Design/Hand Ladder")]
+[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 public sealed class HandLadder : InteractableBase
 {
     private const int GroundHitBufferSize = 8;
@@ -164,7 +165,7 @@ public sealed class HandLadder : InteractableBase
     [SerializeField, HideInInspector] private bool generateSideRails = true;
 
     [Header("Area efetiva")]
-    [Tooltip("Trecho da escada que terá degraus, trilhos e área de escalada. Os valores vão de 0 (base) a 1 (topo).")]
+    [Tooltip("Trecho da escada que terÃ¡ degraus, trilhos e Ã¡rea de escalada. Os valores vÃ£o de 0 (base) a 1 (topo).")]
     [SerializeField, HideInInspector] private Vector2 effectiveArea = new(0f, 1f);
 
     [Header("Saidas")]
@@ -1354,3 +1355,4 @@ public static class HandLadderSurfaceProbe
         return false;
     }
 }
+

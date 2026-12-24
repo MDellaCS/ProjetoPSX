@@ -4,10 +4,11 @@ using UnityEngine.SceneManagement;
 
 public enum SplashTextMessage { BossDefeated, PlayerDied }
 
+[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 public static class SplashTextMessages
 {
-    // FIFO, no máximo uma cópia de cada tipo (inclusive a que está na tela).
-    // A morte fecha a fila para novas vitórias até o reinício da partida.
+    // FIFO, no mÃ¡ximo uma cÃ³pia de cada tipo (inclusive a que estÃ¡ na tela).
+    // A morte fecha a fila para novas vitÃ³rias atÃ© o reinÃ­cio da partida.
     private static readonly Queue<SplashTextMessage> pending = new();
     private static bool deathRequested;
     internal static bool DeathPresented { get; set; }
@@ -51,3 +52,4 @@ public static class SplashTextMessages
         Revision++;
     }
 }
+

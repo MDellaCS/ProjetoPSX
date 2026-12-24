@@ -31,6 +31,7 @@ public sealed class DamageNumberStyle
 }
 
 [CreateAssetMenu(menuName = "Projeto PSX/Debug/Damage Number Settings", fileName = "DamageNumberSettings")]
+[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 public sealed class DamageNumberSettings : ScriptableObject
 {
     private static DamageNumberSettings instance;
@@ -62,3 +63,4 @@ public sealed class DamageNumberSettings : ScriptableObject
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetStatics() => instance = null;
 }
+

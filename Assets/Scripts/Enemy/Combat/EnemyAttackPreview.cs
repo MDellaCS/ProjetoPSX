@@ -3,6 +3,7 @@ using UnityEngine;
 /// <summary>Preview de autoria; nunca controla a simulacao do ataque.</summary>
 [ExecuteAlways]
 [DisallowMultipleComponent]
+[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 public sealed class EnemyAttackPreview : MonoBehaviour
 {
     private static EnemyAttackPreview editorTarget;
@@ -260,3 +261,4 @@ public sealed class EnemyAttackPreview : MonoBehaviour
         Gizmos.DrawLine(a, b);
     }
 }
+

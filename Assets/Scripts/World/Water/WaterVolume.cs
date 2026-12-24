@@ -24,6 +24,7 @@ public struct WaterSample
 [DisallowMultipleComponent]
 [RequireComponent(typeof(Collider))]
 [AddComponentMenu("Projeto PSX/World/Water Volume")]
+[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 public sealed class WaterVolume : MonoBehaviour
 {
     private const int FloorHitBufferSize = 16;
@@ -49,9 +50,9 @@ public sealed class WaterVolume : MonoBehaviour
     [Min(1f)] [SerializeField] private float floorProbeDistance = 30f;
 
     [Header("Visual (preparado)")]
-    [Tooltip("Material aplicado ao plano gerado. Use um material transparente de água ou atribua uma textura no material.")]
+    [Tooltip("Material aplicado ao plano gerado. Use um material transparente de Ã¡gua ou atribua uma textura no material.")]
     [SerializeField] private Material surfaceMaterial;
-    [Tooltip("Repetições da textura por metro no plano gerado. A textura deve usar Wrap Mode = Repeat.")]
+    [Tooltip("RepetiÃ§Ãµes da textura por metro no plano gerado. A textura deve usar Wrap Mode = Repeat.")]
     [Min(0.01f)] [SerializeField] private float textureRepeatsPerMeter = .2f;
     [Tooltip("Renderers da agua. Recebem _WaterSurfaceY (altura da superficie) para o shader futuro, sem precisar de codigo.")]
     [SerializeField] private Renderer[] visualRenderers;
@@ -312,3 +313,4 @@ public sealed class WaterVolume : MonoBehaviour
             new Vector3(bounds.size.x, 0f, bounds.size.z));
     }
 }
+

@@ -436,10 +436,10 @@ namespace UnityEditor.Rendering.Universal
         {
             if ((material.globalIlluminationFlags & MaterialGlobalIlluminationFlags.EmissiveIsBlack) == 0)
             {
-                material.globalIlluminationFlags |= MaterialGlobalIlluminationFlags.BakedEmissive;
+                material.globalIlluminationFlags |= MaterialGlobalIlluminationFlags.BakedEmission;
                 if (material.HasProperty(Property.EmissionColor))
                     MaterialEditor.FixupEmissiveFlag(material);
-                CoreUtils.SetKeyword(material, ShaderKeywordStrings._EMISSION, (material.globalIlluminationFlags & MaterialGlobalIlluminationFlags.AnyEmissive) != 0);
+                CoreUtils.SetKeyword(material, ShaderKeywordStrings._EMISSION, (material.globalIlluminationFlags & (MaterialGlobalIlluminationFlags.RealtimeDirectEmission | MaterialGlobalIlluminationFlags.RealtimeIndirectEmission | MaterialGlobalIlluminationFlags.BakedEmission)) != 0);
             }
         }
     }

@@ -31,7 +31,7 @@ namespace UnityEditor
         {
             // newly created materials should initialize the globalIlluminationFlags (default is off)
             if (updateType == MaterialUpdateType.CreatedNewMaterial)
-                material.globalIlluminationFlags = MaterialGlobalIlluminationFlags.BakedEmissive;
+                material.globalIlluminationFlags = MaterialGlobalIlluminationFlags.BakedEmission;
 
             bool automaticRenderQueue = GetAutomaticQueueControlSetting(material);
             BaseShaderGUI.UpdateMaterialSurfaceOptions(material, automaticRenderQueue);

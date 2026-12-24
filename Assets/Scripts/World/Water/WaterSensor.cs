@@ -9,6 +9,7 @@ using UnityEngine;
 /// </summary>
 [DefaultExecutionOrder(-1100)]
 [DisallowMultipleComponent]
+[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 public sealed class WaterSensor : MonoBehaviour
 {
     private PlayerCharacterController playerController;
@@ -211,3 +212,4 @@ public sealed class WaterSensor : MonoBehaviour
         return false;
     }
 }
+

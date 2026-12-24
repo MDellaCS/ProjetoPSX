@@ -7,6 +7,7 @@ using UnityEngine.Rendering.Universal;
 /// orbita, colisao ou shake.
 /// </summary>
 [DisallowMultipleComponent]
+[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 public sealed class CameraGameplayEffects : MonoBehaviour
 {
     [Tooltip("Arquivo com os ajustes de efeitos de combate e Heat da camera.")]
@@ -224,3 +225,4 @@ public sealed class CameraGameplayEffects : MonoBehaviour
         );
     }
 }
+

@@ -10,6 +10,7 @@ using UnityEngine.UIElements;
 /// </summary>
 [DisallowMultipleComponent]
 [RequireComponent(typeof(PanelRenderer))]
+[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 public sealed class DialogueController : MonoBehaviour
 {
     [Header("Tempo Global")]
@@ -56,7 +57,7 @@ public sealed class DialogueController : MonoBehaviour
         Instance.currentSequence != null;
     public static bool IsInteractionCooldownActive => Instance != null &&
         Time.time < Instance.nextInteractionAvailableAt;
-    /// <summary>Indica que a fala atual aceita avanço manual e deve bloquear ataques do jogador.</summary>
+    /// <summary>Indica que a fala atual aceita avanÃ§o manual e deve bloquear ataques do jogador.</summary>
     public static bool BlocksPlayerAttacks
     {
         get
@@ -403,3 +404,4 @@ public sealed class DialogueController : MonoBehaviour
                 : DisplayStyle.None;
     }
 }
+

@@ -17,6 +17,7 @@ public enum WaterZone
 /// inimigos.
 /// </summary>
 [CreateAssetMenu(menuName = "Projeto PSX/World/Water Profile", fileName = "WaterProfile")]
+[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 public sealed class WaterProfile : ScriptableObject
 {
     [Header("Classificacao")]
@@ -175,3 +176,4 @@ public sealed class WaterProfile : ScriptableObject
             Mathf.Max(0f, deepWaterMinDepth - .1f));
     }
 }
+

@@ -4,6 +4,7 @@ using UnityEditor;
 using UnityEngine;
 
 /// <summary>Desenha texto de debug reutilizavel nas superficies dos volumes.</summary>
+[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 internal static class VolumeGizmoText
 {
     private const string FontPath = "Assets/TextMesh Pro/Examples & Extras/Fonts/Roboto-Bold.ttf";
@@ -177,3 +178,4 @@ internal static class VolumeGizmoText
     }
 }
 #endif
+
