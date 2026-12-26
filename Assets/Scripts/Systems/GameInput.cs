@@ -167,6 +167,26 @@ public static class GameInput
         }
     }
 
+    public static bool DebugSpawnPointPressed
+    {
+        get
+        {
+            if (!Debug.isDebugBuild || LoadingScreenHUD.BlocksGameplayInput)
+                return false;
+            return Keyboard.current != null && Keyboard.current.f8Key.wasPressedThisFrame;
+        }
+    }
+
+    public static bool DebugSpawnPointHeld
+    {
+        get
+        {
+            if (!Debug.isDebugBuild || LoadingScreenHUD.BlocksGameplayInput)
+                return false;
+            return Keyboard.current != null && Keyboard.current.f8Key.isPressed;
+        }
+    }
+
     public static bool UIClickPressed
     {
         get

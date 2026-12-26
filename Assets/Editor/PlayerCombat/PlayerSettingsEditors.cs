@@ -55,8 +55,8 @@ public sealed class PlayerMovementSettingsEditor : PlayerSettingsEditor
         new Group("Caminhada", "speed", "acceleration", "releaseDeceleration", "reverseDeceleration", "momentumDeceleration", "rotationSpeed"),
         new Group("Impulso durante ataque", "attackMomentumDeceleration"),
         new Group("Agachar", "crouchSpeedMultiplier", "crouchingHeightMultiplier", "crouchingRadiusPercentOfHeight", "standingClearanceMask", "standingClearancePadding"),
-        new Group("Deslizar", "slideStartSpeedPercent", "slideEndSpeed", "slideFriction", "slideSlopeAcceleration", "steeringStrength"),
-        new Group("Inclinacoes", "steepSlopeSlideAcceleration", "steepSlopeMaximumSlideSpeed"),
+        new Group("Deslizar", "slideStartSpeedPercent", "slideEndSpeed", "slideFriction", "steeringStrength"),
+        new Group("Inclinacoes", "slopeSettings"),
         new Group("Gravidade", "gravity", "terminalFallSpeed"),
         new Group("Pulo", "jumpHeight", "coyoteTime", "jumpDuration", "jumpHoldGravityMultiplier"),
         new Group("Dash", "dashDuration"),
@@ -219,6 +219,19 @@ public sealed class PlayerLockOnSettingsEditor : PlayerSettingsEditor
     protected override Group[] Groups => groups;
 }
 
+[CustomEditor(typeof(PlayerSlopeSettings))]
+[CanEditMultipleObjects]
+[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+public sealed class PlayerSlopeSettingsEditor : PlayerSettingsEditor
+{
+    private static readonly Group[] groups =
+    {
+        new Group("Limite para caminhar", "maximumWalkableSlope"),
+        new Group("Deslizes em rampas", "slideSlopeAcceleration", "steepSlopeSlideAcceleration", "steepSlopeMaximumSlideSpeed"),
+    };
+    protected override Group[] Groups => groups;
+}
+
 [CustomEditor(typeof(PlayerSlideAttackSettings))]
 [CanEditMultipleObjects]
 [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
@@ -242,7 +255,7 @@ public sealed class PlayerSwingControllerSettingsEditor : PlayerSettingsEditor
         new Group("Selecao de ancora", "minimumAnchorHeight", "cameraViewportMargin", "obstructionMask", "anchorSurfaceTolerance"),
         new Group("Gizmos", "debugGizmoRadius"),
         new Group("Movimento", "swingCycleDuration", "swingFigureEightOpening", "swingMotionCurve", "jumpReleaseForwardForce", "detachOnWorldCollision"),
-        new Group("Entrada no percurso", "swingPullSpeed", "swingEntryPathWeight"),
+        new Group("Entrada no percurso", "swingEntryPathWeight"),
         new Group("Rotacao", "faceSwingDirection", "swingRotationSpeed"),
         new Group("Corda", "ropeAttachOffset", "ropeWidth", "ropeColor"),
     };

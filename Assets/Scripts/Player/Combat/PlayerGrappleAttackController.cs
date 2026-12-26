@@ -1,6 +1,9 @@
 using UnityEngine;
 
-/// <summary>Impacto e puxao do ataque especial de grapple.</summary>
+/// <summary>
+/// Impacto e puxao do ataque especial de grapple. No disparo escolhe o alvo (um
+/// inimigo ou, sem ele, a parede/chao a frente), aponta o braco e puxa ao conectar.
+/// </summary>
 [DisallowMultipleComponent]
 [RequireComponent(typeof(PlayerAttackController), typeof(PlayerMovement),
     typeof(PlayerState))]
@@ -43,7 +46,122 @@ public sealed class PlayerGrappleAttackController : MonoBehaviour
     private Vector3 previousPlayerPullPosition;
     private Vector3 previousEnemyPullPosition;
     private int consecutiveStationaryPullFrames;
-    private const float PullMovementEpsilonSqr = .000001f;
+    private float pullElapsed;
+    private Vector3 playerPullVelocity;
+    private PlayerInputBuffer inputBuffer;
+    private bool pullingToPoint;
+    private PlayerLockOn lockOn;
+    private Camera aimCamera;
+    // Alvo decidido no disparo, valido somente para este ataque.
+    private PlayerAttackRuntime aimedRuntime;
+    private EnemyBase aimedEnemy;
+    private Vector3 aimPoint;
+    private Vector3 armDirection;
+    private bool aimsAtWorld;
+    private bool aimsAtFloor;
+    private const float SightTolerance = .25f;
+    private IGrappleTargetProvider targetProvider;
+
+    // Indicador global do alvo. Prioridade abaixo de balanco e escada, como no input.
+    private sealed class AttackTargetProvider : IGrappleTargetProvider
+    {
+        private readonly PlayerGrappleAttackController owner;
+        public AttackTargetProvider(PlayerGrappleAttackController owner) => this.owner = owner;
+        public int GrappleTargetPriority => 50;
+
+        public bool TryGetGrappleTarget(out GrappleTarget target) =>
+            owner.TryGetCurrentTarget(out target);
+    }
+
+    // O alvo em uso (puxao ou braco estendido) ou o que um disparo agora escolheria.
+    private bool TryGetCurrentTarget(out GrappleTarget target)
+    {
+        target = default;
+        if (isPulling)
+        {
+            if (pullingToPoint)
+                return SetPointTarget(pullDestination, out target);
+            return SetEnemyTarget(pulledEnemy, out target);
+        }
+
+        if (aimedRuntime != null && attacks.CurrentAttack == aimedRuntime)
+        {
+            return aimsAtWorld ? SetPointTarget(aimPoint, out target)
+                : SetEnemyTarget(aimedEnemy, out target);
+        }
+
+        if (playerState == null || !playerState.IsNormal() || !CanStartGrappleAttack)
+            return false;
+
+        EnemyBase enemy = FindAimedEnemy();
+        if (enemy != null)
+            return SetEnemyTarget(enemy, out target);
+        return TryFindWorldAim(out Vector3 point, out _) &&
+            SetPointTarget(point, out target);
+    }
+
+    private static bool SetEnemyTarget(EnemyBase enemy, out GrappleTarget target)
+    {
+        target = default;
+        if (enemy == null)
+            return false;
+
+        target = new GrappleTarget
+        {
+            kind = GrappleTargetKind.Enemy,
+            point = enemy.LockOnAimPoint,
+            source = enemy
+        };
+        return true;
+    }
+
+    private static bool SetPointTarget(Vector3 point, out GrappleTarget target)
+    {
+        target = new GrappleTarget { kind = GrappleTargetKind.Custom, point = point };
+        return true;
+    }
+
+    // Debug (F3): alvo atual do gancho, alcance do braco e a direcao dele.
+    private void OnDrawGizmos()
+    {
+        if (!Application.isPlaying || attacks == null ||
+            !DebugGizmoSettings.Enabled(DebugGizmoGroup.GrappleTarget))
+            return;
+
+        Vector3 center = GetPlayerCenter();
+        Gizmos.color = new Color(1f, 1f, 1f, .15f);
+        Gizmos.DrawWireSphere(center, GetArmReach());
+
+        GrappleTarget target = GrappleTargetSystem.Current;
+        if (!target.IsValid)
+            return;
+
+        Gizmos.color = target.kind switch
+        {
+            GrappleTargetKind.Enemy => Color.red,
+            GrappleTargetKind.SwingAnchor => Color.cyan,
+            GrappleTargetKind.Ladder => Color.yellow,
+            _ => Color.magenta
+        };
+        Gizmos.DrawLine(center, target.point);
+        Gizmos.DrawWireSphere(target.point, .35f);
+
+        if (aimedRuntime != null && attacks.CurrentAttack == aimedRuntime)
+        {
+            Gizmos.color = Color.white;
+            Gizmos.DrawRay(GetArmOrigin(), armDirection *
+                Vector3.Distance(GetArmOrigin(), target.point));
+        }
+    }
+    private Vector3 pullDestination;
+    private readonly RaycastHit[] worldHits = new RaycastHit[16];
+    private const float WallClearance = .05f;
+    private const float MinWorldPullDistance = .5f;
+    private const float FloorSearchStep = 1f;
+    private float pullDuration;
+    private float pullDelayRemaining;
+    private float requestedPullDistance;
+    private const float PullMovementEpsilonSqr = .00000001f;
     private const int StationaryPullFramesBeforeAbort = 3;
 
     public bool IsPulling => isPulling;
@@ -59,6 +177,8 @@ public sealed class PlayerGrappleAttackController : MonoBehaviour
         heat = GetComponent<PlayerHeat>();
         combatStatus = GetComponent<PlayerCombatStatus>();
         movesetController = GetComponent<PlayerMovesetController>();
+        inputBuffer = PlayerInputBuffer.GetOrAdd(gameObject);
+        lockOn = GetComponent<PlayerLockOn>();
     }
 
     private void Update()
@@ -78,13 +198,33 @@ public sealed class PlayerGrappleAttackController : MonoBehaviour
             return;
         }
 
+        // Pausa entre conectar e puxar; ja da para sair com pulo, dash ou agachar.
+        if (pullDelayRemaining > 0f)
+        {
+            if (!pullingToPoint && (pulledEnemy == null || pulledEnemy.IsDead))
+                EndPull();
+            else if (!TryLeavePull())
+                pullDelayRemaining -= Time.deltaTime;
+            return;
+        }
+
+        if (pullingToPoint)
+        {
+            TickWorldPull();
+            return;
+        }
+
         if (pulledEnemy == null || pulledEnemy.IsDead)
         {
             EndPull();
             return;
         }
 
-        if (BothPullEntitiesAreStationary())
+        if (TryLeavePull())
+            return;
+
+        // O tempo do puxao acabou (mesmo que algo tenha impedido a chegada).
+        if (pullElapsed >= pullDuration || BothPullEntitiesAreStationary())
         {
             EndPull();
             return;
@@ -105,40 +245,233 @@ public sealed class PlayerGrappleAttackController : MonoBehaviour
 
         float safeDeltaTime = Mathf.Max(.0001f, Time.deltaTime);
         float usefulDistance = separation.SurfaceDistance - pullStopDistance;
+        float stepDistance = usefulDistance * GrappleSettings.PullStep(
+            GrappleSettings.Combat.pullDistanceCurve, pullElapsed, safeDeltaTime,
+            pullDuration);
+        pullElapsed += safeDeltaTime;
+        requestedPullDistance = stepDistance;
+        float pullSpeed = stepDistance / safeDeltaTime;
         Vector3 playerToEnemy = separation.PlayerToEnemyDirection;
         if (playerToEnemy.sqrMagnitude <= .0001f)
             playerToEnemy = transform.forward;
+        Vector3 direction = playerToEnemy.normalized;
         if (playerMovesToEnemy)
         {
-            Vector3 playerVelocity = playerToEnemy.normalized *
-                Mathf.Min(heavierEnemyPullSpeed,
-                    usefulDistance / safeDeltaTime);
-            movement.MoveDuringGrapplePull(playerVelocity * Time.deltaTime);
+            playerPullVelocity = direction * pullSpeed;
+            movement.MoveDuringGrapplePull(playerPullVelocity * Time.deltaTime);
         }
         else if (bothEntitiesMove)
         {
             // Com pesos iguais, ambos percorrem a mesma distancia por frame
             // para se encontrarem no meio sem cruzar um pelo outro.
-            float sharedSpeed = Mathf.Min(
-                Mathf.Min(lighterEnemyPullSpeed, heavierEnemyPullSpeed),
-                usefulDistance / (2f * safeDeltaTime));
-            Vector3 direction = playerToEnemy.normalized;
-            movement.MoveDuringGrapplePull(direction *
-                sharedSpeed * Time.deltaTime);
+            float sharedSpeed = pullSpeed * .5f;
+            playerPullVelocity = direction * sharedSpeed;
+            movement.MoveDuringGrapplePull(playerPullVelocity * Time.deltaTime);
             pulledEnemyMovement.SetGrapplePullVelocity(-direction *
                 sharedSpeed);
         }
         else
         {
-            Vector3 enemyVelocity = -playerToEnemy.normalized *
-                Mathf.Min(lighterEnemyPullSpeed,
-                    usefulDistance / safeDeltaTime);
-            pulledEnemyMovement.SetGrapplePullVelocity(enemyVelocity);
+            pulledEnemyMovement.SetGrapplePullVelocity(-direction * pullSpeed);
         }
+    }
+
+    // Pulo, dash ou agachar cancela o puxao: o inimigo e solto (entra no stagger) e
+    // o jogador sai com a velocidade que tinha. Sem dash disponivel, o puxao segue.
+    private bool TryLeavePull()
+    {
+        // O buffer guarda o comando apertado durante o hitstop.
+        PlayerMovement.PullExit exit;
+        if ((inputBuffer.TryConsume(PlayerBufferedInput.Jump) ||
+                GameInput.JumpPressed) &&
+            movement.CanLeavePull(PlayerMovement.PullExit.Jump))
+            exit = PlayerMovement.PullExit.Jump;
+        else if ((inputBuffer.TryConsume(PlayerBufferedInput.Dash) ||
+                GameInput.DashPressed) &&
+            movement.CanLeavePull(PlayerMovement.PullExit.Dash))
+            exit = PlayerMovement.PullExit.Dash;
+        else if (GameInput.CrouchPressed)
+            exit = PlayerMovement.PullExit.Drop;
+        else
+            return false;
+
+        Vector3 pullVelocity = playerPullVelocity;
+        EndPull();
+        movement.LeavePull(pullVelocity, exit);
+        return true;
+    }
+
+    // Ponto de cenario no limite do alcance: o ataque acaba antes do ultimo teste da ponta.
+    private void HandleAttackFinished(PlayerAttackRuntime runtime)
+    {
+        if (runtime != aimedRuntime || !aimsAtWorld || runtime.HitConfirmed ||
+            runtime.GrappleTargetFound || runtime.CancelRequested ||
+            attacks.IsAttacking || playerState == null || !playerState.IsNormal())
+        {
+            return;
+        }
+
+        PullToAimedWorld(runtime);
+    }
+
+    // Puxao de movimento ate um ponto, encerrando o ataque que o originou.
+    private void PullToPoint(PlayerAttackRuntime runtime, Vector3 destination)
+    {
+        if (isPulling || runtime.CancelRequested ||
+            (attacks.IsAttacking && attacks.CurrentAttack != runtime) ||
+            !movement.BeginGrapplePullMotion())
+        {
+            return;
+        }
+
+        ClearPullExitBuffer();
+        aimedRuntime = null;
+        isPulling = true;
+        pullingToPoint = true;
+        pullDestination = destination;
+        pullElapsed = 0f;
+        requestedPullDistance = 0f;
+        pullDuration = GrappleSettings.PullDuration(
+            Vector3.Distance(transform.position, destination), heavierEnemyPullSpeed);
+        pullDelayRemaining = GrappleSettings.Combat.pullDelay;
+        playerPullVelocity = Vector3.zero;
+        previousPlayerPullPosition = transform.position;
+        consecutiveStationaryPullFrames = 0;
+        movesetController?.ResetSequence();
+        attacks.CompleteGrappleAttack(runtime);
+    }
+
+    private void ClearPullExitBuffer()
+    {
+        inputBuffer.ClearBufferedInput(PlayerBufferedInput.Jump);
+        inputBuffer.ClearBufferedInput(PlayerBufferedInput.Dash);
+    }
+
+    // Mesmo puxao de combate ate um inimigo mais pesado, mas ate um ponto do mapa.
+    private void TickWorldPull()
+    {
+        if (TryLeavePull())
+            return;
+
+        Vector3 position = transform.position;
+        if (!ExpectedToMove() ||
+            (position - previousPlayerPullPosition).sqrMagnitude >=
+            PullMovementEpsilonSqr)
+            consecutiveStationaryPullFrames = 0;
+        else
+            consecutiveStationaryPullFrames++;
+        previousPlayerPullPosition = position;
+
+        Vector3 remaining = pullDestination - position;
+        if (pullElapsed >= pullDuration || remaining.sqrMagnitude <= .0025f ||
+            consecutiveStationaryPullFrames >= StationaryPullFramesBeforeAbort)
+        {
+            EndPull();
+            return;
+        }
+
+        float deltaTime = Mathf.Max(.0001f, Time.deltaTime);
+        Vector3 displacement = remaining * GrappleSettings.PullStep(
+            GrappleSettings.Combat.pullDistanceCurve, pullElapsed, deltaTime,
+            pullDuration);
+        pullElapsed += deltaTime;
+        requestedPullDistance = displacement.magnitude;
+        playerPullVelocity = displacement / deltaTime;
+        movement.MoveDuringGrapplePull(displacement);
+    }
+
+    // Parede a frente dentro do alcance do braco; sem ela, o chao mais distante.
+    private bool TryFindWorldAim(out Vector3 point, out bool isFloor)
+    {
+        point = default;
+        isFloor = false;
+        float reach = GetArmReach();
+        Vector3 forward = Vector3.ProjectOnPlane(transform.forward, Vector3.up).normalized;
+        if (characterController == null || reach <= 0f || forward == Vector3.zero)
+            return false;
+
+        Vector3 center = GetPlayerCenter();
+        if (TryRaycastWorld(center, forward, reach, out RaycastHit wall))
+        {
+            point = wall.point;
+            isFloor = wall.normal.y > .7f;
+            return wall.distance >= MinWorldPullDistance + characterController.radius;
+        }
+
+        // Recua do alcance maximo ate achar chao (evita puxar para um buraco).
+        for (float distance = reach; distance >= FloorSearchStep; distance -= FloorSearchStep)
+        {
+            if (!TryRaycastWorld(center + forward * distance, Vector3.down, reach,
+                out RaycastHit floor))
+                continue;
+
+            point = floor.point;
+            isFloor = true;
+            return true;
+        }
+
+        return false;
+    }
+
+    private PlayerHitboxTrackDefinition GetArmTrack() => attackDefinition.hitboxes[0];
+
+    private Vector3 GetArmOrigin()
+    {
+        Vector3 offset = attackDefinition.hitboxes != null && attackDefinition.hitboxes.Count > 0
+            ? GetArmTrack().startLocalPosition : Vector3.zero;
+        return GetPlayerCenter() + transform.rotation * offset;
+    }
+
+    // Primeiro collider do cenario no raio, ignorando jogador, inimigos e particulas.
+    private bool TryRaycastWorld(Vector3 origin, Vector3 direction, float distance,
+        out RaycastHit nearest)
+    {
+        nearest = default;
+        nearest.distance = float.PositiveInfinity;
+        int count = Physics.RaycastNonAlloc(origin, direction, worldHits, distance,
+            Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+        for (int i = 0; i < count; i++)
+        {
+            Collider collider = worldHits[i].collider;
+            if (worldHits[i].distance >= nearest.distance ||
+                collider.transform.IsChildOf(transform) ||
+                collider.GetComponentInParent<EnemyBase>() != null ||
+                collider.GetComponentInParent<CombatVisualParticle>() != null)
+                continue;
+
+            nearest = worldHits[i];
+        }
+
+        return nearest.collider != null;
+    }
+
+    // Alcance do braco: o ponto mais a frente das hitboxes do ataque de grapple.
+    private float GetArmReach()
+    {
+        float reach = 0f;
+        if (attackDefinition == null || attackDefinition.hitboxes == null)
+            return reach;
+
+        foreach (PlayerHitboxTrackDefinition track in attackDefinition.hitboxes)
+        {
+            if (track != null)
+                reach = Mathf.Max(reach, track.startLocalPosition.z, track.endLocalPosition.z);
+        }
+
+        return reach;
+    }
+
+    private void OnEnable()
+    {
+        attacks.AttackFinished += HandleAttackFinished;
+        targetProvider ??= new AttackTargetProvider(this);
+        GrappleTargetSystem.Register(targetProvider);
     }
 
     private void OnDisable()
     {
+        attacks.AttackFinished -= HandleAttackFinished;
+        GrappleTargetSystem.Unregister(targetProvider);
         if (isPulling)
             EndPull();
     }
@@ -154,7 +487,126 @@ public sealed class PlayerGrappleAttackController : MonoBehaviour
         }
 
         movesetController?.ResetSequence();
-        return attacks.TryStartGrappleAttack(attackDefinition);
+        if (!attacks.TryStartGrappleAttack(attackDefinition))
+            return false;
+
+        PlanAim(attacks.CurrentAttack);
+        return true;
+    }
+
+    // Decide antes do movimento do braco se ele vai a um inimigo ou ao cenario.
+    private void PlanAim(PlayerAttackRuntime runtime)
+    {
+        aimedRuntime = null;
+        aimsAtWorld = false;
+        aimsAtFloor = false;
+        aimedEnemy = FindAimedEnemy();
+        if (aimedEnemy != null)
+            aimPoint = aimedEnemy.LockOnAimPoint;
+        else if (TryFindWorldAim(out aimPoint, out aimsAtFloor))
+            aimsAtWorld = true;
+        else
+            return;
+
+        Vector3 facing = Vector3.ProjectOnPlane(aimPoint - transform.position, Vector3.up);
+        if (facing.sqrMagnitude > .0001f)
+            transform.rotation = Quaternion.LookRotation(facing);
+        armDirection = (aimPoint - GetArmOrigin()).normalized;
+        aimedRuntime = runtime;
+    }
+
+    // Lock-on primeiro; sem ele, o inimigo visivel mais proximo do centro da camera.
+    private EnemyBase FindAimedEnemy()
+    {
+        float reach = GetArmReach();
+        if (lockOn != null && IsReachableEnemy(lockOn.Target, reach))
+            return lockOn.Target;
+
+        if (aimCamera == null)
+            aimCamera = Camera.main;
+        if (aimCamera == null)
+            return null;
+
+        Transform view = aimCamera.transform;
+        float bestAngle = GrappleSettings.Combat.enemyAimAngle;
+        EnemyBase best = null;
+        foreach (EnemyBase enemy in EnemyBase.ActiveEnemies)
+        {
+            if (enemy == null)
+                continue;
+            float angle = Vector3.Angle(view.forward, enemy.LockOnAimPoint - view.position);
+            if (angle > bestAngle || !IsReachableEnemy(enemy, reach))
+                continue;
+            best = enemy;
+            bestAngle = angle;
+        }
+
+        return best;
+    }
+
+    private bool IsReachableEnemy(EnemyBase enemy, float reach)
+    {
+        if (enemy == null || !enemy.CanBeCombatTarget)
+            return false;
+
+        Vector3 center = GetPlayerCenter();
+        Vector3 toEnemy = enemy.LockOnAimPoint - center;
+        float distance = toEnemy.magnitude;
+        return distance <= reach && (distance <= SightTolerance ||
+            !TryRaycastWorld(center, toEnemy / distance, distance - SightTolerance, out _));
+    }
+
+    /// <summary>Curva o braco em direcao ao inimigo mirado, no limite configurado.</summary>
+    internal void SteerArm(PlayerAttackRuntime runtime, float deltaTime)
+    {
+        if (runtime != aimedRuntime || aimedEnemy == null || aimedEnemy.IsDead)
+            return;
+
+        float turnSpeed = GrappleSettings.Combat.armTurnSpeed;
+        if (turnSpeed <= 0f)
+            return;
+
+        armDirection = Vector3.RotateTowards(armDirection,
+            (aimedEnemy.LockOnAimPoint - GetArmOrigin()).normalized,
+            turnSpeed * Mathf.Deg2Rad * deltaTime, 0f);
+    }
+
+    internal bool TryGetArmDirection(PlayerAttackRuntime runtime, out Vector3 direction)
+    {
+        direction = armDirection;
+        return runtime != null && runtime == aimedRuntime;
+    }
+
+    /// <summary>Puxa o jogador quando a ponta do braco chega ao ponto de cenario mirado.</summary>
+    internal void TryConnectWorld(PlayerAttackRuntime runtime, float activeProgress)
+    {
+        if (runtime != aimedRuntime || !aimsAtWorld || runtime.HitConfirmed ||
+            runtime.GrappleTargetFound || runtime.CancelRequested)
+            return;
+
+        PlayerHitboxTrackDefinition arm = GetArmTrack();
+        float length = Mathf.Lerp(arm.startLocalPosition.z, arm.endLocalPosition.z,
+            Mathf.InverseLerp(arm.activeStartNormalized, arm.activeEndNormalized,
+                activeProgress));
+        if (length >= Vector3.Distance(GetArmOrigin(), aimPoint))
+            PullToAimedWorld(runtime);
+    }
+
+    // Rampa/chao: o destino e o proprio ponto. Parede: a capsula para antes dela.
+    private void PullToAimedWorld(PlayerAttackRuntime runtime)
+    {
+        Vector3 destination = aimPoint;
+        if (!aimsAtFloor)
+        {
+            Vector3 toWall = Vector3.ProjectOnPlane(aimPoint - transform.position, Vector3.up);
+            float distance = Mathf.Max(0f, toWall.magnitude -
+                characterController.radius - WallClearance);
+            destination = transform.position + toWall.normalized * distance;
+        }
+
+        if ((destination - transform.position).sqrMagnitude >=
+            MinWorldPullDistance * MinWorldPullDistance)
+            PullToPoint(runtime, destination);
     }
 
     /// <summary>Resolve o impacto da hitbox e inicia a interacao de massa no primeiro alvo valido.</summary>
@@ -183,16 +635,24 @@ public sealed class PlayerGrappleAttackController : MonoBehaviour
         int hitCycle = !skipHitstop
             ? GetComponent<PlayerAttackAudioController>()?.GetHitCycle(hitboxTrack) ?? -1
             : delayedHitCycle;
+        Vector3 enemyPosition = enemy.transform.position;
         if (!skipHitstop && CombatImpactSystem.TrySchedulePlayerImpact(
             transform, enemy.transform, runtime.Kind == PlayerAttackKind.Heavy,
             damage, () =>
             {
-                if (this != null && enemy != null && !enemy.IsDead)
+                if (this == null)
+                    return;
+                if (enemy != null && !enemy.IsDead)
                     ResolveHit(runtime, strike, enemy, attackReach, impactPosition,
                         impactDirection, hitboxTrack, impactCollider, true, hitCycle,
                         damage, attackerPosition, attackDamageMultiplier);
+                else
+                    PullToPoint(runtime, enemyPosition);
             }))
+        {
+            runtime.GrappleTargetFound = true;
             return true;
+        }
         int poiseDamage = runtime.PoiseDamage;
         PlayerAttackType type = runtime.Kind == PlayerAttackKind.Heavy
             ? PlayerAttackType.Heavy : PlayerAttackType.Light;
@@ -201,8 +661,13 @@ public sealed class PlayerGrappleAttackController : MonoBehaviour
             poiseDamage, out int damageDealt, out _, true, type, attackReach,
             impactDirection, impactPosition, true, transform,
             playerAttackRuntime: runtime);
+        // Esquiva ou invulnerabilidade: sem dano, mas o braco tocou, entao puxa.
         if (!connected)
-            return false;
+        {
+            runtime.GrappleTargetFound = true;
+            BeginPull(enemy, runtime);
+            return true;
+        }
 
         runtime.HitConfirmed = true;
         PlayerAttackAudioController attackAudio = GetComponent<PlayerAttackAudioController>();
@@ -228,7 +693,7 @@ public sealed class PlayerGrappleAttackController : MonoBehaviour
 
         if (enemy.IsDead)
         {
-            movesetController?.ResetSequence();
+            PullToPoint(runtime, enemyPosition);
             attacks.CompleteGrappleAttack(runtime);
             return true;
         }
@@ -247,6 +712,7 @@ public sealed class PlayerGrappleAttackController : MonoBehaviour
             return;
         }
 
+        ClearPullExitBuffer();
         pulledEnemy = enemy;
         pulledEnemyMovement = enemy.GetComponent<EnemyMovement>();
         float enemyWeight = enemy.ImpactWeight;
@@ -257,6 +723,17 @@ public sealed class PlayerGrappleAttackController : MonoBehaviour
         previousPlayerPullPosition = transform.position;
         previousEnemyPullPosition = enemy.transform.position;
         consecutiveStationaryPullFrames = 0;
+        pullElapsed = 0f;
+        requestedPullDistance = 0f;
+        playerPullVelocity = Vector3.zero;
+        // Com pesos iguais os dois andam, entao a distancia fecha no dobro da velocidade.
+        float closingSpeed = bothEntitiesMove
+            ? Mathf.Min(lighterEnemyPullSpeed, heavierEnemyPullSpeed) * 2f
+            : playerMovesToEnemy ? heavierEnemyPullSpeed : lighterEnemyPullSpeed;
+        pullDuration = GrappleSettings.PullDuration(
+            GetCapsuleSeparation(enemy).SurfaceDistance - pullStopDistance,
+            closingSpeed);
+        pullDelayRemaining = GrappleSettings.Combat.pullDelay;
 
         enemy.BeginGrappleStagger();
         if (pulledEnemyMovement == null)
@@ -264,15 +741,6 @@ public sealed class PlayerGrappleAttackController : MonoBehaviour
             EndPull();
             attacks.CompleteGrappleAttack(runtime);
             return;
-        }
-
-        if (!playerMovesToEnemy && !bothEntitiesMove)
-        {
-            Vector3 pullDirection = GetPlayerCenter() - enemy.AttackOrigin;
-            pullDirection = pullDirection.sqrMagnitude > .0001f
-                ? pullDirection.normalized : transform.forward;
-            pulledEnemyMovement.SetGrapplePullVelocity(pullDirection *
-                lighterEnemyPullSpeed);
         }
 
         movesetController?.ResetSequence();
@@ -380,7 +848,7 @@ public sealed class PlayerGrappleAttackController : MonoBehaviour
         previousPlayerPullPosition = playerPosition;
         previousEnemyPullPosition = enemyPosition;
 
-        if (playerMoved || enemyMoved)
+        if (!ExpectedToMove() || playerMoved || enemyMoved)
             consecutiveStationaryPullFrames = 0;
         else
             consecutiveStationaryPullFrames++;
@@ -389,6 +857,10 @@ public sealed class PlayerGrappleAttackController : MonoBehaviour
             StationaryPullFramesBeforeAbort;
     }
 
+    // Trechos quase parados da curva nao contam como obstrucao.
+    private bool ExpectedToMove() =>
+        requestedPullDistance * requestedPullDistance > PullMovementEpsilonSqr * 4f;
+
     private void EndPull()
     {
         if (!isPulling)
@@ -396,6 +868,7 @@ public sealed class PlayerGrappleAttackController : MonoBehaviour
 
         EnemyBase enemy = pulledEnemy;
         isPulling = false;
+        pullingToPoint = false;
         playerMovesToEnemy = false;
         bothEntitiesMove = false;
         pulledEnemy = null;

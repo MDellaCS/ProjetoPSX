@@ -164,6 +164,14 @@ public sealed class GameSceneLoader : MonoBehaviour
     private IEnumerator Start()
     {
         ResolveLoadingScreen();
+        // O spawn temporario (F8) tem prioridade sobre o menu e a cena de debug.
+        if (DebugSpawnPoint.TryLoad(out DebugSpawnPoint.Data debugSpawn) &&
+            CanLoadSavedScene(debugSpawn.scenePath))
+        {
+            LoadSavedSceneAtPose(debugSpawn.scenePath, debugSpawn.position,
+                debugSpawn.rotation);
+            yield break;
+        }
         if (Debug.isDebugBuild)
         {
             string selected = PlayerPrefs.GetString("Debug.StartScene", "");

@@ -12,6 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7e5f683725df44bda8177d73dcca6ebe, type: 3}
   m_Name: PlayerMovementSettings
   m_EditorClassIdentifier: 
+  slopeSettings: {fileID: 11400000, guid: f2768694197bbcb279bd4f87340839b8, type: 2}
   ladderCollisionRadiusMultiplier: 0.55
   speed: 9
   acceleration: 160
@@ -23,27 +24,23 @@ MonoBehaviour:
   crouchSpeedMultiplier: 0.4
   crouchingHeightMultiplier: 0.6
   crouchingRadiusPercentOfHeight: 0.815
-  colliderResizeSpeed: 100
   standingClearanceMask:
     serializedVersion: 2
     m_Bits: 115
   standingClearancePadding: 0.05
   slideStartSpeedPercent: 0.9
   slideEndSpeed: 1
-  slideFriction: 16
-  slideSlopeAcceleration: 30
-  steeringStrength: 55
-  steepSlopeSlideAcceleration: 45
-  steepSlopeMaximumSlideSpeed: 15
+  slideFriction: 22
+  steeringStrength: 33
   gravity: -70
   terminalFallSpeed: 60
-  jumpHeight: 8
+  jumpHeight: 6
   coyoteTime: 0.1
   jumpDuration: 0.1
   jumpHoldGravityMultiplier: 1
   dashDuration: 0.2
   airControl: 55
-  airMaxSpeedMultiplier: 1.5
+  airMaxSpeedMultiplier: 1.3
   airDrag: 5
   enemyHeadSeparationSpeed: 10
   interactionWeight: 5

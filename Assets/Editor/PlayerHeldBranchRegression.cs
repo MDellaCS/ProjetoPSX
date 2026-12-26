@@ -101,14 +101,14 @@ public static class PlayerMovementFrameRegression
                 Vector3.forward) * Vector3.up;
             Vector3 steepSlope = Quaternion.AngleAxis(60f,
                 Vector3.forward) * Vector3.up;
-            Assert(PlayerMovementFrameMath.IsGroundSupport(Vector3.up),
+            Assert(PlayerSlopeMath.IsGroundSupport(Vector3.up),
                 "O plano horizontal deve contar como suporte.");
-            Assert(!PlayerMovementFrameMath.IsGroundSupport(Vector3.right),
+            Assert(!PlayerSlopeMath.IsGroundSupport(Vector3.right),
                 "Uma parede vertical nao deve contar como suporte.");
-            Assert(PlayerMovementFrameMath.IsGroundSupport(steepSlope) &&
-                !PlayerMovementFrameMath.IsWalkableGround(steepSlope, 45f),
+            Assert(PlayerSlopeMath.IsGroundSupport(steepSlope) &&
+                !PlayerSlopeMath.IsWalkableGround(steepSlope, 45f),
                 "Uma rampa ingreme e contato, mas nao chao caminhavel.");
-            Assert(PlayerMovementFrameMath.IsWalkableGround(walkableSlope,
+            Assert(PlayerSlopeMath.IsWalkableGround(walkableSlope,
                 45f), "Uma rampa abaixo do limite deve ser caminhavel.");
 
             Debug.Log("PASS: PlayerMovement frame math regression.");

@@ -39,16 +39,13 @@ public interface IGrappleTargetProvider
 /// <summary>
 /// Registro global dos provedores de alvo do gancho (pontos de balanco,
 /// inimigos, escadas e o que mais usar o gancho). O melhor alvo e reavaliado
-/// poucas vezes por segundo e exibido pelo <see cref="GrappleTargetHUD"/>.
+/// uma vez por frame, para acompanhar alvos em movimento, e exibido pelo <see cref="GrappleTargetHUD"/>.
 /// </summary>
 [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 public static class GrappleTargetSystem
 {
-    private const float EvaluationInterval = .05f;
-
     private static readonly List<IGrappleTargetProvider> providers = new();
     private static GrappleTarget current;
-    private static float nextEvaluationTime;
     private static int evaluatedFrame = -1;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -56,7 +53,6 @@ public static class GrappleTargetSystem
     {
         providers.Clear();
         current = default;
-        nextEvaluationTime = 0f;
         evaluatedFrame = -1;
     }
 
@@ -84,17 +80,15 @@ public static class GrappleTargetSystem
     {
         providers.Remove(provider);
         current = default;
-        nextEvaluationTime = 0f;
         evaluatedFrame = -1;
     }
 
     private static void Evaluate()
     {
-        if (evaluatedFrame == Time.frameCount || Time.unscaledTime < nextEvaluationTime)
+        if (evaluatedFrame == Time.frameCount)
             return;
 
         evaluatedFrame = Time.frameCount;
-        nextEvaluationTime = Time.unscaledTime + EvaluationInterval;
         current = default;
         for (int i = 0; i < providers.Count; i++)
             if (providers[i].TryGetGrappleTarget(out GrappleTarget target) && target.IsValid)

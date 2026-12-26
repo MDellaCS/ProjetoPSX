@@ -138,7 +138,7 @@ public sealed class NeedlerTeleportDodge : EnemyDodgeMovement
             ground = hit;
         }
         if (float.IsPositiveInfinity(nearest) ||
-            Vector3.Angle(ground.normal, Vector3.up) > controller.slopeLimit) return false;
+            !PlayerSlopeMath.IsWithinLimit(ground.normal, controller.slopeLimit)) return false;
 
         result = new Vector3(candidate.x, owner.transform.position.y + ground.point.y - currentBottom + clearance, candidate.z);
         float queryRadius = Mathf.Max(.01f, radius - clearance);

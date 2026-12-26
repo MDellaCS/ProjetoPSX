@@ -71,7 +71,7 @@ public enum DebugGizmoGroup { Interaction, Lights, Camera, Water, World, Encount
     EncounterTriggers, EncounterSpawnAreas, SwingAnchors, SwingRope,
     FlyingPuppetBones, FlyingPuppetLanding, DamageNumbers, PlayerDps,
     DebugHud, EnemyAggression, PlayerCurrentAttack, PlayerAttackBpm, EnemyHealth, EnemyGrab,
-    PlayerMoveset }
+    PlayerMoveset, GrappleTarget }
 
 [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 public static class DebugGizmoSettings

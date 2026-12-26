@@ -36,8 +36,6 @@ public sealed class PlayerSwingControllerSettings : ScriptableObject
     [Min(.1f)] public float swingCycleDuration = 2.5f;
     [Tooltip("Abertura lateral global do percurso em oito como proporÃ§Ã£o da corda; 0,25 abre cada lado em atÃ© 25% do comprimento.")]
     [Range(0f, .75f)] public float swingFigureEightOpening = .25f;
-    [Tooltip("Velocidade global com que o jogador Ã© puxado atÃ© o ponto no modo Pull To ou atÃ© o percurso Pendulum.")]
-    [Min(.1f)] public float swingPullSpeed = 12f;
     [Tooltip("Peso de 0 a 100 para o avanÃ§o do percurso enquanto o jogador Ã© puxado. 0 mantÃ©m o ponto de entrada parado; 100 avanÃ§a no ritmo normal do ciclo.")]
     [Range(0f, 100f)] public float swingEntryPathWeight = 35f;
     [Tooltip("Raio global dos gizmos que marcam os pontos de swing.")]
@@ -66,7 +64,6 @@ public sealed class PlayerSwingControllerSettings : ScriptableObject
     {
         swingCycleDuration = Mathf.Max(.1f, swingCycleDuration);
         swingFigureEightOpening = Mathf.Clamp(swingFigureEightOpening, 0f, .75f);
-        swingPullSpeed = Mathf.Max(.1f, swingPullSpeed);
         swingEntryPathWeight = Mathf.Clamp(swingEntryPathWeight, 0f, 100f);
         debugGizmoRadius = Mathf.Max(.01f, debugGizmoRadius);
         ropeWidth = Mathf.Max(.001f, ropeWidth);

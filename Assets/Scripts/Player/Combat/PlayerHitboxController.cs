@@ -44,7 +44,7 @@ public sealed class PlayerHitboxController : MonoBehaviour
     private PlayerAttackResolver resolver;
     private PlayerAttackAudioController attackAudio;
     private PlayerCharacterController characterController;
-    private PlayerLockOn lockOn;
+    private PlayerGrappleAttackController grappleAttack;
 
     private struct DebugVolume { public PlayerHitboxShape shape; public Vector3 center, a, b, size; public Quaternion rotation; public float radius; }
 
@@ -53,7 +53,7 @@ public sealed class PlayerHitboxController : MonoBehaviour
         resolver = GetComponent<PlayerAttackResolver>();
         attackAudio = GetComponent<PlayerAttackAudioController>();
         characterController = GetComponent<PlayerCharacterController>();
-        lockOn = GetComponent<PlayerLockOn>();
+        grappleAttack = GetComponent<PlayerGrappleAttackController>();
         foreach (PlayerHitboxAnchor anchor in GetComponentsInChildren<PlayerHitboxAnchor>(true))
             if (anchor != null && !string.IsNullOrWhiteSpace(anchor.AnchorId)) anchors[anchor.AnchorId] = anchor;
     }
@@ -98,11 +98,16 @@ public sealed class PlayerHitboxController : MonoBehaviour
             attackStarted = true;
             if (strike.effects.selfLaunchDown) resolver.ApplySelfLaunchDown();
         }
+        if (activeRuntime.IsGrappleAttack && grappleAttack != null)
+            grappleAttack.SteerArm(activeRuntime, Time.deltaTime);
         foreach (PlayerHitboxTrackDefinition track in strike.hitboxes)
         {
             EvaluateTrack(strike, track, activeProgress);
             if (runtime != activeRuntime) return;
         }
+        // Depois das hitboxes: um inimigo no caminho tem prioridade sobre o cenario.
+        if (activeRuntime.IsGrappleAttack && grappleAttack != null)
+            grappleAttack.TryConnectWorld(activeRuntime, activeProgress);
     }
 
     private void EvaluateTrack(PlayerAttackDefinition strike, PlayerHitboxTrackDefinition track, float strikeProgress)
@@ -422,24 +427,21 @@ public sealed class PlayerHitboxController : MonoBehaviour
             PlayerHitboxRepeat.MirrorPose(transform, GetPlayerCenter(),
                 ref center, ref rotation, ref a, ref b);
 
-        if (runtime == null || !runtime.IsGrappleAttack ||
+        if (runtime == null || !runtime.IsGrappleAttack || grappleAttack == null ||
             track.anchorMode == PlayerHitboxAnchorMode.FollowAnchors ||
-            lockOn == null || lockOn.Target == null || lockOn.Target.IsDead)
+            !grappleAttack.TryGetArmDirection(runtime, out Vector3 armDirection))
             return;
 
+        // Gira a trajetoria autorada para a direcao (curvada) do braco.
         Vector3 origin = GetPlayerCenter() + transform.rotation *
             track.startLocalPosition;
-        Vector3 toTarget = lockOn.Target.LockOnAimPoint - origin;
-        float horizontalDistance = Vector3.ProjectOnPlane(toTarget, Vector3.up).magnitude;
-        if (toTarget.sqrMagnitude <= .0001f)
-            return;
-
-        float pitch = -Mathf.Atan2(toTarget.y, horizontalDistance) * Mathf.Rad2Deg;
-        Quaternion tilt = Quaternion.AngleAxis(pitch, transform.right);
-        center = origin + tilt * (center - origin);
-        a = origin + tilt * (a - origin);
-        b = origin + tilt * (b - origin);
-        rotation = tilt * rotation;
+        Vector3 authored = transform.rotation *
+            (track.endLocalPosition - track.startLocalPosition);
+        Quaternion turn = Quaternion.FromToRotation(authored, armDirection);
+        center = origin + turn * (center - origin);
+        a = origin + turn * (a - origin);
+        b = origin + turn * (b - origin);
+        rotation = turn * rotation;
     }
 
     private void GetUnmirroredPose(PlayerHitboxTrackDefinition track, float progress, out Vector3 center,

@@ -25,6 +25,9 @@ public partial class PlayerMovement
     // fixo, a partir de onde o jogador estiver (parado, no ar ou em alta velocidade).
     private bool ladderMoveActive;
     private bool ladderMoveIsExit;
+    private bool ladderMoveUsesPullCurve;
+    private float ladderPullDelay;
+    private Vector3 ladderPullVelocity;
     private float ladderMoveVerticalLead;
     private Vector3 ladderMoveFrom;
     private Vector3 ladderMoveTo;
@@ -75,12 +78,14 @@ public partial class PlayerMovement
         // Encaixe: o jogador e levado ao trilho por um movimento pre-feito, de
         // qualquer posicao ou velocidade em que agarrou.
         Vector3 target = ladder.GetGripPosition(ladderGrip);
-        // Gancho (pullSpeed > 0): o jogador e puxado de longe, mais rapido e mais longo.
+        // Gancho (pullSpeed > 0): a duracao vem da distancia e da velocidade media.
         float distance = Vector3.Distance(transform.position, target);
         float duration = pullSpeed > 0f
-            ? Mathf.Clamp(distance / pullSpeed, ladder.MountMinDuration, 1.2f)
+            ? GrappleSettings.PullDuration(distance, pullSpeed)
             : Mathf.Clamp(distance / ladder.MountSpeed, ladder.MountMinDuration, .45f);
         BeginLadderMove(target, ladder.GetGripFacing(ladderGrip.side, ladderGrip.progress), duration, 0f, false);
+        ladderMoveUsesPullCurve = pullSpeed > 0f;
+        ladderPullDelay = ladderMoveUsesPullCurve ? GrappleSettings.Movement.pullDelay : 0f;
         return true;
     }
 
@@ -93,7 +98,11 @@ public partial class PlayerMovement
             return true;
         }
 
-        if (Time.frameCount != ladderMountFrame && !ladderMoveIsExit)
+        bool pulling = ladderMoveActive && ladderMoveUsesPullCurve;
+        if (pulling && Time.frameCount != ladderMountFrame && TryLeaveLadderPull())
+            return true;
+
+        if (!pulling && Time.frameCount != ladderMountFrame && !ladderMoveIsExit)
         {
             if (GameInput.JumpPressed)
             {
@@ -169,6 +178,25 @@ public partial class PlayerMovement
         horizontalVelocity = Vector3.zero;
         verticalVelocity = 0f;
         verticalDisplacementThisFrame = 0f;
+        return true;
+    }
+
+    // Pulo, dash ou agachar no meio do puxao do gancho: solta levando o embalo.
+    private bool TryLeaveLadderPull()
+    {
+        PullExit exit;
+        if (GameInput.JumpPressed && CanLeavePull(PullExit.Jump))
+            exit = PullExit.Jump;
+        else if (GameInput.DashPressed && CanLeavePull(PullExit.Dash))
+            exit = PullExit.Dash;
+        else if (GameInput.CrouchPressed)
+            exit = PullExit.Drop;
+        else
+            return false;
+
+        Vector3 pullVelocity = ladderPullVelocity;
+        FinishLadderClimb();
+        LeavePull(pullVelocity, exit);
         return true;
     }
 
@@ -277,6 +305,9 @@ public partial class PlayerMovement
     {
         ladderMoveActive = true;
         ladderMoveIsExit = isExit;
+        ladderMoveUsesPullCurve = false;
+        ladderPullDelay = 0f;
+        ladderPullVelocity = Vector3.zero;
         ladderMoveVerticalLead = verticalLead;
         ladderMoveFrom = transform.position;
         ladderMoveTo = target;
@@ -288,6 +319,12 @@ public partial class PlayerMovement
 
     private void AdvanceLadderMove()
     {
+        if (ladderPullDelay > 0f)
+        {
+            ladderPullDelay -= Time.deltaTime;
+            return;
+        }
+
         ladderMoveElapsed = Mathf.Min(ladderMoveDuration, ladderMoveElapsed + Time.deltaTime);
         float t = ladderMoveElapsed / ladderMoveDuration;
         // Lead > 0: sobe antes de avancar; < 0: avanca antes de descer.
@@ -305,13 +342,18 @@ public partial class PlayerMovement
         }
         else
         {
-            vertical = horizontal = Mathf.SmoothStep(0f, 1f, t);
+            // No puxao do gancho o ritmo vem so da curva de velocidade.
+            vertical = horizontal = ladderMoveUsesPullCurve
+                ? GrappleSettings.PullTravel(GrappleSettings.Movement.pullDistanceCurve, t)
+                : Mathf.SmoothStep(0f, 1f, t);
         }
 
         Vector3 position = new(
             Mathf.Lerp(ladderMoveFrom.x, ladderMoveTo.x, horizontal),
             Mathf.Lerp(ladderMoveFrom.y, ladderMoveTo.y, vertical),
             Mathf.Lerp(ladderMoveFrom.z, ladderMoveTo.z, horizontal));
+        if (Time.deltaTime > 0f)
+            ladderPullVelocity = (position - transform.position) / Time.deltaTime;
         QueueLadderPosition(position, Quaternion.Slerp(ladderMoveFromRotation,
             ladderMoveToRotation, Mathf.SmoothStep(0f, 1f, t)));
         horizontalVelocity = Vector3.zero;

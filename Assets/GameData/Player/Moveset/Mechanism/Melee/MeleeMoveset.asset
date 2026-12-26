@@ -58,7 +58,7 @@ MonoBehaviour:
   rotationSpeedMultiplier: 1
   gravityMultiplier: 1
   allowDash: 1
-  allowAirJump: 0
+  allowAirJump: 1
   allowJump: 1
   allowAirDash: 1
   jumpHeightMultiplier: 1

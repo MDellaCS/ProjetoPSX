@@ -946,6 +946,7 @@ public class PlayerDebugToolkitHUD : MonoBehaviour
         BindGizmoToggle("gizmo-interaction", DebugGizmoGroup.Interaction);
         BindGizmoToggle("gizmo-swing-anchors", DebugGizmoGroup.SwingAnchors);
         BindGizmoToggle("gizmo-swing-rope", DebugGizmoGroup.SwingRope);
+        BindGizmoToggle("gizmo-grapple-target", DebugGizmoGroup.GrappleTarget);
         BindGizmoToggle("gizmo-encounter-triggers", DebugGizmoGroup.EncounterTriggers);
         BindGizmoToggle("gizmo-encounter-spawns", DebugGizmoGroup.EncounterSpawnAreas);
         BindGizmoToggle("gizmo-player-spawns", DebugGizmoGroup.Spawns);
@@ -988,6 +989,7 @@ public class PlayerDebugToolkitHUD : MonoBehaviour
         RegisterGizmoToggle("gizmo-interaction", DebugGizmoGroup.Interaction);
         RegisterGizmoToggle("gizmo-swing-anchors", DebugGizmoGroup.SwingAnchors);
         RegisterGizmoToggle("gizmo-swing-rope", DebugGizmoGroup.SwingRope);
+        RegisterGizmoToggle("gizmo-grapple-target", DebugGizmoGroup.GrappleTarget);
         RegisterGizmoToggle("gizmo-encounter-triggers", DebugGizmoGroup.EncounterTriggers);
         RegisterGizmoToggle("gizmo-encounter-spawns", DebugGizmoGroup.EncounterSpawnAreas);
         RegisterGizmoToggle("gizmo-player-spawns", DebugGizmoGroup.Spawns);

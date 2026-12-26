@@ -342,6 +342,7 @@ public sealed class PlayerAttackController : MonoBehaviour
         PlayerAttackCancelRule rule = rules?.Find(candidate =>
             candidate != null && candidate.action == action);
         if (rule == null) return false;
+        CurrentAttack.CancelRequested = true;
         if (CurrentPhase == PlayerAttackPhase.Active && rule.finishActiveBeforeCancelling)
         {
             finishAfterActive = true;

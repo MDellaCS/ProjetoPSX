@@ -155,7 +155,10 @@ public sealed class PlayerAttackResolver : MonoBehaviour
                             impactDirection, hitboxTrack, impactCollider, true,
                             hitCycle, damage, attackDamageMultiplier);
                 }))
+        {
+            runtime.GrappleTargetFound = true;
             return true;
+        }
         damage = PlayerDebugToolkitHUD.ResolvePlayerDamage(damage);
         bool connected = target.ReceivePlayerAttack(damage, impactPosition,
             impactDirection);

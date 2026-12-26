@@ -36,7 +36,6 @@ public sealed class PlayerSwingController : MonoBehaviour
     private float swingCycleDuration => Settings.swingCycleDuration;
     private AnimationCurve swingMotionCurve => Settings.swingMotionCurve;
     internal float SwingFigureEightOpening => Settings.swingFigureEightOpening;
-    private float swingPullSpeed => Settings.swingPullSpeed;
     private float swingEntryPathWeight => Settings.swingEntryPathWeight;
     internal float SwingDebugGizmoRadius =>
         Mathf.Max(.01f, Settings.debugGizmoRadius);
@@ -71,6 +70,10 @@ public sealed class PlayerSwingController : MonoBehaviour
     private bool isSwinging;
     private bool isPullToMode;
     private bool isEnteringSwingPath;
+    private float pullStartDistance;
+    private float pullElapsed;
+    private float pullDuration;
+    private float pullDelayRemaining;
     private PlayerInputBuffer inputBuffer;
 
     public bool IsSwinging => isSwinging;
@@ -164,6 +167,14 @@ public sealed class PlayerSwingController : MonoBehaviour
         if (releaseOnJump && GameInput.JumpPressed)
         {
             ReleaseSwing(true);
+            return;
+        }
+
+        // Pausa entre o gancho prender e o puxao comecar.
+        if (pullDelayRemaining > 0f && (isPullToMode || isEnteringSwingPath))
+        {
+            pullDelayRemaining -= Time.deltaTime;
+            UpdateRopeVisual();
             return;
         }
 
@@ -542,12 +553,21 @@ public sealed class PlayerSwingController : MonoBehaviour
             swingCycleProgress = FindClosestSwingPathProgress(anchor,
                 playerCenter);
             isEnteringSwingPath = true;
+            pullStartDistance = Vector3.Distance(playerCenter,
+                anchor.GetSwingPathPosition(
+                    GetSwingPathProgress(swingCycleProgress),
+                    SwingFigureEightOpening));
         }
         else
         {
             isEnteringSwingPath = false;
+            pullStartDistance = Vector3.Distance(playerCenter, anchor.Position);
         }
         lastSwingVelocity = Vector3.zero;
+        pullElapsed = 0f;
+        pullDuration = GrappleSettings.PullDuration(pullStartDistance,
+            GrappleSettings.Movement.pullSpeed);
+        pullDelayRemaining = GrappleSettings.Movement.pullDelay;
 
         isSwinging = true;
         UpdateRopeVisual();
@@ -604,13 +624,13 @@ public sealed class PlayerSwingController : MonoBehaviour
 
         Vector3 playerCenter = GetPlayerCenter();
         Vector3 targetCenter = currentAnchor.Position;
-        Vector3 displacement = Vector3.MoveTowards(playerCenter, targetCenter,
-            swingPullSpeed * deltaTime) - playerCenter;
         float remainingDistance = Vector3.Distance(playerCenter, targetCenter);
-        lastSwingVelocity = remainingDistance <= .12f ||
-            displacement.sqrMagnitude < .0001f
-                ? Vector3.zero
-                : displacement / deltaTime;
+        bool arrived = remainingDistance <= .12f ||
+            pullElapsed >= pullDuration;
+        Vector3 displacement = AdvancePull(playerCenter, targetCenter, deltaTime);
+        lastSwingVelocity = arrived || displacement.sqrMagnitude < .0001f
+            ? Vector3.zero
+            : GetPullVelocity(displacement, deltaTime);
         movement.MoveDuringSwing(displacement);
         UpdateRopeVisual();
     }
@@ -634,16 +654,16 @@ public sealed class PlayerSwingController : MonoBehaviour
             targetCenter = currentAnchor.GetSwingPathPosition(
                 GetSwingPathProgress(swingCycleProgress),
                 SwingFigureEightOpening);
-            Vector3 entryDisplacement = Vector3.MoveTowards(playerCenter,
-                targetCenter, swingPullSpeed * deltaTime) -
-                playerCenter;
             float remainingDistance = Vector3.Distance(playerCenter,
                 targetCenter);
-            isEnteringSwingPath = remainingDistance > .12f;
+            isEnteringSwingPath = remainingDistance > .12f &&
+                pullElapsed < pullDuration;
+            Vector3 entryDisplacement = AdvancePull(playerCenter, targetCenter,
+                deltaTime);
             lastSwingVelocity = !isEnteringSwingPath ||
                 entryDisplacement.sqrMagnitude < .0001f
                     ? Vector3.zero
-                    : entryDisplacement / deltaTime;
+                    : GetPullVelocity(entryDisplacement, deltaTime);
             movement.MoveDuringSwing(entryDisplacement);
             UpdateRopeVisual();
             return;
@@ -670,6 +690,19 @@ public sealed class PlayerSwingController : MonoBehaviour
         }
         UpdateRopeVisual();
     }
+
+    private Vector3 AdvancePull(Vector3 from, Vector3 target, float deltaTime)
+    {
+        float step = GrappleSettings.PullStep(GrappleSettings.Movement.pullDistanceCurve,
+            pullElapsed, deltaTime, pullDuration);
+        pullElapsed += deltaTime;
+        return (target - from) * step;
+    }
+
+    // Limita o embalo herdado: um puxao obstruido concentra a distancia no fim do tempo.
+    private Vector3 GetPullVelocity(Vector3 displacement, float deltaTime) =>
+        Vector3.ClampMagnitude(displacement / deltaTime,
+            3f * pullStartDistance / pullDuration);
 
     internal void OnMovementCommitted(CollisionFlags collision)
     {
@@ -726,13 +759,14 @@ public sealed class PlayerSwingController : MonoBehaviour
             releaseVelocity += forward.normalized * jumpReleaseForwardForce;
         }
 
+        bool wasPulling = isPullToMode || isEnteringSwingPath;
         isSwinging = false;
         isPullToMode = false;
         isEnteringSwingPath = false;
         currentAnchor = null;
         if (ropeRenderer != null)
             ropeRenderer.enabled = false;
-        movement.EndSwingMotion(releaseVelocity, releasedByJump);
+        movement.EndSwingMotion(releaseVelocity, releasedByJump, wasPulling);
     }
 
     private void ClearSwingState()

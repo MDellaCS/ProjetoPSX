@@ -24,6 +24,8 @@ Main agent: sonnet. Delegate to subagents with explicit model per call (model:"h
 - Reply to the user in Brazilian Portuguese (PT-BR).
 - Keep responses minimal and direct; include only relevant findings, actions, validation results, and limitations.
 - Whenever adding scripts or assets, state their locations in the response. Group files when several share a directory.
+- Summarize what was done in the minimum words needed; do not repeat or narrate work already reported.
+- Never act on doubtful requirements. When something is unclear or ambiguous, ask the user first before making changes.
 
 ## Project
 
@@ -31,6 +33,18 @@ Main agent: sonnet. Delegate to subagents with explicit model per call (model:"h
 - Combat should reward aggressive, deliberate risk-taking, mechanical skill, and offensive choices while keeping meaningful consequences for mistakes.
 - Use inspirations (God of War, Devil May Cry, Dark Souls, Silent Hill) as guidance, not as systems to copy. Current art direction is generic and functional; do not impose a final style.
 - Inspect and follow existing project patterns. Implement only what the request needs.
+
+## Reference games
+
+- Use this list whenever the request mentions "busque os jogos referência", "como fazem os jogos referência", or a similar phrase.
+- Reference list:
+  - God of War (Greek saga)
+  - Devil May Cry (DMC 1 and DMC 3 Special Edition only)
+  - Bayonetta 1
+  - Bloodborne
+  - Dark Souls 1, 2 and 3
+  - Silent Hill 2 and 3
+- Use them as guidance, not as systems to copy.
 
 ## File and action boundaries
 

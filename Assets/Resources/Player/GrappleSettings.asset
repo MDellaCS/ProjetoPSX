@@ -13,12 +13,64 @@ MonoBehaviour:
   m_Name: GrappleSettings
   m_EditorClassIdentifier: Assembly-CSharp::GrappleSettings
   combat:
-    pullStopDistance: 1
+    enemyAimAngle: 25
+    armTurnSpeed: 180
+    pullStopDistance: 0.7
     lighterEnemyPullSpeed: 50
-    heavierEnemyPullSpeed: 30
+    heavierEnemyPullSpeed: 22
+    pullDelay: 0.1
+    pullDistanceCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 0
+        inSlope: 0
+        outSlope: 0.4
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 1
+        inSlope: 1.2
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
     postPullStaggerDuration: 0.05
   movement:
     range: 14
     ladderAimAngle: 12
     anchorAimAngle: 180
     pullSpeed: 24
+    pullDelay: 0.1
+    pullDistanceCurve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 0
+        inSlope: 0
+        outSlope: 0.4
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 1
+        value: 1
+        inSlope: 1.2
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4

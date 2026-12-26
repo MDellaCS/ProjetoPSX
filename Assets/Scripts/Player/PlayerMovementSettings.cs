@@ -3,6 +3,8 @@ using UnityEngine;
 [CreateAssetMenu(menuName = "Projeto PSX/Settings/PlayerMovementSettings", fileName = "PlayerMovementSettings") ]
 public sealed class PlayerMovementSettings : ScriptableObject
 {
+    [Tooltip("Arquivo com os valores de inclinacao do jogador: angulo maximo e deslizes em rampas.")]
+    public PlayerSlopeSettings slopeSettings;
     [Tooltip("Multiplicador do raio da capsula de colisao enquanto o jogador escala. Reduza para evitar que a capsula se prenda aos degraus e trilhos; o valor original volta ao sair da escada.")]
     [Range(.2f, 1f)] public float ladderCollisionRadiusMultiplier = .55f;
     [Tooltip("Velocidade base maxima ao andar no chao.")]
@@ -35,14 +37,8 @@ public sealed class PlayerMovementSettings : ScriptableObject
     [Min(0f)] public float slideEndSpeed = 0f;
     [Tooltip("Quanto o slide perde de velocidade no chao plano.")]
     [Min(0f)] public float slideFriction = 16f;
-    [Tooltip("Aceleracao adicional ao deslizar em uma descida.")]
-    [Min(0f)] public float slideSlopeAcceleration = 24f;
     [Tooltip("Velocidade, em graus por segundo, para curvar Slide, Dash e Dash Jump.")]
     [Min(0f)] public float steeringStrength = 40f;
-    [Tooltip("Aceleracao que puxa o player para baixo em inclinacoes acima do limite configurado no PlayerCharacterController.")]
-    [Min(0f)] public float steepSlopeSlideAcceleration = 30f;
-    [Tooltip("Velocidade maxima ao escorregar automaticamente por uma inclinacao muito alta.")]
-    [Min(0f)] public float steepSlopeMaximumSlideSpeed = 10f;
     [Tooltip("Aceleracao vertical aplicada ao player. Deve ser negativa para puxar para baixo.")]
     public float gravity = -60f;
     [Tooltip("Velocidade maxima de queda, aplicada a gravidade e Launch Up.")]

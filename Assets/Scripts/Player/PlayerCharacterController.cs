@@ -30,8 +30,7 @@ public sealed class PlayerCharacterController : MonoBehaviour
     [Range(8, 128)] [SerializeField] private int queryBufferSize = 32;
 
     [Header("Grounding and Slopes")]
-    [Tooltip("Inclinação máxima, em graus, que o jogador pode subir caminhando. Acima dela, o movimento usa a descida da superfície.")]
-    [Range(0f, 89f)] [SerializeField] private float maximumWalkableSlope = 45f;
+    [HideInInspector] [SerializeField] private float maximumWalkableSlope = 45f;
     [Tooltip("Distância abaixo da cápsula usada para confirmar contato com o chão após o movimento.")]
     [Min(.001f)] [SerializeField] private float groundProbeDistance = .12f;
     [Tooltip("Altura máxima de degraus que o jogador pode subir automaticamente ao caminhar no chão.")]
@@ -81,7 +80,9 @@ public sealed class PlayerCharacterController : MonoBehaviour
     }
 
     public Bounds bounds => capsule != null ? capsule.bounds : new Bounds(transform.position, Vector3.zero);
-    public float slopeLimit => maximumWalkableSlope;
+    public PlayerSlopeSettings SlopeSettings { get; set; }
+    public float slopeLimit => SlopeSettings != null
+        ? SlopeSettings.maximumWalkableSlope : maximumWalkableSlope;
     public bool isGrounded => grounded;
     public bool IsColliderEnabled => capsule != null && capsule.enabled;
     public CapsuleCollider Collider => capsule;
@@ -146,6 +147,17 @@ public sealed class PlayerCharacterController : MonoBehaviour
 
         Vector3 remaining = displacement;
         bool wasGrounded = grounded;
+        // Apoiado em chao caminhavel, o deslocamento acompanha o plano sem
+        // perder velocidade horizontal. A pressao para baixo da gravidade e
+        // descartada (o ground snap mantem o contato) para nao escorregar.
+        float snapDistance = groundSnapDistance;
+        if (wasGrounded && displacement.y <= 0f && groundNormal.y > .01f &&
+            -displacement.y <= groundProbeDistance + groundSnapDistance)
+        {
+            remaining = PlayerSlopeMath.FollowGround(displacement, groundNormal);
+            snapDistance = PlayerSlopeMath.GetSnapDistance(displacement,
+                groundSnapDistance, slopeLimit);
+        }
         grounded = false;
         hasGroundContact = false;
         groundNormal = Vector3.up;
@@ -170,11 +182,11 @@ public sealed class PlayerCharacterController : MonoBehaviour
             remaining -= direction * travel;
             CollisionFlags hitFlag = GetCollisionFlag(hit.normal);
             lastCollisionFlags |= hitFlag;
-            if (PlayerMovementFrameMath.IsGroundSupport(hit.normal))
+            if (PlayerSlopeMath.IsGroundSupport(hit.normal))
             {
                 groundNormal = hit.normal.normalized;
                 hasGroundContact = true;
-                grounded = PlayerMovementFrameMath.IsWalkableGround(
+                grounded = PlayerSlopeMath.IsWalkableGround(
                     hit.normal, slopeLimit);
             }
             if (wasGrounded && displacement.y <= 0f &&
@@ -187,7 +199,8 @@ public sealed class PlayerCharacterController : MonoBehaviour
                 break;
             }
 
-            Vector3 slide = ProjectRemainingAlongSurface(remaining, hit.normal);
+            Vector3 slide = PlayerSlopeMath.ProjectRemainingAlongSurface(
+                remaining, hit.normal, slopeLimit);
             if (Vector3.Dot(slide, remaining) <= .00001f)
             {
                 remaining = Vector3.zero;
@@ -197,9 +210,10 @@ public sealed class PlayerCharacterController : MonoBehaviour
             remaining = slide;
         }
 
-        ProbeGround(allowSnap:
-            PlayerMovementFrameMath.ShouldAllowGroundSnap(wasGrounded,
-                displacement.y));
+        ProbeGround(PlayerMovementFrameMath.ShouldAllowGroundSnap(wasGrounded,
+            displacement.y), snapDistance);
+        if (wasGrounded && displacement.y <= 0f && grounded)
+            lastCollisionFlags |= CollisionFlags.Below;
         if ((transform.position - initialPosition).sqrMagnitude > .0000001f)
             Physics.SyncTransforms();
         return lastCollisionFlags;
@@ -336,7 +350,7 @@ public sealed class PlayerCharacterController : MonoBehaviour
         transform.position += horizontal;
         float downDistance = stepHeight + groundProbeDistance;
         if (!TryFindNearestHit(Vector3.down, downDistance, out RaycastHit floor) ||
-            Vector3.Angle(floor.normal, Vector3.up) > slopeLimit ||
+            !PlayerSlopeMath.IsWithinLimit(floor.normal, slopeLimit) ||
             floor.point.y <= originalBottom.y + .01f ||
             floor.point.y > originalBottom.y + stepHeight + skinWidth ||
             floor.collider.bounds.max.y > originalBottom.y +
@@ -356,44 +370,13 @@ public sealed class PlayerCharacterController : MonoBehaviour
         return true;
     }
 
-    private Vector3 ProjectRemainingAlongSurface(Vector3 remaining,
-        Vector3 surfaceNormal)
+    private void ProbeGround(bool allowSnap = false, float snapDistance = 0f)
     {
-        float surfaceAngle = Vector3.Angle(surfaceNormal, Vector3.up);
-        if (surfaceAngle <= slopeLimit)
-            return Vector3.ProjectOnPlane(remaining, surfaceNormal);
-
-        // Rampa ingreme (nao parede): desliza pela superficie real, como na
-        // fisica, para que gravidade e movimento morro abaixo nao sejam
-        // anulados. Se a projecao virasse subida, ela e descartada abaixo.
-        if (surfaceNormal.y > .02f)
-        {
-            Vector3 along = Vector3.ProjectOnPlane(remaining, surfaceNormal);
-            if (along.y <= Mathf.Max(remaining.y, 0f) + .0001f)
-                return along;
-        }
-
-        // Normais de paredes obtidas por casts de capsula podem ter uma
-        // pequena componente vertical. Ela nao deve converter movimento
-        // horizontal em subida: superfícies acima do limite de caminhada
-        // restringem apenas o deslocamento horizontal.
-        Vector3 horizontalNormal = Vector3.ProjectOnPlane(surfaceNormal,
-            Vector3.up);
-        if (horizontalNormal.sqrMagnitude <= .0001f)
-            return Vector3.zero;
-
-        Vector3 slide = Vector3.ProjectOnPlane(remaining,
-            horizontalNormal.normalized);
-        slide.y = Mathf.Min(slide.y, remaining.y);
-        return slide;
-    }
-
-    private void ProbeGround(bool allowSnap = false)
-    {
+        snapDistance = Mathf.Max(snapDistance, groundSnapDistance);
         bool hadSweepContact = hasGroundContact;
         Vector3 sweepNormal = groundNormal;
         GetWorldCapsule(out Vector3 bottom, out Vector3 top, out float worldRadius);
-        float probeDistance = groundProbeDistance + groundSnapDistance;
+        float probeDistance = groundProbeDistance + snapDistance;
         int count = Physics.CapsuleCastNonAlloc(bottom, top, worldRadius,
             Vector3.down, hitBuffer, probeDistance, collisionLayers,
             QueryTriggerInteraction.Ignore);
@@ -402,7 +385,7 @@ public sealed class PlayerCharacterController : MonoBehaviour
             hasGroundContact = hadSweepContact;
             groundNormal = hadSweepContact ? sweepNormal : Vector3.up;
             grounded = hadSweepContact &&
-                Vector3.Angle(groundNormal, Vector3.up) <= slopeLimit;
+                PlayerSlopeMath.IsWithinLimit(groundNormal, slopeLimit);
             return;
         }
 
@@ -412,7 +395,7 @@ public sealed class PlayerCharacterController : MonoBehaviour
         {
             RaycastHit hit = hitBuffer[i];
             if (hit.collider == null || IsIgnoredForMovement(hit.collider) ||
-                !PlayerMovementFrameMath.IsGroundSupport(hit.normal) ||
+                !PlayerSlopeMath.IsGroundSupport(hit.normal) ||
                 hit.distance >= nearestDistance ||
                 IsEntityTopSurface(hit.collider, hit.normal))
                 continue;
@@ -420,8 +403,11 @@ public sealed class PlayerCharacterController : MonoBehaviour
             nearestNormal = hit.normal.normalized;
         }
 
-        if (hadSweepContact &&
-            Vector3.Angle(sweepNormal, Vector3.up) > slopeLimit)
+        // Encostar numa rampa ingreme estando sobre chao firme nao tira o apoio.
+        bool standingOnFloor = nearestDistance <= skinWidth + .05f &&
+            PlayerSlopeMath.IsWalkableGround(nearestNormal, slopeLimit);
+        if (hadSweepContact && !standingOnFloor &&
+            !PlayerSlopeMath.IsWithinLimit(sweepNormal, slopeLimit))
         {
             hasGroundContact = true;
             grounded = false;
@@ -432,11 +418,11 @@ public sealed class PlayerCharacterController : MonoBehaviour
         hasGroundContact = nearestDistance < float.MaxValue;
         groundNormal = hasGroundContact ? nearestNormal : Vector3.up;
         grounded = hasGroundContact &&
-            PlayerMovementFrameMath.IsWalkableGround(groundNormal, slopeLimit);
+            PlayerSlopeMath.IsWalkableGround(groundNormal, slopeLimit);
         float snapAmount = nearestDistance - skinWidth;
         if (grounded && allowSnap && groundSnapDistance > 0f &&
             snapAmount > .002f &&
-            nearestDistance <= groundSnapDistance + skinWidth)
+            nearestDistance <= snapDistance + skinWidth)
         {
             transform.position += Vector3.down * snapAmount;
             lastCollisionFlags |= CollisionFlags.Below;
@@ -515,7 +501,7 @@ public sealed class PlayerCharacterController : MonoBehaviour
 
     private CollisionFlags GetCollisionFlag(Vector3 normal)
     {
-        if (Vector3.Angle(normal, Vector3.up) <= slopeLimit)
+        if (PlayerSlopeMath.IsWithinLimit(normal, slopeLimit))
             return CollisionFlags.Below;
         if (normal.y < -.5f)
             return CollisionFlags.Above;
@@ -533,15 +519,4 @@ public static class PlayerMovementFrameMath
         float verticalDisplacement) => wasGrounded &&
             verticalDisplacement <= 0f;
 
-    public static bool IsGroundSupport(Vector3 normal)
-    {
-        return normal.sqrMagnitude > .0001f &&
-            Vector3.Angle(normal, Vector3.up) < 89f;
-    }
-
-    public static bool IsWalkableGround(Vector3 normal, float slopeLimit)
-    {
-        return IsGroundSupport(normal) &&
-            Vector3.Angle(normal, Vector3.up) <= slopeLimit;
-    }
 }

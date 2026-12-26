@@ -47,12 +47,8 @@ public partial class PlayerMovement : MonoBehaviour
     private float slideStartSpeedPercent => settings.slideStartSpeedPercent;
     private float slideEndSpeed => settings.slideEndSpeed;
     private float slideFriction => settings.slideFriction;
-    private float slideSlopeAcceleration => settings.slideSlopeAcceleration;
 
     private float steeringStrength => settings.steeringStrength;
-
-    private float steepSlopeSlideAcceleration => settings.steepSlopeSlideAcceleration;
-    private float steepSlopeMaximumSlideSpeed => settings.steepSlopeMaximumSlideSpeed;
 
     private float gravity => settings.gravity *
         (movesetController != null && movesetController.Moveset != null
@@ -220,6 +216,7 @@ public partial class PlayerMovement : MonoBehaviour
         if (GetComponent<PlayerLockOnSpotlight>() == null)
             gameObject.AddComponent<PlayerLockOnSpotlight>();
         controller = PlayerCharacterController.GetOrAdd(gameObject);
+        controller.SlopeSettings = settings.slopeSettings;
         playerState = GetComponent<PlayerState>();
         swingController = GetComponent<PlayerSwingController>();
         if (GetComponent<PlayerSwingController>() == null)
@@ -271,6 +268,7 @@ public partial class PlayerMovement : MonoBehaviour
         if (playerState != null && playerState.IsClimbingLadder())
         {
             DesiredDirection = ReadMovementDirection();
+            UpdateDashCooldown();
             if (HandleLadderClimb()) return;
         }
 
@@ -296,6 +294,7 @@ public partial class PlayerMovement : MonoBehaviour
         if (playerState != null && (playerState.IsSwinging() ||
             playerState.IsGrapplePulling()))
         {
+            UpdateDashCooldown();
             UpdateCharacterControllerShape();
             return;
         }
@@ -1217,11 +1216,16 @@ public partial class PlayerMovement : MonoBehaviour
             return horizontalVelocity;
         }
 
+        // Acima do limite o Slide segue obrigatoriamente a descida.
         if (onSteepSlope)
         {
-            slideDirection = steepDownhillDirection;
+            slideDirection = Vector3.ProjectOnPlane(
+                steepDownhillDirection, Vector3.up).normalized;
+            return CalculateSteepSlopeVelocity(steepDownhillDirection);
         }
-        else if (DesiredDirection.sqrMagnitude > 0.0001f)
+
+        RestoreSteepSlideSpeed();
+        if (DesiredDirection.sqrMagnitude > 0.0001f)
         {
             slideDirection = Vector3.RotateTowards(
                 slideDirection,
@@ -1231,9 +1235,6 @@ public partial class PlayerMovement : MonoBehaviour
             ).normalized;
         }
 
-        // Em uma inclinacao acima do limite, o Slide manual continua
-        // permitido, mas a direcao e obrigatoriamente a da descida. Isso
-        // impede subir a rampa usando momentum e garante a descida.
         float slideSpeed = horizontalVelocity.magnitude;
         slideSpeed = Mathf.Max(
             0f,
@@ -1248,7 +1249,7 @@ public partial class PlayerMovement : MonoBehaviour
             return horizontalVelocity;
         }
 
-        return GetGroundAlignedVelocity(slideDirection * slideSpeed);
+        return slideDirection * slideSpeed;
     }
 
     private Vector3 SteerHorizontalVelocity(Vector3 velocity)
@@ -1268,65 +1269,6 @@ public partial class PlayerMovement : MonoBehaviour
         );
 
         return steeredDirection.normalized * speedMagnitude;
-    }
-
-    private float GetDownhillSlideAcceleration(Vector3 direction)
-    {
-        if (!TryGetGroundNormal(out Vector3 groundNormal))
-            return 0f;
-
-        Vector3 downhillDirection = Vector3.ProjectOnPlane(
-            Vector3.down,
-            groundNormal
-        );
-
-        if (downhillDirection.sqrMagnitude <= 0.0001f)
-            return 0f;
-
-        return Mathf.Max(
-            0f,
-            Vector3.Dot(direction, downhillDirection.normalized)
-        ) * slideSlopeAcceleration;
-    }
-
-    private bool IsMovingDownhill(Vector3 velocity)
-    {
-        if (velocity.sqrMagnitude <= 0.0001f ||
-            !TryGetGroundNormal(out Vector3 groundNormal))
-        {
-            return false;
-        }
-
-        Vector3 downhillDirection = Vector3.ProjectOnPlane(
-            Vector3.down,
-            groundNormal
-        );
-
-        return downhillDirection.sqrMagnitude > 0.0001f &&
-            Vector3.Dot(
-                velocity.normalized,
-                downhillDirection.normalized
-            ) > 0.1f;
-    }
-
-    private Vector3 GetGroundAlignedVelocity(Vector3 velocity)
-    {
-        if (velocity.sqrMagnitude <= 0.0001f ||
-            controller == null || !controller.HasGroundContact ||
-            !TryGetGroundNormal(out Vector3 groundNormal))
-        {
-            return velocity;
-        }
-
-        Vector3 alignedVelocity = Vector3.ProjectOnPlane(
-            velocity,
-            groundNormal
-        );
-
-        if (alignedVelocity.sqrMagnitude <= 0.0001f)
-            return Vector3.zero;
-
-        return alignedVelocity.normalized * velocity.magnitude;
     }
 
     private bool TryGetGroundNormal(out Vector3 groundNormal)
@@ -1366,6 +1308,7 @@ public partial class PlayerMovement : MonoBehaviour
         if (TryGetSteepSlopeDownhillDirection(out Vector3 downhillDirection))
             return CalculateSteepSlopeVelocity(downhillDirection);
 
+        RestoreSteepSlideSpeed();
         if (!IsGrounded)
             return CalculateAirVelocity(speedMultiplier);
 
@@ -1394,7 +1337,7 @@ public partial class PlayerMovement : MonoBehaviour
             rate * Time.deltaTime
         );
 
-        return GetGroundAlignedVelocity(walkVelocity);
+        return walkVelocity;
     }
 
     private float GetGroundMovementRate(Vector3 targetVelocity)
@@ -1434,59 +1377,6 @@ public partial class PlayerMovement : MonoBehaviour
         {
             horizontalVelocity = Vector3.zero;
         }
-    }
-
-    private Vector3 CalculateSteepSlopeVelocity(Vector3 downhillDirection)
-    {
-        // O slide automatico precisa existir mesmo sem input. O limite e uma
-        // velocidade-alvo minima; um impulso de queda mais forte e preservado.
-        Vector3 downhillHorizontal = Vector3.ProjectOnPlane(
-            downhillDirection,
-            Vector3.up
-        );
-        if (downhillHorizontal.sqrMagnitude <= 0.0001f)
-            return horizontalVelocity;
-
-        downhillHorizontal.Normalize();
-        float currentDownhillSpeed = Mathf.Max(
-            0f,
-            Vector3.Dot(horizontalVelocity, downhillHorizontal)
-        );
-        float targetSpeed = Mathf.Max(
-            steepSlopeMaximumSlideSpeed,
-            currentDownhillSpeed
-        );
-        Vector3 targetVelocity = downhillHorizontal * targetSpeed;
-
-        return Vector3.MoveTowards(
-            horizontalVelocity,
-            targetVelocity,
-            steepSlopeSlideAcceleration * Time.deltaTime
-        );
-    }
-
-    private bool TryGetSteepSlopeDownhillDirection(
-        out Vector3 downhillDirection)
-    {
-        downhillDirection = Vector3.zero;
-
-        if (controller == null || !TryGetGroundNormal(out Vector3 groundNormal))
-            return false;
-
-        float slopeAngle = Vector3.Angle(groundNormal, Vector3.up);
-        if (slopeAngle <= controller.slopeLimit)
-            return false;
-
-        downhillDirection = Vector3.ProjectOnPlane(
-            Vector3.down,
-            groundNormal
-        );
-
-        if (downhillDirection.sqrMagnitude <= 0.0001f)
-            return false;
-
-        downhillDirection.Normalize();
-        return true;
     }
 
     private Vector3 CalculateAirVelocity(float speedMultiplier)
@@ -1735,8 +1625,10 @@ public partial class PlayerMovement : MonoBehaviour
             wasAirborne = false;
         }
 
+        // A propria rampa ingreme conta como lateral e nao encerra o Slide.
         if (playerState.IsSliding() &&
-            (collisionFlags & CollisionFlags.Sides) != 0)
+            (collisionFlags & CollisionFlags.Sides) != 0 &&
+            !TryGetSteepSlopeDownhillDirection(out _))
         {
             EndSlide();
         }
@@ -1824,7 +1716,7 @@ public partial class PlayerMovement : MonoBehaviour
 
     /// <summary>Devolve a velocidade tangencial ao movimento normal ao soltar a corda.</summary>
     public void EndSwingMotion(Vector3 releaseVelocity,
-        bool releasedByJump = false)
+        bool releasedByJump = false, bool keepPullMomentum = false)
     {
         if (playerState == null || !playerState.IsSwinging())
             return;
@@ -1845,6 +1737,58 @@ public partial class PlayerMovement : MonoBehaviour
         isAerialDiving = false;
         wasAirborne = true;
         playerState.ChangeState(PlayerState.State.Normal);
+        if (releasedByJump && keepPullMomentum)
+            KeepPullMomentumOnJump(releaseVelocity.y);
+    }
+
+    // Sair de um puxao pulando preserva o impulso como num Dash Jump; sem isso o
+    // controle aereo o reduziria ao limite de velocidade no ar.
+    private void KeepPullMomentumOnJump(float pullVerticalSpeed)
+    {
+        isDashJump = true;
+        verticalVelocity = Mathf.Max(verticalVelocity, pullVerticalSpeed);
+    }
+
+    internal enum PullExit { Jump, Dash, Drop }
+
+    /// <summary>Se o puxao do gancho pode ser interrompido agora dessa forma.</summary>
+    internal bool CanLeavePull(PullExit exit) => exit switch
+    {
+        PullExit.Jump => movesetController == null || movesetController.Moveset == null ||
+            movesetController.Moveset.allowJump,
+        PullExit.Dash => CanDash && WaterAllowsDash && dashCooldownTimer <= 0f &&
+            (IsGrounded || (CanAirDash && !hasUsedAirDash)),
+        _ => true
+    };
+
+    /// <summary>
+    /// Sai de um puxao ja encerrado (estado Normal) com um pulo, um dash ou apenas
+    /// soltando (agachar), mantendo a velocidade que o jogador tinha no puxao.
+    /// </summary>
+    internal void LeavePull(Vector3 pullVelocity, PullExit exit)
+    {
+        ClearTraversalInputBuffer();
+        horizontalVelocity = new Vector3(pullVelocity.x, 0f, pullVelocity.z);
+        isLaunched = false;
+        isAerialDiving = false;
+        wasAirborne = true;
+        if (exit != PullExit.Jump)
+        {
+            isJumpAscending = false;
+            isStandardJump = false;
+            verticalVelocity = pullVelocity.y;
+            if (exit == PullExit.Dash)
+                TryStartDashImmediately(pullVelocity);
+            else
+                isDashJump = true; // preserva o embalo no ar; o chao o encerra.
+            return;
+        }
+
+        movesetController?.ResetAerialCombo();
+        BeginJumpAscent(GetJumpHeight());
+        isStandardJump = true;
+        jumpsUsed = Mathf.Max(jumpsUsed, 1);
+        KeepPullMomentumOnJump(pullVelocity.y);
     }
 
     /// <summary>Trava locomocao manual durante o puxao da habilidade de grapple.</summary>

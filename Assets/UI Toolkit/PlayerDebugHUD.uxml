@@ -121,6 +121,7 @@
                 <ui:Toggle name="gizmo-interaction" label="Interaction areas and ladders" />
                 <ui:Toggle name="gizmo-swing-anchors" label="Swing anchors" />
                 <ui:Toggle name="gizmo-swing-rope" label="Swing rope" />
+                <ui:Toggle name="gizmo-grapple-target" label="Grapple target" />
             </ui:VisualElement>
             <ui:VisualElement class="debug-gizmo-group">
                 <ui:Label text="ENCOUNTERS AND SPAWNS" class="debug-gizmo-heading" />

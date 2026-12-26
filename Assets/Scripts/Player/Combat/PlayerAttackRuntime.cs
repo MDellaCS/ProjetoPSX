@@ -25,6 +25,10 @@ public sealed class PlayerAttackRuntime
     public readonly float ExtendedArmHitboxHeightOffset;
     public readonly float ExtendedArmHitboxDamageMultiplier;
     public readonly bool IsGrappleAttack;
+    // Grapple: ha um acerto aguardando o hitstop (HitConfirmed ainda falso).
+    internal bool GrappleTargetFound;
+    // O jogador pediu para cancelar este ataque (dash, pulo, esquiva...).
+    internal bool CancelRequested;
     public bool HitConfirmed;
     internal bool CameraShakeReported;
 
