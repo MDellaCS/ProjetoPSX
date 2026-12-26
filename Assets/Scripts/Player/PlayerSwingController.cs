@@ -224,7 +224,7 @@ public sealed class PlayerSwingController : MonoBehaviour
 
         // O gancho de movimento tem prioridade quando ha uma escada mirada.
         if (TryFindLadderTarget(out HandLadder ladder, out HandLadderGrip grip, out _) &&
-            movement.TryBeginLadderClimb(ladder, grip, GrappleSettings.Movement.pullSpeed))
+            movement.TryBeginLadderClimb(ladder, grip, GrappleSettings.Pull.pullSpeed))
             return;
 
         grappleAttack?.TryFire();
@@ -566,8 +566,8 @@ public sealed class PlayerSwingController : MonoBehaviour
         lastSwingVelocity = Vector3.zero;
         pullElapsed = 0f;
         pullDuration = GrappleSettings.PullDuration(pullStartDistance,
-            GrappleSettings.Movement.pullSpeed);
-        pullDelayRemaining = GrappleSettings.Movement.pullDelay;
+            GrappleSettings.Pull.pullSpeed);
+        pullDelayRemaining = GrappleSettings.Pull.pullDelay;
 
         isSwinging = true;
         UpdateRopeVisual();
@@ -693,10 +693,14 @@ public sealed class PlayerSwingController : MonoBehaviour
 
     private Vector3 AdvancePull(Vector3 from, Vector3 target, float deltaTime)
     {
-        float step = GrappleSettings.PullStep(GrappleSettings.Movement.pullDistanceCurve,
+        float step = GrappleSettings.PullStep(GrappleSettings.Pull.pullDistanceCurve,
             pullElapsed, deltaTime, pullDuration);
         pullElapsed += deltaTime;
-        return (target - from) * step;
+        Vector3 toTarget = target - from;
+        return toTarget * step + GrappleSettings.PullSteer(
+            movement.ReadMovementDirection(), toTarget,
+            GrappleSettings.Pull.pullSteerSpeed, pullElapsed / pullDuration,
+            deltaTime);
     }
 
     // Limita o embalo herdado: um puxao obstruido concentra a distancia no fim do tempo.

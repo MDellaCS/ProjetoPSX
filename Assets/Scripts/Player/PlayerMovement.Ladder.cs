@@ -27,6 +27,7 @@ public partial class PlayerMovement
     private bool ladderMoveIsExit;
     private bool ladderMoveUsesPullCurve;
     private float ladderPullDelay;
+    private Vector3 ladderPullBend;
     private Vector3 ladderPullVelocity;
     private float ladderMoveVerticalLead;
     private Vector3 ladderMoveFrom;
@@ -85,7 +86,7 @@ public partial class PlayerMovement
             : Mathf.Clamp(distance / ladder.MountSpeed, ladder.MountMinDuration, .45f);
         BeginLadderMove(target, ladder.GetGripFacing(ladderGrip.side, ladderGrip.progress), duration, 0f, false);
         ladderMoveUsesPullCurve = pullSpeed > 0f;
-        ladderPullDelay = ladderMoveUsesPullCurve ? GrappleSettings.Movement.pullDelay : 0f;
+        ladderPullDelay = ladderMoveUsesPullCurve ? GrappleSettings.Pull.pullDelay : 0f;
         return true;
     }
 
@@ -307,6 +308,7 @@ public partial class PlayerMovement
         ladderMoveIsExit = isExit;
         ladderMoveUsesPullCurve = false;
         ladderPullDelay = 0f;
+        ladderPullBend = Vector3.zero;
         ladderPullVelocity = Vector3.zero;
         ladderMoveVerticalLead = verticalLead;
         ladderMoveFrom = transform.position;
@@ -344,7 +346,7 @@ public partial class PlayerMovement
         {
             // No puxao do gancho o ritmo vem so da curva de velocidade.
             vertical = horizontal = ladderMoveUsesPullCurve
-                ? GrappleSettings.PullTravel(GrappleSettings.Movement.pullDistanceCurve, t)
+                ? GrappleSettings.PullTravel(GrappleSettings.Pull.pullDistanceCurve, t)
                 : Mathf.SmoothStep(0f, 1f, t);
         }
 
@@ -352,6 +354,15 @@ public partial class PlayerMovement
             Mathf.Lerp(ladderMoveFrom.x, ladderMoveTo.x, horizontal),
             Mathf.Lerp(ladderMoveFrom.y, ladderMoveTo.y, vertical),
             Mathf.Lerp(ladderMoveFrom.z, ladderMoveTo.z, horizontal));
+        if (ladderMoveUsesPullCurve)
+        {
+            // O desvio acumulado pelo input some ate a chegada.
+            ladderPullBend += GrappleSettings.PullSteer(ReadMovementDirection(),
+                ladderMoveTo - ladderMoveFrom, GrappleSettings.Pull.pullSteerSpeed,
+                t, Time.deltaTime);
+            position += ladderPullBend * (1f - t);
+        }
+
         if (Time.deltaTime > 0f)
             ladderPullVelocity = (position - transform.position) / Time.deltaTime;
         QueueLadderPosition(position, Quaternion.Slerp(ladderMoveFromRotation,

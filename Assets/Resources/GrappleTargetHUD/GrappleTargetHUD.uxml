@@ -2,9 +2,11 @@
     <Style src="GrappleTargetHUD.uss" />
     <ui:VisualElement name="grapple-layer" picking-mode="Ignore">
         <ui:VisualElement name="grapple-marker" class="grapple-marker" picking-mode="Ignore">
-            <ui:VisualElement name="grapple-glow" class="grapple-glow" picking-mode="Ignore" />
-            <ui:VisualElement name="grapple-disc" class="grapple-disc" picking-mode="Ignore">
-                <ui:VisualElement name="grapple-core" class="grapple-core" picking-mode="Ignore" />
+            <ui:VisualElement name="grapple-icon" class="grapple-icon" picking-mode="Ignore">
+                <ui:VisualElement class="grapple-arm grapple-arm--tl" picking-mode="Ignore" />
+                <ui:VisualElement class="grapple-arm grapple-arm--tr" picking-mode="Ignore" />
+                <ui:VisualElement class="grapple-arm grapple-arm--bl" picking-mode="Ignore" />
+                <ui:VisualElement class="grapple-arm grapple-arm--br" picking-mode="Ignore" />
             </ui:VisualElement>
         </ui:VisualElement>
     </ui:VisualElement>

@@ -2,8 +2,8 @@ using UnityEngine;
 using UnityEngine.UIElements;
 
 /// <summary>
-/// Indicador do alvo do gancho: um disco preenchido, grande e pulsante, com
-/// tamanho constante na tela (visivel de longe) e desenhado por cima da cena.
+/// Indicador do alvo do gancho: uma mira em X com abertura no meio, com
+/// tamanho constante na tela e desenhado por cima da cena.
 /// Mostra o alvo do <see cref="GrappleTargetSystem"/>, entao funciona para
 /// qualquer feature que registre um provedor. Estrutura em UXML/USS em
 /// Resources/GrappleTargetHUD; criado sozinho no primeiro registro.
@@ -15,8 +15,6 @@ public sealed class GrappleTargetHUD : MonoBehaviour
 {
     private const string LayoutResource = "GrappleTargetHUD/GrappleTargetHUD";
     private const string PanelSettingsResource = "GrappleTargetHUD/PanelSettings";
-    private const float PulseSpeed = 2.6f;
-    private const float PulseAmount = .16f;
     private const float EdgeMargin = 48f;
 
     private static GrappleTargetHUD instance;
@@ -24,9 +22,7 @@ public sealed class GrappleTargetHUD : MonoBehaviour
     private PanelRenderer panelRenderer;
     private VisualElement root;
     private VisualElement marker;
-    private VisualElement glow;
     private Camera worldCamera;
-    private GrappleTargetKind shownKind;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetStatics() => instance = null;
@@ -86,8 +82,6 @@ public sealed class GrappleTargetHUD : MonoBehaviour
         // sao resolvidos sob demanda em EnsureElements.
         root = rootVisualElement;
         marker = null;
-        glow = null;
-        shownKind = GrappleTargetKind.None;
     }
 
     private void EnsureElements()
@@ -103,8 +97,6 @@ public sealed class GrappleTargetHUD : MonoBehaviour
             panelRenderer.visualTreeAsset.CloneTree(root);
             marker = root.Q<VisualElement>("grapple-marker");
         }
-
-        glow = root.Q<VisualElement>("grapple-glow");
     }
 
     private void LateUpdate()
@@ -144,14 +136,7 @@ public sealed class GrappleTargetHUD : MonoBehaviour
         float y = Mathf.Clamp(screen.y, EdgeMargin, Screen.height - EdgeMargin);
         marker.style.left = x * scaleX;
         marker.style.top = (Screen.height - y) * scaleY;
-        SetKind(target.kind);
         marker.style.display = DisplayStyle.Flex;
-
-        float pulse = 1f + Mathf.Sin(Time.unscaledTime * PulseSpeed * Mathf.PI * 2f) * PulseAmount;
-        if (glow != null)
-            glow.style.scale = new Scale(new Vector3(pulse * 1.1f, pulse * 1.1f, 1f));
-        marker.style.scale = new Scale(new Vector3(1f + (pulse - 1f) * .35f,
-            1f + (pulse - 1f) * .35f, 1f));
     }
 
     private void Hide()
@@ -160,23 +145,5 @@ public sealed class GrappleTargetHUD : MonoBehaviour
             marker.style.display = DisplayStyle.None;
     }
 
-    private void SetKind(GrappleTargetKind kind)
-    {
-        if (kind == shownKind)
-            return;
-
-        marker.RemoveFromClassList("grapple-marker--swing");
-        marker.RemoveFromClassList("grapple-marker--enemy");
-        marker.RemoveFromClassList("grapple-marker--ladder");
-        marker.RemoveFromClassList("grapple-marker--custom");
-        marker.AddToClassList(kind switch
-        {
-            GrappleTargetKind.SwingAnchor => "grapple-marker--swing",
-            GrappleTargetKind.Enemy => "grapple-marker--enemy",
-            GrappleTargetKind.Ladder => "grapple-marker--ladder",
-            _ => "grapple-marker--custom"
-        });
-        shownKind = kind;
-    }
 }
 

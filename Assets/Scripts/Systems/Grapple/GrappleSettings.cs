@@ -1,6 +1,6 @@
 using UnityEngine;
 
-/// <summary>Gancho de combate (ataque de grapple em inimigo): puxao e velocidades.</summary>
+/// <summary>Gancho de combate (ataque de grapple em inimigo): mira e fim do puxao.</summary>
 [System.Serializable]
 public sealed class CombatGrappleSettings
 {
@@ -13,21 +13,26 @@ public sealed class CombatGrappleSettings
     [Header("Puxao")]
     [Tooltip("Distancia minima entre as superficies do jogador e do inimigo ao terminar o puxao, em metros.")]
     [Min(0f)] public float pullStopDistance = 1f;
-    [Tooltip("Velocidade media, em m/s, do puxao de um inimigo mais leve ate o jogador.")]
-    [Min(.1f)] public float lighterEnemyPullSpeed = 50f;
-    [Tooltip("Velocidade media, em m/s, do puxao do jogador ate um inimigo mais pesado, parede ou chao. Com pesos iguais, cada um anda na menor das duas.")]
-    [Min(.1f)] public float heavierEnemyPullSpeed = 22f;
-    [Tooltip("Pausa, em segundos, entre o gancho conectar e o puxao comecar. Da impacto a conexao.")]
-    [Min(0f)] public float pullDelay = .1f;
-    [Tooltip("Distancia percorrida no puxao de combate: X = tempo do puxao (0 inicio, 1 fim; duracao = distancia / velocidade); Y = fracao do percurso (0 a 1). Reta de 0 a 1 = velocidade constante; inicio mais raso = arranque mais lento.")]
-    [UnityEngine.Serialization.FormerlySerializedAs("pullSpeedCurve")]
-    public AnimationCurve pullDistanceCurve = new(
-        new Keyframe(0f, 0f, 0f, .4f), new Keyframe(1f, 1f, 1.2f, 0f));
     [Tooltip("Tempo, em segundos, que o inimigo fica em stagger depois do puxao.")]
     [Min(0f)] public float postPullStaggerDuration = .05f;
 }
 
-/// <summary>Gancho de movimento (swing, escadas, barras e o que mais o jogador agarrar): alcance, assistencia e velocidade.</summary>
+/// <summary>Puxao do gancho, igual para o combate e o movimento.</summary>
+[System.Serializable]
+public sealed class PullGrappleSettings
+{
+    [Tooltip("Velocidade media, em m/s, de todos os puxoes: inimigo, parede, chao, escadas, barras, ancoras PullTo e entrada no balanco.")]
+    [Min(.1f)] public float pullSpeed = 24f;
+    [Tooltip("Forca lateral, em m/s, que o movimento (WASD) aplica durante o puxao. Curva a trajetoria sem mudar o destino. 0 puxa em linha reta.")]
+    [Min(0f)] public float pullSteerSpeed = 8f;
+    [Tooltip("Pausa, em segundos, entre o gancho conectar e o puxao comecar. Da impacto a conexao.")]
+    [Min(0f)] public float pullDelay = .1f;
+    [Tooltip("Distancia percorrida no puxao: X = tempo do puxao (0 inicio, 1 fim; duracao = distancia / velocidade); Y = fracao do percurso (0 a 1). Reta de 0 a 1 = velocidade constante; inicio mais raso = arranque mais lento.")]
+    public AnimationCurve pullDistanceCurve = new(
+        new Keyframe(0f, 0f, 0f, .4f), new Keyframe(1f, 1f, 1.2f, 0f));
+}
+
+/// <summary>Gancho de movimento (swing, escadas, barras e o que mais o jogador agarrar): alcance e assistencia.</summary>
 [System.Serializable]
 public sealed class MovementGrappleSettings
 {
@@ -38,21 +43,11 @@ public sealed class MovementGrappleSettings
     [Range(1f, 45f)] public float ladderAimAngle = 12f;
     [Tooltip("Angulo maximo, em graus, entre a mira (camera) e um ponto de balanco. 180 = sem limite (so precisa estar visivel).")]
     [Range(1f, 180f)] public float anchorAimAngle = 180f;
-
-    [Header("Puxao")]
-    [Tooltip("Velocidade media, em m/s, do puxao ate escadas, barras, ancoras PullTo e da entrada no balanco.")]
-    [Min(.1f)] public float pullSpeed = 24f;
-    [Tooltip("Pausa, em segundos, entre o gancho conectar e o puxao comecar. Da impacto a conexao.")]
-    [Min(0f)] public float pullDelay = .1f;
-    [Tooltip("Distancia percorrida no gancho de movimento: X = tempo do puxao (0 inicio, 1 fim; duracao = distancia / velocidade); Y = fracao do percurso (0 a 1). Reta de 0 a 1 = velocidade constante; inicio mais raso = arranque mais lento.")]
-    [UnityEngine.Serialization.FormerlySerializedAs("pullSpeedCurve")]
-    public AnimationCurve pullDistanceCurve = new(
-        new Keyframe(0f, 0f, 0f, .4f), new Keyframe(1f, 1f, 1.2f, 0f));
 }
 
 /// <summary>
-/// Configuracao global do gancho, separada em Combat (ataque) e Movement
-/// (travessia). Fica em Resources/Player/GrappleSettings; sem o asset usa os padroes.
+/// Configuracao global do gancho: Pull (puxao de todos os ganchos), Combat
+/// (ataque) e Movement (travessia). Fica em Resources/Player/GrappleSettings; sem o asset usa os padroes.
 /// </summary>
 [CreateAssetMenu(menuName = "Projeto PSX/Grapple Settings", fileName = "GrappleSettings")]
 [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
@@ -61,13 +56,29 @@ public sealed class GrappleSettings : ScriptableObject
     private const string ResourcePath = "Player/GrappleSettings";
     private static GrappleSettings instance;
 
+    [Tooltip("Puxao de todos os ganchos, de combate e de movimento.")]
+    [SerializeField] private PullGrappleSettings pull = new();
     [Tooltip("Gancho de combate: o ataque especial que puxa inimigos (ou puxa o jogador ate eles).")]
     [SerializeField] private CombatGrappleSettings combat = new();
     [Tooltip("Gancho de movimento: balanco, escadas, barras e outras travessias.")]
     [SerializeField] private MovementGrappleSettings movement = new();
 
+    public static PullGrappleSettings Pull => Instance.pull;
     public static CombatGrappleSettings Combat => Instance.combat;
     public static MovementGrappleSettings Movement => Instance.movement;
+
+    /// <summary>
+    /// Desvio lateral que o input soma a um passo do puxao. Some ao longo do puxao e
+    /// e corrigido pelo proprio puxao, entao o destino continua o mesmo.
+    /// </summary>
+    public static Vector3 PullSteer(Vector3 input, Vector3 toTarget, float speed,
+        float progress, float deltaTime)
+    {
+        // So o que e de lado: andar a favor ou contra nao muda o ritmo do puxao.
+        Vector3 forward = Vector3.ProjectOnPlane(toTarget, Vector3.up).normalized;
+        return Vector3.ProjectOnPlane(input, forward) *
+            (speed * (1f - Mathf.Clamp01(progress)) * deltaTime);
+    }
 
     /// <summary>Duracao de um puxao pela distancia no disparo e a velocidade media.</summary>
     public static float PullDuration(float distance, float speed) =>

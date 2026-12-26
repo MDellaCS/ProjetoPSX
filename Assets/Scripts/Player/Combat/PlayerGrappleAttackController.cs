@@ -27,8 +27,7 @@ public sealed class PlayerGrappleAttackController : MonoBehaviour
     [SerializeField] private PlayerAttackDefinition attackDefinition;
 
     private float pullStopDistance => GrappleSettings.Combat.pullStopDistance;
-    private float lighterEnemyPullSpeed => GrappleSettings.Combat.lighterEnemyPullSpeed;
-    private float heavierEnemyPullSpeed => GrappleSettings.Combat.heavierEnemyPullSpeed;
+    private float pullSpeedSetting => GrappleSettings.Pull.pullSpeed;
     private float postPullStaggerDuration => GrappleSettings.Combat.postPullStaggerDuration;
 
     private PlayerAttackController attacks;
@@ -119,39 +118,6 @@ public sealed class PlayerGrappleAttackController : MonoBehaviour
     {
         target = new GrappleTarget { kind = GrappleTargetKind.Custom, point = point };
         return true;
-    }
-
-    // Debug (F3): alvo atual do gancho, alcance do braco e a direcao dele.
-    private void OnDrawGizmos()
-    {
-        if (!Application.isPlaying || attacks == null ||
-            !DebugGizmoSettings.Enabled(DebugGizmoGroup.GrappleTarget))
-            return;
-
-        Vector3 center = GetPlayerCenter();
-        Gizmos.color = new Color(1f, 1f, 1f, .15f);
-        Gizmos.DrawWireSphere(center, GetArmReach());
-
-        GrappleTarget target = GrappleTargetSystem.Current;
-        if (!target.IsValid)
-            return;
-
-        Gizmos.color = target.kind switch
-        {
-            GrappleTargetKind.Enemy => Color.red,
-            GrappleTargetKind.SwingAnchor => Color.cyan,
-            GrappleTargetKind.Ladder => Color.yellow,
-            _ => Color.magenta
-        };
-        Gizmos.DrawLine(center, target.point);
-        Gizmos.DrawWireSphere(target.point, .35f);
-
-        if (aimedRuntime != null && attacks.CurrentAttack == aimedRuntime)
-        {
-            Gizmos.color = Color.white;
-            Gizmos.DrawRay(GetArmOrigin(), armDirection *
-                Vector3.Distance(GetArmOrigin(), target.point));
-        }
     }
     private Vector3 pullDestination;
     private readonly RaycastHit[] worldHits = new RaycastHit[16];
@@ -246,18 +212,20 @@ public sealed class PlayerGrappleAttackController : MonoBehaviour
         float safeDeltaTime = Mathf.Max(.0001f, Time.deltaTime);
         float usefulDistance = separation.SurfaceDistance - pullStopDistance;
         float stepDistance = usefulDistance * GrappleSettings.PullStep(
-            GrappleSettings.Combat.pullDistanceCurve, pullElapsed, safeDeltaTime,
+            GrappleSettings.Pull.pullDistanceCurve, pullElapsed, safeDeltaTime,
             pullDuration);
         pullElapsed += safeDeltaTime;
         requestedPullDistance = stepDistance;
         float pullSpeed = stepDistance / safeDeltaTime;
+        float progress = pullElapsed / pullDuration;
         Vector3 playerToEnemy = separation.PlayerToEnemyDirection;
         if (playerToEnemy.sqrMagnitude <= .0001f)
             playerToEnemy = transform.forward;
         Vector3 direction = playerToEnemy.normalized;
         if (playerMovesToEnemy)
         {
-            playerPullVelocity = direction * pullSpeed;
+            playerPullVelocity = direction * pullSpeed +
+                GetSteerVelocity(direction, progress, safeDeltaTime);
             movement.MoveDuringGrapplePull(playerPullVelocity * Time.deltaTime);
         }
         else if (bothEntitiesMove)
@@ -265,7 +233,8 @@ public sealed class PlayerGrappleAttackController : MonoBehaviour
             // Com pesos iguais, ambos percorrem a mesma distancia por frame
             // para se encontrarem no meio sem cruzar um pelo outro.
             float sharedSpeed = pullSpeed * .5f;
-            playerPullVelocity = direction * sharedSpeed;
+            playerPullVelocity = direction * sharedSpeed +
+                GetSteerVelocity(direction, progress, safeDeltaTime);
             movement.MoveDuringGrapplePull(playerPullVelocity * Time.deltaTime);
             pulledEnemyMovement.SetGrapplePullVelocity(-direction *
                 sharedSpeed);
@@ -332,8 +301,8 @@ public sealed class PlayerGrappleAttackController : MonoBehaviour
         pullElapsed = 0f;
         requestedPullDistance = 0f;
         pullDuration = GrappleSettings.PullDuration(
-            Vector3.Distance(transform.position, destination), heavierEnemyPullSpeed);
-        pullDelayRemaining = GrappleSettings.Combat.pullDelay;
+            Vector3.Distance(transform.position, destination), pullSpeedSetting);
+        pullDelayRemaining = GrappleSettings.Pull.pullDelay;
         playerPullVelocity = Vector3.zero;
         previousPlayerPullPosition = transform.position;
         consecutiveStationaryPullFrames = 0;
@@ -372,13 +341,19 @@ public sealed class PlayerGrappleAttackController : MonoBehaviour
 
         float deltaTime = Mathf.Max(.0001f, Time.deltaTime);
         Vector3 displacement = remaining * GrappleSettings.PullStep(
-            GrappleSettings.Combat.pullDistanceCurve, pullElapsed, deltaTime,
+            GrappleSettings.Pull.pullDistanceCurve, pullElapsed, deltaTime,
             pullDuration);
         pullElapsed += deltaTime;
         requestedPullDistance = displacement.magnitude;
+        displacement += GetSteerVelocity(remaining, pullElapsed / pullDuration,
+            deltaTime) * deltaTime;
         playerPullVelocity = displacement / deltaTime;
         movement.MoveDuringGrapplePull(displacement);
     }
+
+    private Vector3 GetSteerVelocity(Vector3 toTarget, float progress, float deltaTime) =>
+        GrappleSettings.PullSteer(movement.ReadMovementDirection(), toTarget,
+            GrappleSettings.Pull.pullSteerSpeed, progress, deltaTime) / deltaTime;
 
     // Parede a frente dentro do alcance do braco; sem ela, o chao mais distante.
     private bool TryFindWorldAim(out Vector3 point, out bool isFloor)
@@ -728,12 +703,11 @@ public sealed class PlayerGrappleAttackController : MonoBehaviour
         playerPullVelocity = Vector3.zero;
         // Com pesos iguais os dois andam, entao a distancia fecha no dobro da velocidade.
         float closingSpeed = bothEntitiesMove
-            ? Mathf.Min(lighterEnemyPullSpeed, heavierEnemyPullSpeed) * 2f
-            : playerMovesToEnemy ? heavierEnemyPullSpeed : lighterEnemyPullSpeed;
+            ? pullSpeedSetting * 2f : pullSpeedSetting;
         pullDuration = GrappleSettings.PullDuration(
             GetCapsuleSeparation(enemy).SurfaceDistance - pullStopDistance,
             closingSpeed);
-        pullDelayRemaining = GrappleSettings.Combat.pullDelay;
+        pullDelayRemaining = GrappleSettings.Pull.pullDelay;
 
         enemy.BeginGrappleStagger();
         if (pulledEnemyMovement == null)

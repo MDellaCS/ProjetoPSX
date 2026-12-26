@@ -36,11 +36,11 @@ MonoBehaviour:
   terminalFallSpeed: 60
   jumpHeight: 6
   coyoteTime: 0.1
-  jumpDuration: 0.1
+  jumpDuration: 0.15
   jumpHoldGravityMultiplier: 1
-  dashDuration: 0.2
-  airControl: 55
-  airMaxSpeedMultiplier: 1.3
-  airDrag: 5
+  dashDuration: 0.15
+  airControl: 45
+  airMaxSpeedMultiplier: 1
+  airDrag: 6
   enemyHeadSeparationSpeed: 10
   interactionWeight: 5

@@ -28,8 +28,7 @@ internal static class GrappleTargetHUDRegression
                 throw new System.InvalidOperationException("Assets do HUD do gancho nao encontrados em Resources.");
             VisualElement tree = layout.CloneTree();
             if (tree.Q<VisualElement>("grapple-marker") == null ||
-                tree.Q<VisualElement>("grapple-glow") == null ||
-                tree.Q<VisualElement>("grapple-disc") == null)
+                tree.Q<VisualElement>("grapple-icon") == null)
                 throw new System.InvalidOperationException("UXML sem os elementos do marcador.");
 
             Fake low = new() { GrappleTargetPriority = 100, Kind = GrappleTargetKind.Ladder };
