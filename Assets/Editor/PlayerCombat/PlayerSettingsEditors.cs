@@ -54,7 +54,7 @@ public sealed class PlayerMovementSettingsEditor : PlayerSettingsEditor
         new Group("Escada", "ladderCollisionRadiusMultiplier"),
         new Group("Caminhada", "speed", "acceleration", "releaseDeceleration", "reverseDeceleration", "momentumDeceleration", "rotationSpeed"),
         new Group("Impulso durante ataque", "attackMomentumDeceleration"),
-        new Group("Agachar", "crouchSpeedMultiplier", "crouchingHeightMultiplier", "crouchingRadiusPercentOfHeight", "colliderResizeSpeed", "standingClearanceMask", "standingClearancePadding"),
+        new Group("Agachar", "crouchSpeedMultiplier", "crouchingHeightMultiplier", "crouchingRadiusPercentOfHeight", "standingClearanceMask", "standingClearancePadding"),
         new Group("Deslizar", "slideStartSpeedPercent", "slideEndSpeed", "slideFriction", "slideSlopeAcceleration", "steeringStrength"),
         new Group("Inclinacoes", "steepSlopeSlideAcceleration", "steepSlopeMaximumSlideSpeed"),
         new Group("Gravidade", "gravity", "terminalFallSpeed"),
@@ -144,6 +144,8 @@ public sealed class PlayerHealthSettingsEditor : PlayerSettingsEditor
         new Group("Light Stagger", "lightStaggerDuration", "lightStaggerDistance", "lightStaggerPushDuration"),
         new Group("Heavy Stagger", "heavyStaggerDuration", "heavyStaggerDistance", "heavyStaggerPushDuration", "heavyStaggerMinimumDurationPercent"),
         new Group("Reacoes permitidas", "canBeLaunchedUp", "canBeLaunchedDown", "canBeLaunchedForwards", "canBeJuggled"),
+        new Group("Particulas", "damageParticleProfile", "deathParticleProfile", "particleCountMultiplier", "bodyPartProfile"),
+        new Group("Debug - Carga F7", "debugChargeMinDamage", "debugChargeMaxDamage", "debugChargeMinKnockback", "debugChargeMaxKnockback", "debugChargeLaunchThreshold", "debugChargeMaxSeconds"),
     };
     protected override Group[] Groups => groups;
 }

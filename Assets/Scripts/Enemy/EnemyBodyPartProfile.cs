@@ -11,6 +11,8 @@ public sealed class EnemyBodyPartProfile : ScriptableObject
     [Min(0f)] public float speedPerDamage = .0005f;
     [Tooltip("Impulso vertical adicionado ao lancamento, em unidades por segundo.")]
     [Min(0f)] public float upwardSpeed = 2.5f;
+    [Tooltip("Quanto o impulso vertical segue um golpe para baixo. 0 sempre empurra para cima; 1 inverte para baixo em um golpe totalmente vertical. Golpes horizontais nao mudam.")]
+    [Range(0f, 1f)] public float verticalDirectionInfluence = 1f;
     [Tooltip("Variacao aleatoria adicionada a velocidade inicial de cada parte.")]
     [Min(0f)] public float randomSpeed = 1.25f;
     [Tooltip("Velocidade angular inicial aleatoria de cada parte.")]

@@ -27,6 +27,11 @@ Shader "Projeto PSX/Retro Lit"
         [Toggle(_ALPHATEST_ON)] _AlphaClip("Alpha Clip", Float) = 0
         _Cutoff("Alpha Cutoff", Range(0, 1)) = 0.5
         [Enum(UnityEngine.Rendering.CullMode)] _Cull("Cull", Float) = 2
+
+        // Opaco por padrao. O fade das particulas de combate troca estes valores em copias em runtime.
+        [HideInInspector] _Surface("Surface", Float) = 0
+        [HideInInspector] _SrcBlend("Src Blend", Float) = 1
+        [HideInInspector] _DstBlend("Dst Blend", Float) = 0
     }
 
     SubShader
@@ -68,6 +73,7 @@ Shader "Projeto PSX/Retro Lit"
             half _AlphaClip;
             half _Cutoff;
             half _Cull;
+            half _Surface;
         CBUFFER_END
 
         void RetroAlphaClip(float2 uv)
@@ -85,6 +91,7 @@ Shader "Projeto PSX/Retro Lit"
             Tags { "LightMode" = "UniversalForward" }
 
             Cull [_Cull]
+            Blend [_SrcBlend] [_DstBlend]
             ZWrite On
             ZTest LEqual
 
@@ -232,7 +239,7 @@ Shader "Projeto PSX/Retro Lit"
                 }
                 half3 color = albedo.rgb * (ambient + main * shadow + local) + emission + shine;
                 color = RetroQuantize(color, input.positionCS.xy);
-                return half4(color, 1.0);
+                return half4(color, _Surface > 0.5 ? albedo.a : 1.0h);
             }
             ENDHLSL
         }

@@ -1,6 +1,25 @@
 using System.Collections.Generic;
 using UnityEngine;
 
+/// <summary>Perfis de gore de uma entidade (inimigo ou player), sem alocacao.</summary>
+public readonly struct GoreSet
+{
+    public readonly CombatParticleProfile DamageProfile;
+    public readonly CombatParticleProfile DeathProfile;
+    public readonly float CountMultiplier;
+
+    public GoreSet(CombatParticleProfile damageProfile,
+        CombatParticleProfile deathProfile, float countMultiplier)
+    {
+        DamageProfile = damageProfile;
+        DeathProfile = deathProfile;
+        CountMultiplier = countMultiplier;
+    }
+
+    /// <summary>Perfis globais do sistema, com multiplicador neutro.</summary>
+    public static GoreSet Default => new(null, null, 1f);
+}
+
 /// <summary>Servico central, pooled e independente para particulas de combate.</summary>
 [DisallowMultipleComponent]
 [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
@@ -38,6 +57,12 @@ public sealed class CombatParticleSystem : MonoBehaviour
         }
     }
 
+    // Fade unico, compartilhado por todas as particulas e partes do corpo.
+    private float FadeDuration => Settings.fadeProfile != null
+        ? Settings.fadeProfile.fadeDuration : CombatFadeProfile.DefaultFadeDuration;
+    private AnimationCurve FadeOutCurve => Settings.fadeProfile != null
+        ? Settings.fadeProfile.fadeOutCurve : null;
+
     public static CombatParticleSystem Instance
     {
         get
@@ -58,30 +83,58 @@ public sealed class CombatParticleSystem : MonoBehaviour
         int enemyMaxHealth = 0, Vector3 inheritedVelocity = default)
     {
         if (enemy == null || damageDealt <= 0) return;
-        CombatParticleSystem system = Instance;
         Renderer renderer = enemy.GetComponentInChildren<Renderer>(true);
         Vector3 position = hasImpactPosition
             ? impactPosition
             : renderer != null ? renderer.bounds.center : enemy.AttackOrigin;
-        system.Emit(gore != null ? gore.DamageProfile : null, system.defaultHit,
-            position, direction, damageDealt, renderer,
-            gore != null ? gore.ParticleCountMultiplier : 1f);
-        if (lethal)
-        {
-            int currencyGorePieces = gore != null
-                ? gore.GetCurrencyGorePieceCount(finalHitDamage, enemyMaxHealth) : 0;
-            system.Emit(gore != null ? gore.DeathProfile : null,
-                system.defaultGore, position, direction, damageDealt,
-                renderer, gore != null ? gore.ParticleCountMultiplier : 1f,
-                gore != null ? gore.CurrencyValueRange : default,
-                currencyGorePieces, inheritedVelocity: inheritedVelocity);
-            if (gore != null && gore.IsMechanical)
-                system.Emit(gore.DeathProfile, system.defaultGore, position,
-                    direction, damageDealt, renderer, gore.ParticleCountMultiplier,
-                    gore.VitalOilValue, Mathf.Max(1, gore.CurrencyGorePieces), true,
-                    inheritedVelocity);
-        }
+        GoreSet set = gore != null ? gore.Gore : GoreSet.Default;
+        ReportDamage(set, renderer, damageDealt, direction, position);
+        if (!lethal) return;
+
+        int currencyGorePieces = gore != null
+            ? gore.GetCurrencyGorePieceCount(finalHitDamage, enemyMaxHealth) : 0;
+        ReportDeath(set, renderer, damageDealt, direction, position,
+            inheritedVelocity,
+            gore != null ? gore.CurrencyValueRange : default, currencyGorePieces);
+        if (gore != null && gore.IsMechanical)
+            ReportDeath(set, renderer, damageDealt, direction, position,
+                inheritedVelocity, gore.VitalOilValue,
+                Mathf.Max(1, gore.CurrencyGorePieces), true);
     }
+
+    /// <summary>Ponto unico das particulas de dano de inimigos e do player.</summary>
+    public static void ReportDamage(in GoreSet gore, Renderer source,
+        int damageDealt, Vector3 direction, Vector3 position)
+    {
+        if (damageDealt <= 0) return;
+        CombatParticleSystem system = Instance;
+        system.EnsureDefaults();
+        system.Emit(gore.DamageProfile, system.defaultHit, position, direction,
+            damageDealt, source, gore.CountMultiplier);
+    }
+
+    /// <summary>Ponto unico das particulas de morte de inimigos e do player.</summary>
+    public static void ReportDeath(in GoreSet gore, Renderer source,
+        int damageDealt, Vector3 direction, Vector3 position,
+        Vector3 inheritedVelocity = default,
+        Vector2Int currencyValueRange = default, int currencyGorePieces = 0,
+        bool vitalOil = false)
+    {
+        if (damageDealt <= 0) return;
+        CombatParticleSystem system = Instance;
+        system.EnsureDefaults();
+        system.Emit(gore.DeathProfile, system.defaultGore, position, direction,
+            damageDealt, source, gore.CountMultiplier, currencyValueRange,
+            currencyGorePieces, vitalOil, inheritedVelocity);
+    }
+
+    /// <summary>
+    /// Impulso vertical do perfil ajustado pela inclinacao do golpe. Golpes
+    /// horizontais ou para cima mantem o valor original.
+    /// </summary>
+    public static float ResolveVerticalLift(float upwardSpeed,
+        Vector3 direction, float influence) =>
+        upwardSpeed * (1f - 2f * influence * Mathf.Clamp01(-direction.y));
 
     public void EmitTestDeath(CombatParticleProfile overrideProfile,
         Vector3 position, Vector3 direction, int damageDealt, Renderer source,
@@ -147,7 +200,8 @@ public sealed class CombatParticleSystem : MonoBehaviour
         for (int index = 0; index < count; index++)
         {
             Vector3 velocity = inheritedVelocity + baseDirection * (profile.baseSpeed + damageDealt * profile.speedPerDamage) +
-                Vector3.up * profile.upwardSpeed + Random.insideUnitSphere * profile.randomSpeed;
+                Vector3.up * ResolveVerticalLift(profile.upwardSpeed, baseDirection,
+                    profile.verticalDirectionInfluence) + Random.insideUnitSphere * profile.randomSpeed;
             float size = Random.Range(profile.minimumSize, profile.maximumSize);
             Vector3 scatter = profile.useScatter
                 ? Random.insideUnitSphere * profile.scatterRadius : Vector3.zero;
@@ -221,10 +275,11 @@ public sealed class CombatParticleSystem : MonoBehaviour
                 : ReuseOldestNonCurrencyVisual();
         particle.Initialize(profile, position, velocity, size, material, particleLayer,
             currencyValue, CurrencyGoreMaterial, Settings.currencyGoreLifetimeMultiplier,
-            Settings.minimumCurrencyGoreLifetime, Settings.particleFadeStartRemainingPercent,
+            Settings.minimumCurrencyGoreLifetime, FadeDuration,
             Settings.currencyBlinkStartRemainingPercent,
             Settings.currencyFastBlinkStartRemainingPercent,
-            Settings.currencyBlinkFrequency, Settings.currencyFastBlinkFrequency, vitalOil);
+            Settings.currencyBlinkFrequency, Settings.currencyFastBlinkFrequency, vitalOil,
+            FadeOutCurve);
         activeVisual.Add(particle);
     }
 
@@ -278,7 +333,7 @@ public sealed class CombatParticleSystem : MonoBehaviour
             ? freeBodyParts.Dequeue() : CreateVisual(true);
         particle.InitializeMeshPart(profile, mesh, ownsMesh, position,
             rotation, worldScale, velocity, materials, particleLayer,
-            Settings.particleFadeStartRemainingPercent);
+            FadeDuration, FadeOutCurve);
         activeBodyParts.Add(particle);
     }
 

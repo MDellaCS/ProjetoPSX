@@ -9,12 +9,11 @@ MonoBehaviour:
   m_GameObject: {fileID: 0}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 31ed170670914140a1af0a2fe4995f2a, type: 3}
-  m_Name: Melee
-  m_EditorClassIdentifier: Assembly-CSharp::CameraFollowProfile
-  distance: 6.8
-  yaw: 0
-  pitch: 26.1
-  fieldOfView: 60
+  m_Script: {fileID: 11500000, guid: 7c2e9a41d3b84f6e9a1c5d0f2b8e7a63, type: 3}
+  m_Name: CameraFollow_Above
+  m_EditorClassIdentifier: 
   positionOffset: {x: 0, y: 0, z: 0}
-  followSmoothTime: 0.6
+  distance: 10.31
+  yaw: 184.6
+  pitch: 44.3
+  allowMouseControl: 0

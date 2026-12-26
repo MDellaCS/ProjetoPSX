@@ -27,7 +27,7 @@ public sealed class PlayerAttackResolver : MonoBehaviour
         Vector3 impactDirection, PlayerHitboxTrackDefinition hitboxTrack,
         Collider impactCollider, bool skipHitstop = false, int delayedHitCycle = -1,
         int? contactDamage = null, Vector3? contactAttackerPosition = null,
-        float attackDamageMultiplier = 1f)
+        float attackDamageMultiplier = 1f, Vector3 particleImpactDirection = default)
     {
         if (runtime != null && runtime.IsGrappleAttack)
         {
@@ -56,7 +56,8 @@ public sealed class PlayerAttackResolver : MonoBehaviour
                     if (this != null && enemy != null && !enemy.IsDead)
                         Resolve(runtime, strike, enemy, attackReach, impactPosition,
                             impactDirection, hitboxTrack, impactCollider, true, hitCycle,
-                            damage, attackerPosition, attackDamageMultiplier);
+                            damage, attackerPosition, attackDamageMultiplier,
+                            particleImpactDirection);
                 }))
             return true;
         int poise = Mathf.RoundToInt(runtime.PoiseDamage);
@@ -75,7 +76,8 @@ public sealed class PlayerAttackResolver : MonoBehaviour
         bool connected = enemy.TakeDamage(damage, attackerPosition, poise,
             out int dealt, out CombatPoiseHitResult poiseHit,
             true, type, attackReach, impactDirection, impactPosition, true,
-            transform, deathReaction: GetRequestedReaction(strike.effects),
+            transform, particleImpactDirection: particleImpactDirection,
+            deathReaction: GetRequestedReaction(strike.effects),
             deathLaunchSpeed: GetLaunchSpeed(), playerAttackRuntime: runtime);
         if (!connected) return false;
 
@@ -154,6 +156,7 @@ public sealed class PlayerAttackResolver : MonoBehaviour
                             hitCycle, damage, attackDamageMultiplier);
                 }))
             return true;
+        damage = PlayerDebugToolkitHUD.ResolvePlayerDamage(damage);
         bool connected = target.ReceivePlayerAttack(damage, impactPosition,
             impactDirection);
         if (!connected)

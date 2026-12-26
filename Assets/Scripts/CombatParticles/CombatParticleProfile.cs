@@ -45,6 +45,8 @@ public sealed class CombatParticleProfile : ScriptableObject
     [Min(0f)] public float randomSpeed = 1.5f;
     [Tooltip("Componente vertical adicionada ao impulso inicial.")]
     public float upwardSpeed = 1f;
+    [Tooltip("Quanto o impulso vertical segue um golpe para baixo. 0 sempre empurra para cima; 1 inverte para baixo em um golpe totalmente vertical. Golpes horizontais nao mudam.")]
+    [Range(0f, 1f)] public float verticalDirectionInfluence = 1f;
     [Tooltip("Espalha as particulas, separando suas posicoes e direcoes iniciais.")]
     public bool useScatter;
     [Tooltip("Distancia maxima usada para separar as particulas quando Scatter esta ligado.")]

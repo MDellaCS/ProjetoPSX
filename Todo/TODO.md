@@ -11,4 +11,4 @@
 - No futuro, salvar o moveset atual apenas junto ao save, para carregar o jogo com a arma que o jogador estava usando.
 
 
-- Fazer corrida como Silksong: se segurar dash, o personagem começa a correr. Correr por 2.5s deixa em toggle.
+- Reavaliar o sistema de corrida removido: decidir se vale recolocar no futuro e redesenhar para manter o controle do jogador claro e responsivo.

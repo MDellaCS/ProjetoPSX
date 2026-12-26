@@ -62,4 +62,34 @@ public sealed class PlayerHealthSettings : ScriptableObject
     public bool canBeLaunchedForwards = true;
     [Tooltip("Permite que uma quebra de Poise mantenha o player em Juggle no ar.")]
     public bool canBeJuggled = true;
+    [Tooltip("Perfil de particulas emitido sempre que o player recebe dano. Vazio usa o padrao global de golpe.")]
+    public CombatParticleProfile damageParticleProfile;
+    [Tooltip("Perfil de gore emitido quando o player morre. Vazio usa o padrao global de morte.")]
+    public CombatParticleProfile deathParticleProfile;
+    [Tooltip("Multiplica a quantidade final de particulas do player depois dos limites do perfil. Use 0 para desativar as particulas dele.")]
+    [Min(0f)] public float particleCountMultiplier = 1f;
+    [Tooltip("Perfil de fisica usado para separar o corpo do player em pedacos ao morrer. Vazio mantem o modelo sem fragmentacao.")]
+    public EnemyBodyPartProfile bodyPartProfile;
+    [Tooltip("Dano do golpe de debug F7 com um toque rapido (carga zero).")]
+    [SerializeField, Min(1)] private int debugChargeMinDamage = 1;
+    [Tooltip("Dano do golpe de debug F7 com a carga completa.")]
+    [SerializeField, Min(1)] private int debugChargeMaxDamage = 300;
+    [Tooltip("Distancia em metros do empurrao do F7 com um toque rapido.")]
+    [SerializeField, Min(0f)] private float debugChargeMinKnockback = .4f;
+    [Tooltip("Distancia em metros do empurrao do F7 na carga completa, quando nao ha lancamento.")]
+    [SerializeField, Min(0f)] private float debugChargeMaxKnockback = 3.5f;
+    [Tooltip("Carga (0 a 1) a partir da qual o F7 lanca o player para tras, com a forca global de lancamento pelo dano.")]
+    [SerializeField, Range(0f, 1f)] private float debugChargeLaunchThreshold = .75f;
+    [Tooltip("Segundos segurando F7 ate atingir a carga completa.")]
+    [SerializeField, Min(.01f)] private float debugChargeMaxSeconds = 5f;
+
+    public int DebugChargeMinDamage => debugChargeMinDamage;
+    public int DebugChargeMaxDamage => debugChargeMaxDamage;
+    public float DebugChargeMinKnockback => debugChargeMinKnockback;
+    public float DebugChargeMaxKnockback => debugChargeMaxKnockback;
+    public float DebugChargeLaunchThreshold => debugChargeLaunchThreshold;
+    public float DebugChargeMaxSeconds => Mathf.Max(.01f, debugChargeMaxSeconds);
+
+    public GoreSet Gore => new(damageParticleProfile, deathParticleProfile,
+        particleCountMultiplier);
 }

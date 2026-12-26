@@ -51,7 +51,6 @@ public sealed class FixedCameraZone : MonoBehaviour
         Sphere
     }
 
-    [Header("Enquadramento")]
     [Tooltip("CinemachineCamera deste enquadramento. Se nao for atribuida, a zona procura em seus filhos e depois nos objetos irmaos. Deixe-a ativa na cena.")]
     [SerializeField] private CinemachineCamera fixedCamera;
     [Tooltip("Ative neste trigger para devolver a camera ao CameraFollow (camera livre). Nao precisa de uma CinemachineCamera.")]
@@ -63,20 +62,8 @@ public sealed class FixedCameraZone : MonoBehaviour
         new(CinemachineBlendDefinition.Styles.EaseInOut, .5f);
     [Tooltip("Fixed: camera parada. Static Look At Target: camera parada que mira o jogador. On Rails: camera percorre um spline com ajustes proprios. Follow With Overrides: camera de gameplay segue o jogador com os ajustes abaixo.")]
     [SerializeField] private CameraZoneMode cameraMode = CameraZoneMode.Fixed;
-    [Header("Follow With Overrides")]
-    [Tooltip("Deslocamento local em Follow With Overrides. Em On Rails soma-se ao offset da camera; cada eixo pode usar o mundo ou acompanhar a orientacao do spline pelos controles abaixo.")]
-    [SerializeField] private Vector3 followPositionOffset;
-    [Tooltip("Distancia da camera ao jogador em Follow With Overrides. Em On Rails, define quanto a camera recua pelo spline a partir do ponto mais proximo do jogador.")]
-    [Min(.1f)] [SerializeField] private float followDistance = 5.7f;
-    [Tooltip("Direcao horizontal fixa da camera em graus no mundo. Ajuste este angulo para girar a camera ao redor do jogador; 180 graus coloca a camera no lado oposto ao valor zero.")]
-    [SerializeField] private float followYaw = 180f;
-    [Tooltip("Inclinacao vertical fixa da camera em graus. Valores positivos olham de cima para baixo.")]
-    [Range(-89f, 89f)] [SerializeField] private float followPitch = 18f;
-    [Tooltip("Tempo de suavizacao do acompanhamento neste modo. Zero acompanha instantaneamente.")]
-    [Min(0f)] [SerializeField] private float followSmoothTime = .08f;
-    [Tooltip("Campo de visao usado pela camera de gameplay neste modo.")]
-    [Range(1f, 179f)] [SerializeField] private float followFieldOfView = 60f;
-    [Header("On Rails")]
+    [Tooltip("Perfil com offset, distancia, angulos, suavizacao e FOV usados em Follow With Overrides e no offset/distancia de On Rails. Vazio usa valores padrao.")]
+    [SerializeField] private CameraFollowOverrideProfile followProfile;
     [Tooltip("Spline percorrido pela camera. Deve ser ABERTO: em um spline fechado a camera nao trava no fim.")]
     [SerializeField] private SplineContainer railSpline;
     [Tooltip("Deslocamento mundial XYZ da camera em metros, independente da rotacao do spline. Follow Position Offset soma-se a este valor.")]
@@ -142,7 +129,6 @@ public sealed class FixedCameraZone : MonoBehaviour
     [Tooltip("Enquanto marcado, esta camera so permanece selecionada enquanto o jogador estiver na zona. Ao sair, volta para a camera livre. Desmarcado, a selecao fica ativa ate outro trigger trocar de camera.")]
     [SerializeField] private bool activeOnlyInsideZone;
 
-    [Header("Trigger")]
     [Tooltip("Collider trigger que ativa a troca ao ser atravessado pelo jogador. O componente configura este collider automaticamente.")]
     [SerializeField] private BoxCollider activationVolume;
     [Tooltip("Formato da area. Box usa dimensoes X/Y/Z; Sphere usa o raio configurado abaixo.")]
@@ -153,8 +139,13 @@ public sealed class FixedCameraZone : MonoBehaviour
     [Min(.01f)] [SerializeField] private float sphereRadius = 5f;
     [Tooltip("Colliders Box ou Sphere adicionais que pertencem a esta mesma camera. As areas devem se tocar ou sobrepor para atravessar entre elas sem sair da camera.")]
     [SerializeField] private List<Collider> additionalActivationVolumes = new();
-    [Tooltip("Depois de entrar, expande a area usada para detectar a saida. Aplica-se em cada face da Box ou ao raio da Sphere; a entrada continua usando a area original.")]
-    [Min(0f)] [SerializeField] private float exitPaddingDistance = .5f;
+    [Tooltip("Depois de entrar, expande a area usada para detectar a saida. Aplica-se em cada face da Box ou ao raio da Sphere; a entrada continua usando a area original. Zero usa a margem padrao global (Camera Follow Settings).")]
+    [Min(0f)] [SerializeField] private float exitPaddingDistance;
+
+    private const float DefaultExitPaddingDistance = 6f;
+    private const float DefaultFollowDistance = 5.7f;
+    private const float DefaultFollowYaw = 180f;
+    private const float DefaultFollowPitch = 18f;
 
     private CameraFollow registeredCameraFollow;
     private CinemachineRotationComposer rotationComposer;
@@ -178,12 +169,16 @@ public sealed class FixedCameraZone : MonoBehaviour
     internal int LastEnteredFrame => lastEnteredFrame;
     internal float WorldVolume => GetCombinedWorldVolume();
     internal CameraZoneMode CameraMode => cameraMode;
-    internal Vector3 FollowPositionOffset => followPositionOffset;
-    internal float FollowDistance => Mathf.Max(.1f, followDistance);
-    internal float FollowYaw => followYaw;
-    internal float FollowPitch => followPitch;
-    internal float FollowSmoothTime => Mathf.Max(0f, followSmoothTime);
-    internal float FollowFieldOfView => Mathf.Clamp(followFieldOfView, 1f, 179f);
+    internal Vector3 FollowPositionOffset => followProfile != null ? followProfile.PositionOffset : Vector3.zero;
+    internal float FollowDistance => followProfile != null ? followProfile.Distance : DefaultFollowDistance;
+    internal float FollowYaw => followProfile != null ? followProfile.Yaw : DefaultFollowYaw;
+    internal float FollowPitch => followProfile != null ? followProfile.Pitch : DefaultFollowPitch;
+    internal float ExitPaddingDistance => exitPaddingDistance > 0f
+        ? exitPaddingDistance
+        : registeredCameraFollow != null
+            ? registeredCameraFollow.ExitPaddingDistance
+            : DefaultExitPaddingDistance;
+    internal bool AllowMouseControl => followProfile != null && followProfile.AllowMouseControl;
     internal bool UseCameraTransition => useCameraTransition;
     internal CinemachineBlendDefinition CameraTransition => cameraTransition;
 
@@ -329,10 +324,6 @@ public sealed class FixedCameraZone : MonoBehaviour
     private void OnValidate()
     {
         cameraPriority = Mathf.Max(1, cameraPriority);
-        followDistance = Mathf.Max(.1f, followDistance);
-        followSmoothTime = Mathf.Max(0f, followSmoothTime);
-        followFieldOfView = Mathf.Clamp(followFieldOfView, 1f, 179f);
-        followPitch = Mathf.Clamp(followPitch, -89f, 89f);
         railFieldOfView = Mathf.Clamp(railFieldOfView, 1f, 179f);
         railManualPosition = Mathf.Max(0f, railManualPosition);
         railSearchResolution = Mathf.Clamp(railSearchResolution, 1, 32);
@@ -378,7 +369,7 @@ public sealed class FixedCameraZone : MonoBehaviour
 #endif
             if (activeOnlyInsideZone)
                 DrawFilledBox(box.center, size, ExpandBoxSize(size,
-                    box.transform.lossyScale, exitPaddingDistance));
+                    box.transform.lossyScale, ExitPaddingDistance));
             else
                 DrawSingleBox(box.center, size);
         }
@@ -396,7 +387,7 @@ public sealed class FixedCameraZone : MonoBehaviour
             VolumeGizmoText.DrawSphere(center, radius, "CAMERA", new Color(.04f, .2f, .07f));
 #endif
             if (activeOnlyInsideZone)
-                DrawFilledSphere(center, radius, radius + exitPaddingDistance);
+                DrawFilledSphere(center, radius, radius + ExitPaddingDistance);
             else
                 DrawSingleSphere(center, radius);
         }
@@ -427,7 +418,7 @@ public sealed class FixedCameraZone : MonoBehaviour
 #endif
             if (activeOnlyInsideZone)
                 DrawFilledBox(box.center, box.size, ExpandBoxSize(box.size,
-                    box.transform.lossyScale, exitPaddingDistance));
+                    box.transform.lossyScale, ExitPaddingDistance));
             else
                 DrawSingleBox(box.center, box.size);
         }
@@ -441,7 +432,7 @@ public sealed class FixedCameraZone : MonoBehaviour
             VolumeGizmoText.DrawSphere(center, radius, "CAMERA", new Color(.04f, .2f, .07f));
 #endif
             if (activeOnlyInsideZone)
-                DrawFilledSphere(center, radius, radius + exitPaddingDistance);
+                DrawFilledSphere(center, radius, radius + ExitPaddingDistance);
             else
                 DrawSingleSphere(center, radius);
         }
@@ -568,7 +559,7 @@ public sealed class FixedCameraZone : MonoBehaviour
                     ? GetSphereAreaRadius() : sourceSphere.radius;
                 float worldScale = Mathf.Max(.0001f,
                     MaxAbsComponent(sourceSphere.transform.lossyScale));
-                float padding = activeOnlyInsideZone ? exitPaddingDistance : 0f;
+                float padding = activeOnlyInsideZone ? ExitPaddingDistance : 0f;
                 exitSphere.radius = baseRadius + padding / worldScale;
             }
             else if (pair.source is BoxCollider sourceBox &&
@@ -577,7 +568,7 @@ public sealed class FixedCameraZone : MonoBehaviour
                 exitBox.center = sourceBox.center;
                 Vector3 baseSize = pair.source == activationVolume
                     ? GetBoxAreaSize(sourceBox) : sourceBox.size;
-                float padding = activeOnlyInsideZone ? exitPaddingDistance : 0f;
+                float padding = activeOnlyInsideZone ? ExitPaddingDistance : 0f;
                 exitBox.size = ExpandBoxSize(baseSize,
                     sourceBox.transform.lossyScale, padding);
             }
@@ -942,7 +933,7 @@ public sealed class FixedCameraZone : MonoBehaviour
                 autoDolly.Method as SplineAutoDolly.NearestPointToTarget;
             if (nearest == null)
                 nearest = new SplineAutoDolly.NearestPointToTarget();
-            nearest.PositionOffset = railDistanceOffset - followDistance;
+            nearest.PositionOffset = railDistanceOffset - FollowDistance;
             nearest.SearchResolution = Mathf.Max(1, railSearchResolution);
             nearest.SearchIteration = Mathf.Max(1, railSearchIterations);
             autoDolly.Method = nearest;
@@ -1072,7 +1063,7 @@ public sealed class FixedCameraZone : MonoBehaviour
         if (railWorldRotation == null)
             return;
 
-        railWorldRotation.WorldPositionOffset = railOffset + followPositionOffset;
+        railWorldRotation.WorldPositionOffset = railOffset + FollowPositionOffset;
         railWorldRotation.PitchFollowSpline = railPitchFollowSpline;
         railWorldRotation.YawFollowSpline = railYawFollowSpline;
         railWorldRotation.RollFollowSpline = railRollFollowSpline;

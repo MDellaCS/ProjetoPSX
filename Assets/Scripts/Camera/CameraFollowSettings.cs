@@ -17,6 +17,8 @@ public sealed class CameraFollowSettings : ScriptableObject
     [Min(0f)] public float followSmoothTime = .08f;
     [Tooltip("Distancia instantanea tratada como teleporte, removendo o atraso da suavizacao.")]
     [Min(0f)] public float teleportSnapDistance = 12f;
+    [Tooltip("Margem padrao de saida das zonas de camera, em metros. Cada Camera Trigger pode substitui-la; valor zero no trigger usa este padrao.")]
+    [Min(0f)] public float cameraTriggerExitPaddingDistance = 6f;
     [Tooltip("Camadas exclusivas do cenario capazes de empurrar a camera. Use uma layer CameraObstacle e nao inclua Player nem Enemy.")]
     public LayerMask cinemachineCollisionLayers;
     [Tooltip("Raio usado pelo Cinemachine para impedir que a camera atravesse paredes.")]

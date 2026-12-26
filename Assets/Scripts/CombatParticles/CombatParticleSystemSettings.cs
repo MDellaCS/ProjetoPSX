@@ -15,8 +15,10 @@ public sealed class CombatParticleSystemSettings : ScriptableObject
     [Tooltip("Tempo de vida minimo, em segundos, de um fragmento que carrega currency.")]
     [Min(0f)] [SerializeField] internal float minimumCurrencyGoreLifetime = 12f;
     [Header("Desaparecimento dos Fragmentos")]
-    [Tooltip("Porcentagem final do tempo de vida em que particulas comuns e partes do corpo comecam a ficar transparentes ate desaparecer.")]
-    [Range(0f, 100f)] [SerializeField] internal float particleFadeStartRemainingPercent = 25f;
+    [Tooltip("Perfil de fade unico usado por todas as particulas e partes do corpo. Vazio usa 0,5 s extras de fade linear.")]
+    [SerializeField] internal CombatFadeProfile fadeProfile;
+    [Tooltip("Obsoleto: o fade agora vem do Fade Profile. Mantido apenas para preservar o valor serializado.")]
+    [HideInInspector] [SerializeField] internal float particleFadeStartRemainingPercent = 25f;
     [Tooltip("Porcentagem restante do tempo de vida da currency em que ela comeca a piscar na primeira velocidade.")]
     [Range(0f, 100f)] [SerializeField] internal float currencyBlinkStartRemainingPercent = 30f;
     [Tooltip("Porcentagem restante do tempo de vida da currency em que ela troca para a piscada mais rapida.")]
@@ -32,8 +34,6 @@ public sealed class CombatParticleSystemSettings : ScriptableObject
             currencyGoreLifetimeMultiplier);
         minimumCurrencyGoreLifetime = Mathf.Max(0f,
             minimumCurrencyGoreLifetime);
-        particleFadeStartRemainingPercent = Mathf.Clamp(
-            particleFadeStartRemainingPercent, 0f, 100f);
         currencyBlinkStartRemainingPercent = Mathf.Clamp(
             currencyBlinkStartRemainingPercent, 0f, 100f);
         currencyFastBlinkStartRemainingPercent = Mathf.Clamp(

@@ -28,12 +28,29 @@ public sealed class FixedCameraZoneEditor : Editor
         if (serializedObject.FindProperty("useCameraTransition").boolValue)
             Draw("cameraTransition");
 
-        if (!serializedObject.FindProperty("returnToFreeCamera").boolValue)
+        bool isFreeCamera = serializedObject.FindProperty("returnToFreeCamera").boolValue;
+        if (!isFreeCamera)
         {
             Draw("fixedCamera");
-            Draw("cameraMode");
             Draw("cameraPriority");
             Draw("activeOnlyInsideZone");
+        }
+
+        Section("Volume do trigger");
+        Draw("activationVolume");
+        Draw("zoneShape");
+        if ((int)zoneShape.enumValueIndex == 0)
+            Draw("areaSize");
+        else
+            Draw("sphereRadius");
+        Draw("additionalActivationVolumes");
+        if (serializedObject.FindProperty("activeOnlyInsideZone").boolValue)
+            Draw("exitPaddingDistance", "Margem de saída após entrar (m)");
+
+        if (!isFreeCamera)
+        {
+            Section("Modo de câmera");
+            Draw("cameraMode");
 
             switch ((CameraZoneMode)cameraMode.enumValueIndex)
             {
@@ -49,29 +66,13 @@ public sealed class FixedCameraZoneEditor : Editor
             }
         }
 
-        Section("Volume do trigger");
-        Draw("activationVolume");
-        Draw("zoneShape");
-        if ((int)zoneShape.enumValueIndex == 0)
-            Draw("areaSize");
-        else
-            Draw("sphereRadius");
-        Draw("additionalActivationVolumes");
-        if (serializedObject.FindProperty("activeOnlyInsideZone").boolValue)
-            Draw("exitPaddingDistance", "Margem de saída após entrar (m)");
-
         serializedObject.ApplyModifiedProperties();
     }
 
     private void DrawFollowSettings()
     {
-        Section("Acompanhamento e enquadramento");
-        Draw("followPositionOffset");
-        Draw("followDistance");
-        Draw("followYaw");
-        Draw("followPitch");
-        Draw("followSmoothTime");
-        Draw("followFieldOfView");
+        Section("Profile: Follow With Overrides");
+        Draw("followProfile");
     }
 
     private void DrawRailSettings()
@@ -83,7 +84,6 @@ public sealed class FixedCameraZoneEditor : Editor
             CameraRailDollyMode.FollowTarget)
         {
             Draw("railDollyTarget");
-            Draw("followDistance");
             Draw("railDistanceOffset");
             Draw("railSearchResolution");
             Draw("railSearchIterations");
@@ -96,7 +96,7 @@ public sealed class FixedCameraZoneEditor : Editor
 
         Section("Offsets de posicao (mundo ou spline)");
         Draw("railOffset", "Deslocamento Mundial XYZ (m)");
-        Draw("followPositionOffset", "Follow Position Offset XYZ (m)");
+        Draw("followProfile", "Profile de Follow (offset e distancia)");
 
         Section("Orientacao e lente");
         Draw("railRotationMode");

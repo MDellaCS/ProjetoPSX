@@ -36,6 +36,7 @@ public sealed class EnemyGore : MonoBehaviour
     public CombatParticleProfile DamageProfile => damageProfile;
     public CombatParticleProfile DeathProfile => deathProfile;
     public float ParticleCountMultiplier => particleCountMultiplier;
+    public GoreSet Gore => new(damageProfile, deathProfile, particleCountMultiplier);
 
     /// <summary>Indica se este inimigo pode soltar currency.</summary>
     public bool HasCurrency => Mathf.Max(baseCurrencyValue.x, baseCurrencyValue.y) > 0;

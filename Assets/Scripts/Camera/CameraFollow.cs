@@ -47,6 +47,9 @@ public sealed class CameraFollow : MonoBehaviour
             ? targetMoveset.Moveset.CameraFollowProfile : null;
     public bool IsDebugProfileOverride => debugProfileOverride;
     public bool IsCameraZoneActive => activeFixedCameraZone != null;
+    public float ExitPaddingDistance => settings != null
+        ? settings.cameraTriggerExitPaddingDistance
+        : 6f;
 
     /// <summary>Seleciona temporariamente um perfil ou restaura o do moveset.</summary>
     public void DebugSetProfile(CameraFollowProfile profile, bool useOverride)
@@ -152,6 +155,7 @@ public sealed class CameraFollow : MonoBehaviour
     private float followTransitionElapsed;
     private bool followTransitionActive;
     private float freeCameraYawOffset;
+    private float zoneFollowYaw;
     private FollowCameraSettings lastAppliedFollowSettings;
     private bool hasLastAppliedFollowSettings;
 
@@ -323,6 +327,8 @@ public sealed class CameraFollow : MonoBehaviour
             BeginFollowCameraTransition(nextCamera, trigger.CameraTransition);
         else
             followTransitionActive = false;
+        if (nextCamera != null)
+            zoneFollowYaw = nextCamera.FollowYaw;
 
         movementCameraVersion++;
 
@@ -625,7 +631,7 @@ public sealed class CameraFollow : MonoBehaviour
 
     private void UpdateFreeCameraYaw()
     {
-        if (GamePauseController.IsPaused || activeFixedCameraZone != null ||
+        if (GamePauseController.IsPaused ||
             (targetLockOn != null && targetLockOn.IsActive))
             return;
 
@@ -637,6 +643,18 @@ public sealed class CameraFollow : MonoBehaviour
         float delta = mouseInput
             ? look.x * horizontalMouseSensitivity
             : look.x * gamepadLookSpeed * Time.deltaTime;
+
+        if (activeFixedCameraZone != null)
+        {
+            if (!mouseInput || activeFixedCameraZone.CameraMode != CameraZoneMode.FollowWithOverrides ||
+                !activeFixedCameraZone.AllowMouseControl)
+                return;
+            zoneFollowYaw = Mathf.Repeat(zoneFollowYaw + delta, 360f);
+            if (followTransitionActive)
+                followTransitionTo.yaw += delta;
+            return;
+        }
+
         freeCameraYawOffset = Mathf.Repeat(freeCameraYawOffset + delta, 360f);
         if (followTransitionActive)
             followTransitionTo.yaw += delta;
@@ -673,12 +691,14 @@ public sealed class CameraFollow : MonoBehaviour
             activeFixedCameraZone.CameraMode == CameraZoneMode.FollowWithOverrides
             ? new FollowCameraSettings
             {
-                yaw = activeFixedCameraZone.FollowYaw,
+                yaw = activeFixedCameraZone.AllowMouseControl
+                    ? zoneFollowYaw
+                    : activeFixedCameraZone.FollowYaw,
                 pitch = activeFixedCameraZone.FollowPitch,
-                smoothTime = activeFixedCameraZone.FollowSmoothTime,
+                smoothTime = ProfileSmoothTime,
                 positionOffset = activeFixedCameraZone.FollowPositionOffset,
                 distance = activeFixedCameraZone.FollowDistance,
-                fieldOfView = activeFixedCameraZone.FollowFieldOfView
+                fieldOfView = ProfileFieldOfView
             }
             : new FollowCameraSettings
             {
@@ -723,10 +743,10 @@ public sealed class CameraFollow : MonoBehaviour
             {
                 yaw = nextCamera.FollowYaw,
                 pitch = nextCamera.FollowPitch,
-                smoothTime = nextCamera.FollowSmoothTime,
+                smoothTime = ProfileSmoothTime,
                 positionOffset = nextCamera.FollowPositionOffset,
                 distance = nextCamera.FollowDistance,
-                fieldOfView = nextCamera.FollowFieldOfView
+                fieldOfView = ProfileFieldOfView
             }
             : new FollowCameraSettings
             {

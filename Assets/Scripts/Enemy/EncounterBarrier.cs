@@ -6,8 +6,8 @@ using UnityEngine;
 public class EncounterBarrier : MonoBehaviour
 {
     [Header("Barrier Parts")]
-    [SerializeField] private Collider[] blockingColliders;
-    [SerializeField] private GameObject[] barrierVisuals;
+    [Tooltip("Objetos que exibem a barreira e possuem seu collider no mesmo GameObject.")]
+    [SerializeField] private GameObject[] barrierObjects;
 
     [Header("Initial State")]
     [SerializeField] private bool startsLocked;
@@ -33,16 +33,19 @@ public class EncounterBarrier : MonoBehaviour
     {
         IsLocked = locked;
 
-        foreach (Collider blockingCollider in blockingColliders)
+        if (barrierObjects == null)
+            return;
+
+        foreach (GameObject barrierObject in barrierObjects)
         {
+            if (barrierObject == null)
+                continue;
+
+            Collider blockingCollider = barrierObject.GetComponent<Collider>();
             if (blockingCollider != null)
                 blockingCollider.enabled = locked;
-        }
 
-        foreach (GameObject barrierVisual in barrierVisuals)
-        {
-            if (barrierVisual != null)
-                barrierVisual.SetActive(locked);
+            barrierObject.SetActive(locked);
         }
     }
 }

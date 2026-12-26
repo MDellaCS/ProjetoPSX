@@ -19,7 +19,6 @@ public sealed class BossFightController : MonoBehaviour
 
     private readonly Dictionary<EnemyBase, Entry> entries = new();
     private readonly List<EnemyBase> expired = new();
-    private readonly List<EnemyEncounter> pendingEncounters = new();
     private BossHealthHUD hud;
 
     private void OnEnable()
@@ -42,7 +41,6 @@ public sealed class BossFightController : MonoBehaviour
     {
         foreach (Entry entry in entries.Values) Remove(entry);
         entries.Clear();
-        pendingEncounters.Clear();
     }
 
     private void Remove(Entry entry)
@@ -56,9 +54,7 @@ public sealed class BossFightController : MonoBehaviour
     }
 
     private static bool InCombat(EnemyBase boss) =>
-        boss.isActiveAndEnabled && boss.IsInBossCombat &&
-        (boss.BossEncounter == null || (boss.BossEncounter.isActiveAndEnabled &&
-            boss.BossEncounter.CurrentState == EnemyEncounter.EncounterState.Active));
+        boss.isActiveAndEnabled && boss.IsInBossCombat;
 
     private Entry Register(EnemyBase boss)
     {
@@ -96,37 +92,18 @@ public sealed class BossFightController : MonoBehaviour
         }
         foreach (EnemyBase boss in expired) entries.Remove(boss);
         expired.Clear();
-
-        for (int i = pendingEncounters.Count - 1; i >= 0; i--)
-        {
-            EnemyEncounter encounter = pendingEncounters[i];
-            if (encounter != null && encounter.isActiveAndEnabled && encounter.HasLivingPlayer)
-            {
-                if (!HasLivingBoss(encounter))
-                {
-                    if (encounter.HasUpcomingBoss) continue;
-                    SplashTextMessages.Request(SplashTextMessage.BossDefeated);
-                }
-                // Um novo chefe vivo passa a ser o responsavel pela vitoria.
-            }
-            pendingEncounters.RemoveAt(i);
-        }
     }
 
-    private static bool HasLivingBoss(EnemyEncounter encounter)
+    private static bool HasLivingBoss()
     {
         foreach (EnemyBase other in EnemyBase.ActiveEnemies)
-            if (other.IsBoss && !other.IsDead && other.BossEncounter == encounter &&
-                (encounter != null || InCombat(other))) return true;
+            if (other.IsBoss && !other.IsDead && InCombat(other)) return true;
         return false;
     }
 
     private void OnDeath(EnemyBase boss)
     {
         if (!boss.IsBoss || !boss.HasLivingPlayerTarget || boss.WaitingForEncounter) return;
-        EnemyEncounter encounter = boss.BossEncounter;
-        if (encounter != null && (!encounter.isActiveAndEnabled ||
-            encounter.CurrentState == EnemyEncounter.EncounterState.Inactive)) return;
         Entry entry = Register(boss);
         if (entry.defeated) return;
         entry.defeated = true;
@@ -134,17 +111,7 @@ public sealed class BossFightController : MonoBehaviour
         entry.deathFrame = Time.frameCount;
         entry.player = boss.Target.GetComponent<PlayerState>();
         hud.SetHealth(boss, 0, boss.MaxHealth);
-        if (HasLivingBoss(encounter)) return;
-
-        // Uma onda futura pode sortear um chefe. Reavaliar após o último sorteio.
-        if (encounter != null && encounter.HasUpcomingBoss)
-        {
-            if (!pendingEncounters.Contains(encounter)) pendingEncounters.Add(encounter);
-        }
-        else
-        {
-            pendingEncounters.Remove(encounter);
-            SplashTextMessages.Request(SplashTextMessage.BossDefeated);
-        }
+        if (HasLivingBoss()) return;
+        SplashTextMessages.Request(SplashTextMessage.BossDefeated);
     }
 }

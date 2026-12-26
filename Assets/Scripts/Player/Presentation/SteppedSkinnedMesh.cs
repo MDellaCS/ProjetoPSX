@@ -13,7 +13,6 @@ public sealed class SteppedSkinnedMesh : MonoBehaviour
     private Mesh mesh;
     private GameObject displayObject;
     private bool previousForceRenderingOff;
-    private long lastSampleFrame;
 
     public bool IsDisplay(Renderer renderer) => renderer != null && renderer == display;
 
@@ -46,7 +45,6 @@ public sealed class SteppedSkinnedMesh : MonoBehaviour
         previousForceRenderingOff = source.forceRenderingOff;
         source.BakeMesh(mesh, true);
         source.forceRenderingOff = true;
-        lastSampleFrame = AnimationFrameRateSettings.CurrentFrame;
     }
 
     private void LateUpdate()
@@ -55,12 +53,7 @@ public sealed class SteppedSkinnedMesh : MonoBehaviour
             return;
 
         display.enabled = source.enabled && !previousForceRenderingOff;
-        long frame = AnimationFrameRateSettings.CurrentFrame;
-        if (frame == lastSampleFrame)
-            return;
-
         source.BakeMesh(mesh, true);
-        lastSampleFrame = frame;
     }
 
     private void OnDisable()

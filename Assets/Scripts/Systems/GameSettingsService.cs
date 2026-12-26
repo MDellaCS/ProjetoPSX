@@ -4,17 +4,31 @@ using UnityEngine;
 [Serializable]
 public sealed class GameSettingsData
 {
-    public int version = 2;
+    [HideInInspector] public int version = 2;
+    [Header("Áudio")]
+    [Range(0f, 1f)] [Tooltip("Volume inicial geral do jogo.")]
     public float masterVolume = 1f;
+    [Range(0f, 1f)] [Tooltip("Volume inicial dos efeitos sonoros.")]
     public float effectsVolume = 1f;
+    [Range(0f, 1f)] [Tooltip("Volume inicial da interface.")]
     public float uiVolume = 1f;
+    [Header("Vídeo")]
+    [Tooltip("Inicia em tela cheia.")]
     public bool fullScreen;
+    [Tooltip("Sincroniza os frames com a atualização do monitor.")]
     public bool verticalSync;
+    [Range(0, 240)] [Tooltip("Limite inicial de FPS; zero deixa sem limite explícito.")]
     public int frameRateCap;
+    [Tooltip("Índice inicial da qualidade gráfica nas configurações do Unity.")]
     public int qualityLevel;
+    [Header("Controles e interface")]
+    [Range(.2f, 3f)] [Tooltip("Sensibilidade inicial da câmera.")]
     public float cameraSensitivity = 1f;
+    [Tooltip("Inverte o eixo vertical da câmera.")]
     public bool invertCameraY;
+    [Range(0f, 1f)] [Tooltip("Intensidade inicial da vibração da câmera.")]
     public float cameraShake = 1f;
+    [Range(.8f, 1.4f)] [Tooltip("Escala inicial dos menus.")]
     public float menuScale = 1f;
 
     public GameSettingsData Copy() => (GameSettingsData)MemberwiseClone();
@@ -27,6 +41,7 @@ public static class GameSettingsService
     private const string SaveKey = "ProjetoPSX.Settings.V1";
     private static GameSettingsData applied;
     private static GameSettingsData defaults;
+    private static GameSettingsProfile profile;
 
     public static event Action Changed;
     public static GameSettingsData Applied
@@ -43,6 +58,7 @@ public static class GameSettingsService
     {
         applied = null;
         defaults = null;
+        profile = null;
         Changed = null;
         EnsureLoaded();
     }
@@ -83,7 +99,8 @@ public static class GameSettingsService
     {
         if (defaults != null)
             return;
-        defaults = new GameSettingsData
+        profile = Resources.Load<GameSettingsProfile>("GameSettingsProfile");
+        defaults = profile != null ? profile.CreateDefaults() : new GameSettingsData
         {
             fullScreen = Screen.fullScreen,
             verticalSync = QualitySettings.vSyncCount > 0,

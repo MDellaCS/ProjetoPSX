@@ -7,6 +7,14 @@ using UnityEngine.Serialization;
 [RequireComponent(typeof(CharacterController))]
 public sealed class EnemyMovement : MonoBehaviour
 {
+    [Header("Navegacao segura")]
+    [Tooltip("Altura maxima de queda que a IA aceita ao escolher uma direcao de movimento.")]
+    [Min(0f)] [SerializeField] private float maximumSafeDrop = 1.5f;
+    [Tooltip("Distancia a frente usada para verificar se o proximo trecho tem chao.")]
+    [Min(.1f)] [SerializeField] private float groundAheadProbeDistance = .9f;
+    [Tooltip("Camadas consideradas como chao ao evitar precipicios.")]
+    [SerializeField] private LayerMask safeGroundLayers = Physics.DefaultRaycastLayers;
+    private readonly RaycastHit[] safeGroundHits = new RaycastHit[8];
     [Header("Movement")]
     [Tooltip("Velocidade usada ao bloquear e recuar. Deve ser menor ou igual a Standard Speed.")]
     [Min(0f)] [SerializeField] private float slowSpeed = 1.1f;
@@ -518,6 +526,12 @@ public sealed class EnemyMovement : MonoBehaviour
             return;
         }
 
+        direction = GetSafeMovementDirection(direction);
+        if (direction.sqrMagnitude <= .001f)
+        {
+            Move(Vector3.zero);
+            return;
+        }
         FaceTarget();
         Move(direction.normalized * speed);
     }
@@ -535,6 +549,12 @@ public sealed class EnemyMovement : MonoBehaviour
             return;
         }
 
+        direction = GetSafeMovementDirection(direction);
+        if (direction.sqrMagnitude <= .001f)
+        {
+            Move(Vector3.zero);
+            return;
+        }
         direction.Normalize();
         FaceDirection(direction);
         if (!useTankControls)
@@ -559,14 +579,79 @@ public sealed class EnemyMovement : MonoBehaviour
     public void StrafeTarget(float side, float speed)
     {
         FaceTarget();
-        Move(transform.right * Mathf.Sign(side) * Mathf.Max(0f, speed));
+        Vector3 direction = GetSafeMovementDirection(
+            transform.right * Mathf.Sign(side));
+        Move(direction * Mathf.Max(0f, speed));
     }
 
     /// <summary>Recua pelos eixos locais, mantendo o corpo voltado ao alvo.</summary>
     public void RetreatFromTarget(float speed)
     {
         FaceTarget();
-        Move(-transform.forward * Mathf.Max(0f, speed));
+        Vector3 direction = GetSafeMovementDirection(-transform.forward);
+        Move(direction * Mathf.Max(0f, speed));
+    }
+
+    private Vector3 GetSafeMovementDirection(Vector3 direction)
+    {
+        direction.y = 0f;
+        if (direction.sqrMagnitude <= .001f || maximumSafeDrop <= 0f ||
+            !TryGetGroundHeight(transform.position, out float currentGroundY))
+            return direction;
+
+        direction.Normalize();
+        if (HasSafeGroundAhead(direction, currentGroundY))
+            return direction;
+
+        Vector3 left = Quaternion.Euler(0f, -55f, 0f) * direction;
+        Vector3 right = Quaternion.Euler(0f, 55f, 0f) * direction;
+        bool leftSafe = HasSafeGroundAhead(left, currentGroundY);
+        bool rightSafe = HasSafeGroundAhead(right, currentGroundY);
+        if (leftSafe && rightSafe)
+            return Vector3.Dot(left, transform.forward) >=
+                Vector3.Dot(right, transform.forward) ? left : right;
+        if (leftSafe) return left;
+        if (rightSafe) return right;
+
+        left = Quaternion.Euler(0f, -90f, 0f) * direction;
+        right = Quaternion.Euler(0f, 90f, 0f) * direction;
+        leftSafe = HasSafeGroundAhead(left, currentGroundY);
+        rightSafe = HasSafeGroundAhead(right, currentGroundY);
+        if (leftSafe && rightSafe)
+            return Vector3.Dot(left, transform.forward) >=
+                Vector3.Dot(right, transform.forward) ? left : right;
+        return leftSafe ? left : rightSafe ? right : Vector3.zero;
+    }
+
+    private bool HasSafeGroundAhead(Vector3 direction, float currentGroundY)
+    {
+        Vector3 probePosition = transform.position + direction.normalized *
+            Mathf.Max(.1f, groundAheadProbeDistance);
+        if (!TryGetGroundHeight(probePosition, out float groundY))
+            return false;
+        return currentGroundY - groundY <= maximumSafeDrop;
+    }
+
+    private bool TryGetGroundHeight(Vector3 position, out float groundY)
+    {
+        Vector3 origin = position + Vector3.up * 1.5f;
+        int count = Physics.RaycastNonAlloc(origin, Vector3.down, safeGroundHits,
+            maximumSafeDrop + 3f, safeGroundLayers, QueryTriggerInteraction.Ignore);
+        bool found = false;
+        float nearestDistance = float.PositiveInfinity;
+        groundY = position.y;
+        for (int i = 0; i < count; i++)
+        {
+            Collider hitCollider = safeGroundHits[i].collider;
+            if (hitCollider == null || hitCollider.transform == transform ||
+                hitCollider.transform.IsChildOf(transform) ||
+                safeGroundHits[i].distance >= nearestDistance)
+                continue;
+            nearestDistance = safeGroundHits[i].distance;
+            groundY = safeGroundHits[i].point.y;
+            found = true;
+        }
+        return found;
     }
 
     /// <summary>Gira o corpo para o alvo atual, independente de Tank Controls.</summary>

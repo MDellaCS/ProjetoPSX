@@ -1,11 +1,18 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-/// <summary>Orquestra as ondas filhas, o player e as barreiras da arena.</summary>
+/// <summary>
+/// Orquestra as ondas de inimigos, o player e as barreiras de uma arena.
+/// O Collider deste objeto e a area que inicia o encontro quando o player entra.
+/// As ondas sao os filhos diretos com EnemyEncounterWave, na ordem da Hierarchy.
+/// </summary>
 [DisallowMultipleComponent]
 [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 public sealed class EnemyEncounter : MonoBehaviour
 {
+    public enum EncounterState { Inactive, Active, Completed }
+
     private static readonly HashSet<EnemyEncounter> active = new();
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -14,90 +21,45 @@ public sealed class EnemyEncounter : MonoBehaviour
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     private static void RebuildActiveEncounters()
     {
-        foreach (EnemyEncounter encounter in Object.FindObjectsByType<
+        foreach (EnemyEncounter encounter in UnityEngine.Object.FindObjectsByType<
             EnemyEncounter>(FindObjectsInactive.Exclude))
             active.Add(encounter);
     }
-    public enum EncounterState { Inactive, Active, Completed }
+
+    private const string BarriersChildName = "Barriers";
 
     [Header("Arena")]
-    [Tooltip("Barreiras fechadas ao iniciar e abertas ao concluir o encontro.")]
-    [SerializeField] private EncounterBarrier[] barriers;
     [Tooltip("Player do encontro. Se vazio, usa a tag Player.")]
     [SerializeField] private Transform player;
 
-    [Header("Conclusao")]
-    [Tooltip("Tempo em segundos entre a derrota dos ultimos inimigos e a conclusao do encontro. As barreiras permanecem fechadas durante esse intervalo.")]
-    [Min(0f)] [SerializeField] private float completionDelayAfterLastEnemyDeath = 2f;
-
-    [Header("Spawn Global - Chao")]
-    [Tooltip("Altura acima da area para procurar o chao.")]
-    [Min(0f)] [SerializeField] private float spawnRayHeight = 10f;
-    [Tooltip("Distancia maxima do raycast ate o chao.")]
-    [Min(.1f)] [SerializeField] private float groundRayDistance = 30f;
-    [Tooltip("Altura adicional aplicada ao inimigo criado.")]
-    [Min(0f)] [SerializeField] private float groundOffset = .05f;
-    [Tooltip("Camadas aceitas como chao.")]
-    [SerializeField] private LayerMask groundLayers = Physics.DefaultRaycastLayers;
-
-    [Header("Spawn Global - Seguranca")]
-    [Tooltip("Distancia horizontal minima entre o spawn e o player.")]
-    [Min(0f)] [SerializeField] private float playerExclusionRadius = 3f;
-    [Tooltip("Raio da zona circular preferida para nascer ao redor do player. O encontro tenta esta zona antes da area total da onda, sempre respeitando Player Exclusion Radius. Use 0 para desativar a preferencia.")]
-    [Min(0f)] [SerializeField] private float preferredSpawnRadius = 8f;
-    [Tooltip("Distancia horizontal minima entre o spawn e qualquer inimigo ativo.")]
-    [Min(0f)] [SerializeField] private float enemyExclusionRadius = 1.5f;
-    [Tooltip("Raio da capsula de espaco livre para spawn.")]
-    [Min(.01f)] [SerializeField] private float spawnClearanceRadius = .6f;
-    [Tooltip("Altura da capsula de espaco livre para spawn.")]
-    [Min(.02f)] [SerializeField] private float spawnClearanceHeight = 2f;
-    [Tooltip("Camadas que bloqueiam um ponto de spawn.")]
-    [SerializeField] private LayerMask spawnBlockingLayers = Physics.DefaultRaycastLayers;
-
-    [Header("Spawn Global - Tentativas")]
-    [Tooltip("Pontos testados antes de expandir a area.")]
-    [Min(1)] [SerializeField] private int spawnAttemptsPerArea = 12;
-    [Tooltip("Fracao do tamanho inicial somada a area a cada rodada sem sucesso.")]
-    [Min(.01f)] [SerializeField] private float spawnAreaGrowthPerRetry = .5f;
-    [Tooltip("Espera entre rodadas de tentativas.")]
-    [Min(0f)] [SerializeField] private float spawnRetryDelay = .05f;
+    /// <summary>Disparado quando a conclusao comeca por causa da derrota do ultimo inimigo.</summary>
+    public event Action LastEnemyDefeated;
 
     private readonly List<EnemyEncounterWave> waves = new();
+    private readonly List<EncounterBarrier> barriers = new();
     private EncounterState state;
-    private int currentWaveIndex = -1;
     private int nextWaveIndex;
     private float nextWaveTimer;
-    private float nextPlayerLookupTime;
     private bool nextWaveScheduled;
     private bool completionPending;
     private float completionDelayRemaining;
+    private float nextPlayerLookupTime;
+    private Collider activationArea;
 
     public EncounterState CurrentState => state;
-    public int CurrentWaveIndex => currentWaveIndex;
     public int WaveCount => waves.Count;
-    internal bool HasLivingPlayer => player != null && player.gameObject.activeInHierarchy &&
-        player.TryGetComponent(out PlayerState state) && !state.IsDead();
-    internal bool HasUpcomingBoss
-    {
-        get
-        {
-            foreach (EnemyEncounterWave wave in waves)
-                if (wave.HasUpcomingBoss) return true;
-            return false;
-        }
-    }
+    public Transform Player => player;
     public int LivingEnemyCount
     {
         get
         {
             int count = 0;
             foreach (EnemyEncounterWave wave in waves)
-                if (wave.HasStarted) count += wave.LivingCount;
+                if (wave.Started) count += wave.LivingCount;
             return count;
         }
     }
-    internal float AreaGrowthPerRetry => Mathf.Max(.01f, spawnAreaGrowthPerRetry);
-    internal float RetryDelay => Mathf.Max(0f, spawnRetryDelay);
+    private static EnemyEncounterSettings Settings => EnemyEncounterSettings.Instance;
 
     public static bool IsPlayerInActiveEncounter(Transform target)
     {
@@ -108,16 +70,56 @@ public sealed class EnemyEncounter : MonoBehaviour
         return false;
     }
 
+    private void Reset()
+    {
+        if (TryGetComponent(out Collider area))
+            area.isTrigger = true;
+    }
+
     private void Awake()
     {
-        // Filhos diretos, exatamente na ordem da Hierarchy.
+        if (!TryGetComponent(out activationArea))
+            Debug.LogWarning("EnemyEncounter sem Collider: o player nao consegue inicia-lo.", this);
+        else
+            ConfigureTriggerBody();
         for (int i = 0; i < transform.childCount; i++)
         {
-            EnemyEncounterWave wave = transform.GetChild(i).GetComponent<EnemyEncounterWave>();
-            if (wave == null) continue;
+            if (!transform.GetChild(i).TryGetComponent(out EnemyEncounterWave wave)) continue;
             waves.Add(wave);
-            wave.Prepare(this);
+            wave.Prepare();
         }
+        CollectBarriers();
+    }
+
+    // As barreiras sao os filhos diretos de "Barriers", na ordem da Hierarchy.
+    private void CollectBarriers()
+    {
+        Transform barrierRoot = transform.Find(BarriersChildName);
+        if (barrierRoot == null) return;
+        for (int i = 0; i < barrierRoot.childCount; i++)
+            if (barrierRoot.GetChild(i).TryGetComponent(out EncounterBarrier barrier))
+                barriers.Add(barrier);
+    }
+
+    // O collider do player e um trigger sem Rigidbody: o corpo cinematico fica aqui
+    // para a Unity enviar OnTriggerEnter.
+    private void ConfigureTriggerBody()
+    {
+        activationArea.isTrigger = true;
+        if (!TryGetComponent(out Rigidbody body))
+            body = gameObject.AddComponent<Rigidbody>();
+        body.isKinematic = true;
+        body.useGravity = false;
+        body.constraints = RigidbodyConstraints.FreezeAll;
+    }
+
+    private void OnTriggerEnter(Collider other)
+    {
+        if (!isActiveAndEnabled || state != EncounterState.Inactive || activationArea == null) return;
+        PlayerMovement movement = other.GetComponentInParent<PlayerMovement>();
+        // As barreiras filhas tambem usam este Rigidbody: so vale o contato com a area.
+        if (movement != null && activationArea.bounds.Intersects(other.bounds))
+            TryStartEncounter(movement.transform);
     }
 
     private void OnEnable()
@@ -146,7 +148,8 @@ public sealed class EnemyEncounter : MonoBehaviour
         if (state != EncounterState.Active || GamePauseController.IsPaused) return;
         ResolvePlayer();
         foreach (EnemyEncounterWave wave in waves)
-            if (wave.HasStarted) wave.Tick(Time.deltaTime, player);
+            wave.Tick(Time.deltaTime, player);
+
         if (nextWaveScheduled)
         {
             nextWaveTimer -= Time.deltaTime;
@@ -172,8 +175,16 @@ public sealed class EnemyEncounter : MonoBehaviour
     private void OnEnemyDied(EnemyBase enemy)
     {
         if (state != EncounterState.Active || enemy == null) return;
+
+        bool owned = false;
         foreach (EnemyEncounterWave wave in waves)
-            if (wave.HasStarted) wave.NotifyEnemyDied(enemy);
+        {
+            if (!wave.Owns(enemy)) continue;
+            wave.NotifyEnemyDied(enemy);
+            owned = true;
+        }
+        if (!owned) return;
+
         ScheduleNextWave();
         TryComplete(true);
     }
@@ -182,10 +193,11 @@ public sealed class EnemyEncounter : MonoBehaviour
     {
         if (nextWaveScheduled || nextWaveIndex >= waves.Count) return;
         EnemyEncounterWave next = waves[nextWaveIndex];
-        if (nextWaveIndex > 0 && next.SpawnMode != EnemyEncounterWaveSpawnMode.Overlap &&
+        if (nextWaveIndex > 0 && next.SpawnMode != EncounterSpawnMode.Overlap &&
             !AllStartedWavesComplete()) return;
-        if (nextWaveIndex > 0 && next.SpawnMode == EnemyEncounterWaveSpawnMode.Overlap &&
+        if (nextWaveIndex > 0 && next.SpawnMode == EncounterSpawnMode.Overlap &&
             HasUnfinishedSustainWave()) return;
+
         nextWaveTimer = next.StartDelay;
         nextWaveScheduled = true;
         if (nextWaveTimer <= 0f) StartNextWave();
@@ -195,28 +207,23 @@ public sealed class EnemyEncounter : MonoBehaviour
     {
         nextWaveScheduled = false;
         if (nextWaveIndex >= waves.Count) return;
-        currentWaveIndex = nextWaveIndex++;
-        waves[currentWaveIndex].Begin(player);
+        waves[nextWaveIndex++].Begin(player);
         ScheduleNextWave();
         TryComplete();
     }
 
     private bool AllStartedWavesComplete()
     {
-        int startedWaveCount = Mathf.Min(nextWaveIndex,
-            waves != null ? waves.Count : 0);
-        for (int i = 0; i < startedWaveCount; i++)
-            if (waves[i] != null && !waves[i].IsComplete) return false;
+        for (int i = 0; i < nextWaveIndex; i++)
+            if (!waves[i].IsComplete) return false;
         return true;
     }
 
     private bool HasUnfinishedSustainWave()
     {
-        int startedWaveCount = Mathf.Min(nextWaveIndex,
-            waves != null ? waves.Count : 0);
-        for (int i = 0; i < startedWaveCount; i++)
-            if (waves[i] != null && waves[i].SpawnMode == EnemyEncounterWaveSpawnMode.Sustain &&
-                !waves[i].IsComplete) return true;
+        for (int i = 0; i < nextWaveIndex; i++)
+            if (waves[i].SpawnMode == EncounterSpawnMode.Sustain && !waves[i].IsComplete)
+                return true;
         return false;
     }
 
@@ -228,128 +235,56 @@ public sealed class EnemyEncounter : MonoBehaviour
         if (!completionPending)
         {
             completionPending = true;
-            completionDelayRemaining = Mathf.Max(0f,
-                completionDelayAfterLastEnemyDeath);
+            completionDelayRemaining = Settings.CompletionDelay;
             if (completedByEnemyDeath)
-                GameTimeScaleEffects.PlayDefaultSlowMotion();
+                LastEnemyDefeated?.Invoke();
         }
 
-        if (completionDelayRemaining > 0f)
+        if (completionDelayRemaining > 0f || GameTimeScaleEffects.IsCompletionSlowMotionActive)
             return;
 
         state = EncounterState.Completed;
         SetBarriersLocked(false);
     }
 
+    private void OnDrawGizmos()
+    {
+        if (Application.isPlaying && !DebugGizmoSettings.Enabled(DebugGizmoGroup.EncounterTriggers))
+            return;
+        if (!TryGetComponent(out Collider area))
+            return;
+
+        Gizmos.color = state switch
+        {
+            EncounterState.Active => Color.red,
+            EncounterState.Completed => Color.green,
+            _ => Color.cyan
+        };
+        Gizmos.matrix = transform.localToWorldMatrix;
+        switch (area)
+        {
+            case BoxCollider box:
+                Gizmos.DrawWireCube(box.center, box.size);
+                break;
+            case SphereCollider sphere:
+                Gizmos.DrawWireSphere(sphere.center, sphere.radius);
+                break;
+            default:
+                Gizmos.matrix = Matrix4x4.identity;
+                Gizmos.DrawWireCube(area.bounds.center, area.bounds.size);
+                break;
+        }
+        Gizmos.matrix = Matrix4x4.identity;
+    }
+
     private void SetBarriersLocked(bool locked)
     {
-        if (barriers == null)
-            return;
         foreach (EncounterBarrier barrier in barriers)
         {
-            if (barrier == null)
-                continue;
-            if (locked)
-                barrier.Lock();
-            else
-                barrier.Unlock();
+            if (barrier == null) continue;
+            if (locked) barrier.Lock();
+            else barrier.Unlock();
         }
-    }
-
-    internal bool TryFindSpawnPosition(EnemyEncounterWave wave, float multiplier,
-        out Vector3 position)
-    {
-        // Primeiro procura perto do player, mas nunca dentro da zona segura e
-        // nunca fora da area configurada da wave. A preferencia nao bloqueia
-        // a onda: sem ponto valido, o metodo tenta a area completa abaixo.
-        if (preferredSpawnRadius > 0f && player != null)
-        {
-            for (int i = 0; i < Mathf.Max(1, spawnAttemptsPerArea); i++)
-            {
-                Vector2 offset = Random.insideUnitCircle * preferredSpawnRadius;
-                Vector3 preferred = player.position + new Vector3(offset.x,
-                    spawnRayHeight, offset.y);
-                if (!IsInsideWaveArea(wave, preferred, multiplier))
-                    continue;
-                if (TryUseSpawnCandidate(preferred, out position))
-                    return true;
-            }
-        }
-
-        for (int i = 0; i < Mathf.Max(1, spawnAttemptsPerArea); i++)
-        {
-            Vector2 half = wave.AreaSize * (.5f * multiplier);
-            Vector3 local = new(Random.Range(-half.x, half.x), spawnRayHeight,
-                Random.Range(-half.y, half.y));
-            Vector3 origin = wave.transform.TransformPoint(local);
-            if (TryUseSpawnCandidate(origin, out position))
-                return true;
-        }
-        position = default;
-        return false;
-    }
-
-    private bool TryUseSpawnCandidate(Vector3 rayOrigin, out Vector3 position)
-    {
-        if (!Physics.Raycast(rayOrigin, Vector3.down, out RaycastHit hit,
-            groundRayDistance, groundLayers, QueryTriggerInteraction.Ignore))
-        {
-            position = default;
-            return false;
-        }
-
-        Vector3 candidate = hit.point + Vector3.up * groundOffset;
-        if (TooCloseToPlayer(candidate) || TooCloseToEnemy(candidate) ||
-            IsBlocked(candidate))
-        {
-            position = default;
-            return false;
-        }
-
-        position = candidate;
-        return true;
-    }
-
-    private static bool IsInsideWaveArea(EnemyEncounterWave wave,
-        Vector3 worldPosition, float multiplier)
-    {
-        if (wave == null)
-            return false;
-
-        Vector3 local = wave.transform.InverseTransformPoint(worldPosition);
-        Vector2 half = wave.AreaSize * (.5f * Mathf.Max(1f, multiplier));
-        return Mathf.Abs(local.x) <= half.x && Mathf.Abs(local.z) <= half.y;
-    }
-
-    private bool TooCloseToPlayer(Vector3 position)
-    {
-        if (player == null || playerExclusionRadius <= 0f) return false;
-        Vector3 offset = player.position - position;
-        offset.y = 0f;
-        return offset.sqrMagnitude < playerExclusionRadius * playerExclusionRadius;
-    }
-
-    private bool TooCloseToEnemy(Vector3 position)
-    {
-        if (enemyExclusionRadius <= 0f) return false;
-        foreach (EnemyBase enemy in EnemyBase.ActiveEnemies)
-        {
-            if (enemy == null || enemy.IsDead || !enemy.gameObject.activeInHierarchy) continue;
-            Vector3 offset = enemy.AttackOrigin - position;
-            offset.y = 0f;
-            if (offset.sqrMagnitude < enemyExclusionRadius * enemyExclusionRadius)
-                return true;
-        }
-        return false;
-    }
-
-    private bool IsBlocked(Vector3 position)
-    {
-        float radius = Mathf.Max(.01f, spawnClearanceRadius);
-        Vector3 bottom = position + Vector3.up * radius;
-        Vector3 top = position + Vector3.up * Mathf.Max(radius, spawnClearanceHeight - radius);
-        return Physics.CheckCapsule(bottom, top, radius, spawnBlockingLayers,
-            QueryTriggerInteraction.Ignore);
     }
 
     private void ResolvePlayer()
@@ -362,12 +297,4 @@ public sealed class EnemyEncounter : MonoBehaviour
         GameObject found = GameObject.FindGameObjectWithTag("Player");
         if (found != null) player = found.transform;
     }
-
-    private void OnValidate()
-    {
-        spawnClearanceRadius = Mathf.Max(.01f, spawnClearanceRadius);
-        spawnClearanceHeight = Mathf.Max(spawnClearanceHeight, spawnClearanceRadius * 2f);
-    }
-
 }
-

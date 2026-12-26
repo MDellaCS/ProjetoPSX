@@ -137,6 +137,36 @@ public static class GameInput
         }
     }
 
+    public static bool DebugInstakillPressed
+    {
+        get
+        {
+            if (!Debug.isDebugBuild || LoadingScreenHUD.BlocksGameplayInput)
+                return false;
+            return Keyboard.current != null && Keyboard.current.f6Key.wasPressedThisFrame;
+        }
+    }
+
+    public static bool DebugChargedHitHeld
+    {
+        get
+        {
+            if (!Debug.isDebugBuild || LoadingScreenHUD.BlocksGameplayInput)
+                return false;
+            return Keyboard.current != null && Keyboard.current.f7Key.isPressed;
+        }
+    }
+
+    public static bool DebugChargedHitReleased
+    {
+        get
+        {
+            if (!Debug.isDebugBuild || LoadingScreenHUD.BlocksGameplayInput)
+                return false;
+            return Keyboard.current != null && Keyboard.current.f7Key.wasReleasedThisFrame;
+        }
+    }
+
     public static bool UIClickPressed
     {
         get

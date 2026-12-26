@@ -22,7 +22,8 @@ public sealed class CombatVisualParticle : MonoBehaviour
     private Vector3 defaultColliderCenter;
     private float expiresAt;
     private float lifetimeDuration;
-    private float fadeStartRemainingPercent;
+    private float fadeDuration;
+    private AnimationCurve fadeCurve;
     private float currencyBlinkStartPercent;
     private float currencyFastBlinkStartPercent;
     private float currencyBlinkFrequency;
@@ -34,7 +35,6 @@ public sealed class CombatVisualParticle : MonoBehaviour
     private Transform visualTransform;
     private Vector3 sampledPosition;
     private Quaternion sampledRotation;
-    private long lastVisualFrame;
 
     public bool HasExpired => Time.time >= expiresAt;
 
@@ -66,10 +66,11 @@ public sealed class CombatVisualParticle : MonoBehaviour
         Vector3 initialVelocity, float size, Material material, int particleLayer,
         int currencyValue = 0, Material currencyMaterial = null,
         float currencyLifetimeMultiplier = 1f, float minimumCurrencyLifetime = 0f,
-        float fadeStartPercent = 25f, float firstCurrencyBlinkStartPercent = 30f,
+        float newFadeDuration = 0f, float firstCurrencyBlinkStartPercent = 30f,
         float secondCurrencyBlinkStartPercent = 10f,
         float firstCurrencyBlinkFrequency = 3f,
-        float secondCurrencyBlinkFrequency = 8f, bool vitalOil = false)
+        float secondCurrencyBlinkFrequency = 8f, bool vitalOil = false,
+        AnimationCurve fadeOutCurve = null)
     {
         RestoreDefaultVisual();
         profile = newProfile;
@@ -99,8 +100,8 @@ public sealed class CombatVisualParticle : MonoBehaviour
             ? Mathf.Max(minimumCurrencyLifetime,
                 profile.lifetime * currencyLifetimeMultiplier)
             : profile.lifetime;
-        ConfigureLifetime(lifetime, currencyValue > 0, fadeStartPercent,
-            firstCurrencyBlinkStartPercent,
+        ConfigureLifetime(lifetime, currencyValue > 0, newFadeDuration,
+            fadeOutCurve, firstCurrencyBlinkStartPercent,
             secondCurrencyBlinkStartPercent,
             firstCurrencyBlinkFrequency, secondCurrencyBlinkFrequency);
         noiseSeed = Random.value * 1000f;
@@ -112,7 +113,7 @@ public sealed class CombatVisualParticle : MonoBehaviour
     public void InitializeMeshPart(EnemyBodyPartProfile newProfile, Mesh mesh,
         bool ownsMesh, Vector3 position, Quaternion rotation, Vector3 worldScale,
         Vector3 initialVelocity, Material[] materials, int particleLayer,
-        float fadeStartPercent = 25f)
+        float newFadeDuration = 0f, AnimationCurve fadeOutCurve = null)
     {
         RestoreDefaultVisual();
         profile = null;
@@ -155,21 +156,25 @@ public sealed class CombatVisualParticle : MonoBehaviour
         body.angularVelocity = Random.insideUnitSphere *
             bodyPartProfile.randomAngularSpeed;
         body.WakeUp();
-        ConfigureLifetime(bodyPartProfile.lifetime, false, fadeStartPercent,
-            0f, 0f, 0f, 0f);
+        ConfigureLifetime(bodyPartProfile.lifetime, false, newFadeDuration,
+            fadeOutCurve, 0f, 0f, 0f, 0f);
         if (TryGetComponent(out CurrencyGorePickup meshPartPickup))
             meshPartPickup.Initialize(0);
     }
 
     private void ConfigureLifetime(float lifetime, bool currency,
-        float fadeStartPercent, float firstBlinkPercent,
+        float newFadeDuration, AnimationCurve newFadeCurve,
+        float firstBlinkPercent,
         float secondBlinkPercent, float firstBlinkFrequency,
         float secondBlinkFrequency)
     {
         lifetimeDuration = Mathf.Max(.001f, lifetime);
-        expiresAt = Time.time + lifetimeDuration;
+        // O fade e um tempo extra: so comeca depois do tempo de vida normal.
+        // Currency mantem o tempo de vida original e apenas pisca.
+        fadeDuration = currency ? 0f : Mathf.Max(0f, newFadeDuration);
+        expiresAt = Time.time + lifetimeDuration + fadeDuration;
         isCurrency = currency;
-        fadeStartRemainingPercent = Mathf.Clamp(fadeStartPercent, 0f, 100f);
+        fadeCurve = newFadeCurve;
         currencyBlinkStartPercent = Mathf.Clamp(firstBlinkPercent, 0f, 100f);
         currencyFastBlinkStartPercent = Mathf.Clamp(secondBlinkPercent, 0f,
             currencyBlinkStartPercent);
@@ -345,7 +350,6 @@ public sealed class CombatVisualParticle : MonoBehaviour
         sampledPosition = transform.position;
         sampledRotation = transform.rotation;
         visualTransform.SetPositionAndRotation(sampledPosition, sampledRotation);
-        lastVisualFrame = AnimationFrameRateSettings.CurrentFrame;
     }
 
     private void LateUpdate()
@@ -353,13 +357,8 @@ public sealed class CombatVisualParticle : MonoBehaviour
         if (visualTransform == null)
             return;
 
-        long frame = AnimationFrameRateSettings.CurrentFrame;
-        if (frame != lastVisualFrame)
-        {
-            sampledPosition = transform.position;
-            sampledRotation = transform.rotation;
-            lastVisualFrame = frame;
-        }
+        sampledPosition = transform.position;
+        sampledRotation = transform.rotation;
 
         // Apenas o filho visual fica na pose amostrada; Rigidbody, collider e
         // coleta continuam na posicao atual da simulacao.
@@ -371,10 +370,10 @@ public sealed class CombatVisualParticle : MonoBehaviour
         if (lifetimeDuration <= 0f || expiresAt <= 0f)
             return;
 
-        float remainingPercent = Mathf.Clamp01(
-            (expiresAt - Time.time) / lifetimeDuration) * 100f;
         if (isCurrency)
         {
+            float remainingPercent = Mathf.Clamp01(
+                (expiresAt - Time.time) / lifetimeDuration) * 100f;
             float frequency = remainingPercent <= currencyFastBlinkStartPercent
                 ? currencyFastBlinkFrequency
                 : remainingPercent <= currencyBlinkStartPercent
@@ -386,11 +385,18 @@ public sealed class CombatVisualParticle : MonoBehaviour
             return;
         }
 
-        float alphaFade = fadeStartRemainingPercent <= 0f ||
-            remainingPercent > fadeStartRemainingPercent
-                ? 1f
-                : remainingPercent / fadeStartRemainingPercent;
-        ApplyFadeOrCurrencyBlink(alphaFade);
+        ApplyFadeOrCurrencyBlink(EvaluateFadeAlpha(expiresAt - Time.time));
+    }
+
+    private float EvaluateFadeAlpha(float remainingTime)
+    {
+        if (fadeDuration <= 0f || remainingTime >= fadeDuration)
+            return 1f;
+
+        float progress = Mathf.Clamp01(remainingTime / fadeDuration);
+        return fadeCurve != null && fadeCurve.length > 0
+            ? Mathf.Clamp01(fadeCurve.Evaluate(progress))
+            : progress;
     }
 
     private void FixedUpdate()

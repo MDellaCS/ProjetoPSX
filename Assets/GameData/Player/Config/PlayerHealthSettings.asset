@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   resourceMode: 0
   pityMechanic:
-    enabled: 1
+    enabled: 0
     limitDamage: 1
     maxDamagePercent: 0.8
     preventLethalDamage: 1
@@ -22,7 +22,8 @@ MonoBehaviour:
     survivorVitalOilPercent: 0.05
     cooldownSeconds: 30
   maxHealth: 150
-  maxVitalOil: 1500
+  maxVitalOil: 150
+  allowVitalOilRecovery: 0
   maxPoise: 100
   lightStaggerDuration: 0.8
   lightStaggerDistance: 1.2
@@ -35,3 +36,13 @@ MonoBehaviour:
   canBeLaunchedDown: 1
   canBeLaunchedForwards: 1
   canBeJuggled: 1
+  damageParticleProfile: {fileID: 11400000, guid: 5ee3b91f98e5441a8ae30b7cbfe0e394, type: 2}
+  deathParticleProfile: {fileID: 11400000, guid: faa020f3ba8649aaa30bf79c5357a109, type: 2}
+  particleCountMultiplier: 1
+  bodyPartProfile: {fileID: 11400000, guid: 7c1e4b9a2d3f4e5a8b6c9d0e1f2a3b4c, type: 2}
+  debugChargeMinDamage: 1
+  debugChargeMaxDamage: 300
+  debugChargeMinKnockback: 0.4
+  debugChargeMaxKnockback: 3.5
+  debugChargeLaunchThreshold: 0.75
+  debugChargeMaxSeconds: 5

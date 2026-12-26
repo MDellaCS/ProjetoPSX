@@ -25,8 +25,6 @@ public sealed class PlayerMovementSettings : ScriptableObject
     [Range(0.2f, 1f)] public float crouchingHeightMultiplier = 0.6f;
     [Tooltip("Largura da capsula agachada como porcentagem do maximo fisicamente possivel para sua altura. 1 = o mais largo permitido.")]
     [Range(0.1f, 1f)] public float crouchingRadiusPercentOfHeight = 0.815f;
-    [Tooltip("Velocidade de transicao da colisao entre em pe e agachado.")]
-    [Min(0f)] public float colliderResizeSpeed = 15f;
     [Tooltip("Camadas que bloqueiam o retorno para a altura em pe.")]
     public LayerMask standingClearanceMask = Physics.DefaultRaycastLayers;
     [Tooltip("Folga extra acima da cabeca exigida antes de voltar a ficar em pe, em unidades do mundo.")]

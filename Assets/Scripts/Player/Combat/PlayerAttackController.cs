@@ -378,7 +378,16 @@ public sealed class PlayerAttackController : MonoBehaviour
         if (CurrentPhase == PlayerAttackPhase.Active && phase == PlayerAttackPhase.Recovery)
             AttackActiveEnded?.Invoke(CurrentAttack);
         CurrentPhase = phase; phaseTimer = GetPhaseDuration(phase);
-        if (phase == PlayerAttackPhase.Active) AttackActiveStarted?.Invoke(CurrentAttack);
+        if (phase == PlayerAttackPhase.Active)
+        {
+            if (CurrentAttack.Definition.context == PlayerAttackContext.Air &&
+                CurrentAttack.Definition.effects != null &&
+                CurrentAttack.Definition.effects.juggle)
+            {
+                resolver.ApplyJuggleToPlayer();
+            }
+            AttackActiveStarted?.Invoke(CurrentAttack);
+        }
         if (phase == PlayerAttackPhase.Recovery) hitboxes.End();
         if (phaseTimer <= 0f && !(phase == PlayerAttackPhase.Active &&
             ShouldHoldActiveUntilGrounded()))

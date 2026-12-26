@@ -111,7 +111,6 @@ public class EnemyBase : MonoBehaviour
     public bool IsBoss => isBoss;
     internal string BossName => string.IsNullOrWhiteSpace(bossName)
         ? name.Replace("(Clone)", "").Trim() : bossName.Trim();
-    internal EnemyEncounter BossEncounter { get; private set; }
     internal bool HasLivingPlayerTarget => brain != null && brain.HasLivingPlayerTarget;
     internal bool WaitingForEncounter => brain == null || brain.IsWaitingForEncounter;
     internal bool IsInBossCombat => HasLivingPlayerTarget && !WaitingForEncounter &&
@@ -233,7 +232,6 @@ public class EnemyBase : MonoBehaviour
 
     protected virtual void OnEnable()
     {
-        if (isBoss) BossEncounter = GetComponentInParent<EnemyEncounter>();
         activeEnemies.Add(this);
     }
     protected virtual void OnDisable()

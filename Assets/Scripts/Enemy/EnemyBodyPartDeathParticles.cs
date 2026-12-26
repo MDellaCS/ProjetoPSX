@@ -14,11 +14,24 @@ public sealed class EnemyBodyPartDeathParticles : MonoBehaviour
     public void EmitDeathParts(Vector3 attackDirection, int lethalDamage,
         Vector3 inheritedVelocity = default)
     {
-        if (profile == null)
+        EmitParts(transform, profile, attackDirection, lethalDamage,
+            inheritedVelocity, bodyPartRenderers);
+    }
+
+    /// <summary>
+    /// Lanca os Renderers segmentados de <paramref name="root"/> usando
+    /// <paramref name="profile"/>. Preenche <paramref name="emittedRenderers"/>
+    /// com as origens usadas, para que o dono possa ocultar o modelo.
+    /// </summary>
+    public static void EmitParts(Transform root, EnemyBodyPartProfile profile,
+        Vector3 attackDirection, int lethalDamage, Vector3 inheritedVelocity,
+        List<Renderer> emittedRenderers)
+    {
+        if (profile == null || root == null)
             return;
 
-        bodyPartRenderers.Clear();
-        foreach (Renderer renderer in GetComponentsInChildren<Renderer>(true))
+        emittedRenderers.Clear();
+        foreach (Renderer renderer in root.GetComponentsInChildren<Renderer>(true))
         {
             SteppedSkinnedMesh stepped = renderer.GetComponentInParent<SteppedSkinnedMesh>();
             if (stepped != null && stepped.IsDisplay(renderer))
@@ -27,21 +40,21 @@ public sealed class EnemyBodyPartDeathParticles : MonoBehaviour
             if (renderer is SkinnedMeshRenderer skinned &&
                 skinned.sharedMesh != null)
             {
-                bodyPartRenderers.Add(renderer);
+                emittedRenderers.Add(renderer);
             }
             else if (renderer is MeshRenderer meshRenderer &&
                 meshRenderer.TryGetComponent(out MeshFilter meshFilter) &&
                 meshFilter.sharedMesh != null)
             {
-                bodyPartRenderers.Add(renderer);
+                emittedRenderers.Add(renderer);
             }
         }
 
         Vector3 direction = attackDirection.sqrMagnitude > .0001f
             ? attackDirection.normalized
-            : transform.forward;
+            : root.forward;
 
-        foreach (Renderer source in bodyPartRenderers)
+        foreach (Renderer source in emittedRenderers)
         {
             if (!TryCreateDetachedMesh(source, out Mesh mesh,
                 out bool ownsMesh, out Vector3 worldScale))
@@ -52,7 +65,9 @@ public sealed class EnemyBodyPartDeathParticles : MonoBehaviour
             Vector3 scatter = Random.insideUnitSphere * profile.spawnScatterRadius;
             Vector3 velocity = inheritedVelocity + direction * (profile.launchSpeed +
                 lethalDamage * profile.speedPerDamage) +
-                Vector3.up * profile.upwardSpeed +
+                Vector3.up * CombatParticleSystem.ResolveVerticalLift(
+                    profile.upwardSpeed, direction,
+                    profile.verticalDirectionInfluence) +
                 Random.insideUnitSphere * profile.randomSpeed;
 
             CombatParticleSystem.Instance.EmitBodyPart(mesh, ownsMesh,

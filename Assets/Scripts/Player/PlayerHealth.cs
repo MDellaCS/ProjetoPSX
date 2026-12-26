@@ -24,6 +24,7 @@ public class PlayerHealth : MonoBehaviour
     }
 
     private const string DebugGodModeKey = "ProjetoPSX.Debug.GodMode.v1";
+    private const int DebugKillDamage = 99999;
     public int maxHealth => Settings.maxHealth;
     private int currentHealth;
     private int maxVitalOil => Settings.maxVitalOil;
@@ -46,6 +47,10 @@ public class PlayerHealth : MonoBehaviour
     public bool canBeJuggled => Settings.canBeJuggled;
 
     private Material[] playerMaterials = System.Array.Empty<Material>();
+    private Renderer particleRenderer;
+    private readonly System.Collections.Generic.List<Renderer> bodyPartScratch = new();
+    private readonly System.Collections.Generic.List<Renderer> hiddenBodyRenderers = new();
+    private bool bodyHidden;
 
     private PlayerState playerState;
     private PlayerAttackController attackController;
@@ -92,6 +97,7 @@ public class PlayerHealth : MonoBehaviour
         // O renderer pertence ao VisualRoot/filho, nao a raiz que concentra
         // a simulacao. Esta referencia e apenas feedback visual opcional.
         CachePlayerMaterials();
+        particleRenderer = GetComponentInChildren<Renderer>(true);
         playerState = GetComponent<PlayerState>();
         attackController = GetComponent<PlayerAttackController>();
         combatStatus = GetComponent<PlayerCombatStatus>();
@@ -106,6 +112,10 @@ public class PlayerHealth : MonoBehaviour
 
     void Update()
     {
+        // Restaura o modelo ocultado pela morte quando o player volta a ficar vivo sem recarregar a cena.
+        if (bodyHidden && playerState != null && !playerState.IsDead())
+            ShowBody();
+
         if (CombatImpactSystem.IsGameplayFrozen(this))
             return;
 
@@ -163,10 +173,47 @@ public class PlayerHealth : MonoBehaviour
         PlayerPrefs.Save();
     }
 
+    /// <summary>Mata pelo caminho real de dano, ignorando HeavyStagger, Heat, piedade e GodMode.</summary>
     public void DebugKillPlayer()
     {
-        if (Debug.isDebugBuild && playerState != null && !playerState.IsDead())
-            playerState.ChangeState(PlayerState.State.Dead);
+        if (!Debug.isDebugBuild || playerState == null || playerState.IsDead())
+            return;
+
+        ApplyDamage(DebugKillDamage, transform.position + transform.forward, 0,
+            CombatReactionType.DefaultStagger, forced: true);
+    }
+
+    public float DebugMaxChargeSeconds => Settings.DebugChargeMaxSeconds;
+
+    /// <summary>Golpe de debug com dano e forca proporcionais a carga (0 a 1), pelo caminho normal de dano.</summary>
+    public bool DebugApplyChargedHit(float charge)
+    {
+        if (!Debug.isDebugBuild || playerState == null)
+            return false;
+
+        charge = Mathf.Clamp01(charge);
+        PlayerHealthSettings config = Settings;
+        int damage = Mathf.Max(1, Mathf.RoundToInt(Mathf.Lerp(
+            config.DebugChargeMinDamage, config.DebugChargeMaxDamage, charge)));
+        bool launch = charge >= config.DebugChargeLaunchThreshold && canBeLaunchedForwards;
+        // Origem a frente do player: o golpe sempre empurra para tras.
+        Vector3 pushDirection = -transform.forward;
+        // Poise maximo garante a quebra, para que ate o toque rapido tenha reacao.
+        // Conta como dano de inimigo (combate, hitstop, impacto e som); sem atacante real, o proprio player e a origem.
+        if (!TakeDamage(damage, transform.position - pushDirection, maxPoise,
+            launch ? CombatReactionType.LaunchForwards : CombatReactionType.DefaultStagger,
+            causedByEnemy: true, attacker: transform))
+            return false;
+
+        // O lancamento usa a forca global por dano; o stagger usa a distancia escalada pela carga.
+        if (!launch && playerMovement != null && playerState.IsStaggered() &&
+            !playerState.IsHeavyStaggered())
+        {
+            playerMovement.ApplyStaggerPush(pushDirection,
+                Mathf.Lerp(config.DebugChargeMinKnockback, config.DebugChargeMaxKnockback, charge),
+                Mathf.Min(activeStaggerDuration, Mathf.Max(.01f, lightStaggerPushDuration)));
+        }
+        return true;
     }
 
     /// <summary>Retorna estados temporarios de dano ao estado inicial de uma nova campanha.</summary>
@@ -305,8 +352,26 @@ public class PlayerHealth : MonoBehaviour
         bool skipHitstop = false
     )
     {
-        if (playerState.IsDead() || playerState.IsHeavyStaggered())
+        return ApplyDamage(damage, attackerPosition, poiseDamage, requestedReaction,
+            causedByEnemy, attacker, causesHeavyStagger, skipHitstop);
+    }
+
+    /// <summary>Implementacao do dano. <paramref name="forced"/> e exclusivo do kill de debug.</summary>
+    private bool ApplyDamage(
+        int damage,
+        Vector3 attackerPosition,
+        int poiseDamage,
+        CombatReactionType requestedReaction,
+        bool causedByEnemy = false,
+        Transform attacker = null,
+        bool causesHeavyStagger = false,
+        bool skipHitstop = false,
+        bool forced = false
+    )
+    {
+        if (playerState.IsDead() || (!forced && playerState.IsHeavyStaggered()))
             return false;
+
 
         if (damage > 0)
             movesetController?.BreakSequence();
@@ -339,7 +404,7 @@ public class PlayerHealth : MonoBehaviour
         int reducedDamage = Mathf.Max(0, damage);
         DamageNumberSpawner.ShowPlayerDamage(transform, reducedDamage);
         float remaining = reducedDamage;
-        if (!usesHealth && playerHeat != null)
+        if (!forced && !usesHealth && playerHeat != null)
         {
             remaining *= playerHeat.ReceivedDamageMultiplier;
             float absorbed = Mathf.Min(playerHeat.CurrentHeat, remaining);
@@ -351,16 +416,23 @@ public class PlayerHealth : MonoBehaviour
         if (usesHealth)
             currentHealth = Mathf.Max(0, currentHealth - finalDamage);
         else
-            currentVitalOil = Mathf.Max(0, currentVitalOil - ApplyPityMechanic(finalDamage));
+            currentVitalOil = Mathf.Max(0, currentVitalOil -
+                (forced ? finalDamage : ApplyPityMechanic(finalDamage)));
         float heatLost = playerHeat != null ? Mathf.Max(0f, previousHeat - playerHeat.CurrentHeat) : 0f;
         int healthLost = previousHealth - currentHealth;
         int vitalOilLost = previousVitalOil - currentVitalOil;
         if (heatLost > 0f || healthLost > 0 || vitalOilLost > 0)
             ResourcesLostToDamage?.Invoke(heatLost, healthLost, vitalOilLost);
-        if (usesHealth ? currentHealth == 0 : currentVitalOil == 0 && !godMode)
+        if (usesHealth ? currentHealth == 0 : currentVitalOil == 0 && (!godMode || forced))
             playerState.ChangeState(PlayerState.State.Dead);
         CombatPoiseHitResult poiseHit = poise.ReceiveHit(
             Mathf.Max(0, poiseDamage), maxPoise);
+        // O dano nominal do kill de debug nunca vira fator de velocidade das particulas.
+        int particleRawDamage = forced
+            ? Mathf.Min(reducedDamage, usesHealth ? MaxHealth : MaxVitalOil)
+            : reducedDamage;
+        EmitDamageParticles(particleRawDamage, healthLost + vitalOilLost,
+            attackerPosition);
 
         // O impacto pertence ao dano confirmado; knockback e stagger
         // continuam sendo regras separadas abaixo.
@@ -393,6 +465,70 @@ public class PlayerHealth : MonoBehaviour
         ApplyPoiseReaction(poiseHit, requestedReaction, attackerPosition,
             damage, causesHeavyStagger);
         return true;
+    }
+
+    /// <summary>Emite particulas de impacto e, na morte, de gore usando o perfil do player.</summary>
+    private void EmitDamageParticles(int rawDamage, int resourceLost, Vector3 attackerPosition)
+    {
+        if (rawDamage <= 0)
+            return;
+
+        PlayerHealthSettings config = Settings;
+        Vector3 position = particleRenderer != null
+            ? particleRenderer.bounds.center : transform.position;
+        Vector3 direction = transform.position - attackerPosition;
+        direction.y = 0f;
+        if (direction.sqrMagnitude <= .0001f)
+            direction = transform.forward;
+
+        // Dano realmente causado alimenta a contagem; golpes absorvidos por Heat usam o dano bruto.
+        int particleDamage = resourceLost > 0 ? resourceLost : rawDamage;
+        bool lethal = playerState.IsDead();
+        direction.Normalize();
+        GoreSet gore = config.Gore;
+        CombatParticleSystem.ReportDamage(gore, particleRenderer, particleDamage,
+            direction, position);
+        if (!lethal)
+            return;
+
+        Vector3 inheritedVelocity = playerMovement != null
+            ? playerMovement.CurrentVelocity : Vector3.zero;
+        CombatParticleSystem.ReportDeath(gore, particleRenderer, particleDamage,
+            direction, position, inheritedVelocity);
+        EmitDeathBody(direction, particleDamage, config.bodyPartProfile,
+            inheritedVelocity);
+    }
+
+    /// <summary>Separa o modelo em pedacos e oculta os renderers originais ate o respawn.</summary>
+    private void EmitDeathBody(Vector3 direction, int lethalDamage,
+        EnemyBodyPartProfile profile, Vector3 inheritedVelocity)
+    {
+        if (profile == null || bodyHidden)
+            return;
+
+        EnemyBodyPartDeathParticles.EmitParts(transform, profile, direction,
+            lethalDamage, inheritedVelocity, bodyPartScratch);
+        hiddenBodyRenderers.Clear();
+        foreach (Renderer renderer in GetComponentsInChildren<Renderer>(true))
+        {
+            if (renderer == null || !renderer.enabled)
+                continue;
+            renderer.enabled = false;
+            hiddenBodyRenderers.Add(renderer);
+        }
+        bodyPartScratch.Clear();
+        bodyHidden = true;
+    }
+
+    private void ShowBody()
+    {
+        foreach (Renderer renderer in hiddenBodyRenderers)
+        {
+            if (renderer != null)
+                renderer.enabled = true;
+        }
+        hiddenBodyRenderers.Clear();
+        bodyHidden = false;
     }
 
     private int ApplyPityMechanic(int damage)

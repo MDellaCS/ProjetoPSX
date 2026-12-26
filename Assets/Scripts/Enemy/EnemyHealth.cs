@@ -175,6 +175,7 @@ public sealed class EnemyHealth : MonoBehaviour
     {
         Vector3 inheritedVelocity = movement.EntityCharacterController != null
             ? movement.EntityCharacterController.velocity : Vector3.zero;
+        Vector3 velocityBeforeHit = inheritedVelocity;
         damageDealt = 0;
         poiseResult = default;
         if (IsDead) return false;
@@ -189,6 +190,8 @@ public sealed class EnemyHealth : MonoBehaviour
             movement.CancelSlideLaunchHorizontalImpulse();
         guard?.TryBlock(playerAttackType, attackerPosition,
             ref damage, ref poiseDamage);
+        if (fromPlayerAttack)
+            damage = PlayerDebugToolkitHUD.ResolvePlayerDamage(damage);
         int finalHitDamage = Mathf.Max(0, damage);
         int healthBeforeDamage = CurrentHealth;
         CurrentHealth -= finalHitDamage;
@@ -235,6 +238,15 @@ public sealed class EnemyHealth : MonoBehaviour
                         deathReaction == CombatReactionType.LaunchUpForwards) &&
                         movement.CanBeLaunchedUp)
                         inheritedVelocity.y = deathLaunchSpeed;
+                }
+                // Um golpe de cima para baixo nao pode herdar o lancamento
+                // que jogaria as pecas para cima ou para longe.
+                float downward = Mathf.Clamp01(-particleDirection.y);
+                if (downward > 0f)
+                {
+                    inheritedVelocity = Vector3.Lerp(inheritedVelocity,
+                        velocityBeforeHit, downward);
+                    inheritedVelocity.y = Mathf.Min(inheritedVelocity.y, 0f);
                 }
                 owner.RaiseHealthChanged();
                 CombatParticleSystem.ReportEnemyDamage(owner, damageDealt,
@@ -446,7 +458,7 @@ public sealed class EnemyHealth : MonoBehaviour
         Vector3 attackerPosition, bool fromPlayerAttack,
         Vector3 explicitParticleDirection)
     {
-        explicitParticleDirection.y = 0f;
+        // Mantem Y: a direcao explicita do golpe pode apontar para baixo.
         if (explicitParticleDirection.sqrMagnitude > .0001f)
             return explicitParticleDirection.normalized;
 

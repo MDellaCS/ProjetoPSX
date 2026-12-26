@@ -247,8 +247,42 @@ public sealed class PlayerHitboxController : MonoBehaviour
                 hitboxCenter);
             resolver.Resolve(runtime, strike, enemy, attackReach, impactPosition,
                 impactDirection, track, overlapBuffer[i],
-                attackDamageMultiplier: damageMultiplier);
+                attackDamageMultiplier: damageMultiplier,
+                particleImpactDirection: ResolveParticleDirection(track, hitboxCenter,
+                    enemy.transform.position, impactDirection));
         }
+    }
+
+    /// <summary>
+    /// Direcao de pecas e gore. Zero quando o golpe nao tem movimento proprio,
+    /// deixando o inimigo usar o afastamento do player.
+    /// </summary>
+    private Vector3 ResolveParticleDirection(PlayerHitboxTrackDefinition track,
+        Vector3 hitboxCenter, Vector3 enemyPosition, Vector3 impactDirection)
+    {
+        if (track.anchorMode == PlayerHitboxAnchorMode.FollowAnchors)
+            return impactDirection.normalized;
+
+        if (track.trajectoryMode != PlayerHitboxTrajectoryMode.Orbit)
+            return (track.endLocalPosition - track.startLocalPosition)
+                .sqrMagnitude > .0001f ? impactDirection.normalized : default;
+
+        // Em orbitas usa a tangente do arco na posicao do inimigo: o inicio
+        // do arco, ao lado do player, aponta para a frente e nao para o lado
+        // em que o golpe cruza o alvo.
+        Vector3 origin = GetPlayerCenter();
+        Vector3 sweepRadial = Vector3.ProjectOnPlane(hitboxCenter - origin,
+            Vector3.up);
+        float turn = Vector3.Cross(sweepRadial, impactDirection).y;
+        if (Mathf.Abs(turn) <= .0001f)
+            return default;
+
+        Vector3 enemyRadial = Vector3.ProjectOnPlane(enemyPosition - origin,
+            Vector3.up);
+        if (enemyRadial.sqrMagnitude <= .0001f)
+            enemyRadial = transform.forward;
+        return Vector3.Cross(Vector3.up, enemyRadial).normalized *
+            Mathf.Sign(turn);
     }
 
     private IPlayerAttackTarget FindUtilityTarget(Collider collider)

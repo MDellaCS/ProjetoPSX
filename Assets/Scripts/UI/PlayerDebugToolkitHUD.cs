@@ -15,6 +15,12 @@ public class PlayerDebugToolkitHUD : MonoBehaviour
     private static PlayerDebugToolkitHUD activeDpsHud;
     public static bool IsVisible { get; private set; }
     public static bool IsDebugMenuVisible { get; private set; }
+    private const int InstakillDamage = 999999;
+    private static bool instakillEnabled;
+
+    /// <summary>Substitui o dano de um golpe do player quando o instakill (F6) esta ativo.</summary>
+    public static int ResolvePlayerDamage(int damage) =>
+        instakillEnabled ? InstakillDamage : damage;
 
     // Recorta textos IMGUI de debug para que nao sejam desenhados sobre o F4.
     public static float BeginWorldDebugClip()
@@ -42,6 +48,7 @@ public class PlayerDebugToolkitHUD : MonoBehaviour
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetDebugVisibility()
     {
+        instakillEnabled = false;
         IsVisible = false;
         IsDebugMenuVisible = false;
         activeDpsHud = null;
@@ -153,6 +160,7 @@ public class PlayerDebugToolkitHUD : MonoBehaviour
     private Button flyNoclipButton;
     private Button resetSaveButton;
     private float resetConfirmationExpiresAt;
+    private float chargedHitHeldSeconds;
     private VisualElement debugSubmenu;
     private Label debugSubmenuTitle;
     private ScrollView debugSubmenuList;
@@ -213,6 +221,10 @@ public class PlayerDebugToolkitHUD : MonoBehaviour
         if (GameInput.DebugFlyNoclipPressed)
             ToggleFlyNoclip();
 
+        if (GameInput.DebugInstakillPressed)
+            ToggleInstakill();
+
+        UpdateChargedHit();
         UpdateDps();
         UpdateBpm();
         UpdateDebugPanelVisibility();
@@ -1093,11 +1105,45 @@ public class PlayerDebugToolkitHUD : MonoBehaviour
         SetActionStatus("Player killed immediately.");
     }
 
+    /// <summary>Acumula o tempo com F7 segurado e aplica o golpe ao soltar.</summary>
+    private void UpdateChargedHit()
+    {
+        bool released = GameInput.DebugChargedHitReleased;
+        if (GamePauseController.IsPaused || (!released && !GameInput.DebugChargedHitHeld))
+        {
+            chargedHitHeldSeconds = 0f;
+            return;
+        }
+
+        if (!released)
+        {
+            chargedHitHeldSeconds += Time.unscaledDeltaTime;
+            return;
+        }
+
+        if (playerHealth == null) ResolvePlayerComponents();
+        float heldSeconds = chargedHitHeldSeconds;
+        chargedHitHeldSeconds = 0f;
+        if (playerHealth == null) return;
+
+        float charge = Mathf.Clamp01(heldSeconds / playerHealth.DebugMaxChargeSeconds);
+        if (playerHealth.DebugApplyChargedHit(charge))
+            SetActionStatus("Charged hit: " + Mathf.RoundToInt(charge * 100f) + "%.");
+    }
+
     private void ToggleSlowMotion()
     {
         if (!Debug.isDebugBuild) return;
         GameDebugTimeScale.Toggle();
         UpdateDebugActionLabels();
+    }
+
+    private void ToggleInstakill()
+    {
+        instakillEnabled = !instakillEnabled;
+        string message = instakillEnabled ? "Instakill ativado" : "Instakill desativado";
+        SetActionStatus(message);
+        Debug.Log(message);
     }
 
     private void ToggleFlyNoclip()

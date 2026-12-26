@@ -45,6 +45,7 @@ public class PlayerInputBuffer : MonoBehaviour
     private int heavyAttackPressSequence;
     private int lastCapturedFrame = -1;
     private int ignoreInputThroughFrame = -1;
+    private float ignoreAttackInputsUntil;
     private bool bufferedWeaponSwitch;
     private PlayerState playerState;
     private PlayerSwingController swingController;
@@ -273,6 +274,13 @@ public class PlayerInputBuffer : MonoBehaviour
         capturedTime = -1f;
     }
 
+    public void IgnoreAttackInputsFor(float duration)
+    {
+        ignoreAttackInputsUntil = Mathf.Max(ignoreAttackInputsUntil,
+            Time.unscaledTime + Mathf.Max(0f, duration));
+        ClearBufferedAttackInputs();
+    }
+
     private void CaptureInputsForCurrentFrame()
     {
         if (GamePauseController.IsPaused || CutsceneController.IsPlayerControlLocked ||
@@ -292,14 +300,17 @@ public class PlayerInputBuffer : MonoBehaviour
             bufferedWeaponSwitch = true;
         }
 
-        if (!DialogueController.BlocksPlayerAttacks && GameInput.LightPressed)
+        bool ignoreAttackInputs = Time.unscaledTime < ignoreAttackInputsUntil;
+        if (!ignoreAttackInputs && !DialogueController.BlocksPlayerAttacks &&
+            GameInput.LightPressed)
         {
             lightAttackPressSequence++;
             LightPressesDetected++;
             Buffer(PlayerBufferedInput.LightAttack, lightAttackPressSequence);
         }
 
-        if (!DialogueController.BlocksPlayerAttacks && GameInput.HeavyPressed)
+        if (!ignoreAttackInputs && !DialogueController.BlocksPlayerAttacks &&
+            GameInput.HeavyPressed)
         {
             heavyAttackPressSequence++;
             HeavyPressesDetected++;

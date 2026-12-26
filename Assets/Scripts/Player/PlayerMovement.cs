@@ -41,7 +41,6 @@ public partial class PlayerMovement : MonoBehaviour
     private float crouchSpeedMultiplier => settings.crouchSpeedMultiplier;
     private float crouchingHeightMultiplier => settings.crouchingHeightMultiplier;
     private float crouchingRadiusPercentOfHeight => settings.crouchingRadiusPercentOfHeight;
-    private float colliderResizeSpeed => settings.colliderResizeSpeed;
     private LayerMask standingClearanceMask => settings.standingClearanceMask;
     private float standingClearancePadding => settings.standingClearancePadding;
 
@@ -85,6 +84,8 @@ public partial class PlayerMovement : MonoBehaviour
     public float EnemyHeadSeparationSpeed => enemyHeadSeparationSpeed;
     public float HorizontalSpeed => horizontalVelocity.magnitude;
     public float VerticalSpeed => verticalVelocity;
+    /// <summary>Velocidade realmente percorrida no ultimo Move (equivale a CharacterController.velocity).</summary>
+    public Vector3 CurrentVelocity { get; private set; }
     public int MovementCommitsInLastFrame => movementCommitsThisFrame;
     public int MovementCommitFrame => movementCommitFrame;
     public bool IsGrounded => (controller != null && controller.isGrounded &&
@@ -406,6 +407,7 @@ public partial class PlayerMovement : MonoBehaviour
         lastSwingMovementCollisionFlags = CollisionFlags.None;
         movementCommitFrame = -1;
         movementCommitsThisFrame = 0;
+        CurrentVelocity = Vector3.zero;
         if (playerState != null && playerState.IsClimbingLadder())
             playerState.ChangeState(PlayerState.State.Normal);
         ResetLadderState();
@@ -904,21 +906,11 @@ public partial class PlayerMovement : MonoBehaviour
         float standingBottom = standingControllerCenter.y -
             standingControllerHeight * .5f;
 
-        float resizeDelta = colliderResizeSpeed * Time.deltaTime;
-        float resizedHeight = Mathf.MoveTowards(
-            controller.height,
-            targetHeight,
-            resizeDelta
-        );
-        controller.height = resizedHeight;
-        controller.radius = Mathf.MoveTowards(
-            controller.radius,
-            targetRadius,
-            resizeDelta
-        );
+        controller.height = targetHeight;
+        controller.radius = targetRadius;
         controller.center = new Vector3(
             standingControllerCenter.x,
-            standingBottom + resizedHeight * .5f,
+            standingBottom + targetHeight * .5f,
             standingControllerCenter.z
         );
     }
@@ -976,17 +968,18 @@ public partial class PlayerMovement : MonoBehaviour
     private void UpdateVerticalVelocity()
     {
         UpdateAerialLightTimer();
-        if (playerState.IsDashing())
+        if (playerState.IsDashing() && dashStartedGrounded)
         {
             // Dash iniciado no chao mantem uma pequena pressao para baixo,
-            // preservando o contato com o solo. O dash aereo continua sem
-            // gravidade, portanto mantem a altura durante toda a duracao.
-            verticalVelocity = dashStartedGrounded
-                ? GroundedDownwardBias : 0f;
+            // preservando o contato com o solo.
+            verticalVelocity = GroundedDownwardBias;
             verticalDisplacementThisFrame = verticalVelocity * Time.deltaTime;
             isStandardJump = false;
             return;
         }
+
+        // Dash aereo nao congela a vertical: a gravidade e o salto seguem
+        // normalmente durante o impulso horizontal.
 
         // Caindo (launch ou dive) dentro da agua funda: a trajetoria termina
         // na superficie, onde a flutuacao assume.
@@ -1500,7 +1493,8 @@ public partial class PlayerMovement : MonoBehaviour
     {
         if (DesiredDirection.sqrMagnitude > 0.0001f)
         {
-            float maximumAirSpeed = GetMovementSpeed() * airMaxSpeedMultiplier * speedMultiplier;
+            float maximumAirSpeed = GetMovementSpeed() *
+                airMaxSpeedMultiplier * speedMultiplier;
             Vector3 targetVelocity =
                 DesiredDirection * maximumAirSpeed;
 
@@ -1527,7 +1521,6 @@ public partial class PlayerMovement : MonoBehaviour
 
         playerState.ChangeState(PlayerState.State.Normal);
         dashStartedGrounded = false;
-
         return false;
     }
 
@@ -1661,6 +1654,10 @@ public partial class PlayerMovement : MonoBehaviour
             !hasPendingMovementCommit || controller == null ||
             !controller.enabled || !gameObject.activeInHierarchy)
         {
+            // Preso por um agarrao o player nao tem velocidade propria. Frames
+            // sem commit (hitstop, pausa) preservam a ultima velocidade.
+            if (playerState != null && playerState.IsGrabbed())
+                CurrentVelocity = Vector3.zero;
             pendingLocomotionDisplacement = Vector3.zero;
             pendingExternalDisplacement = Vector3.zero;
             hasPendingMovementCommit = false;
@@ -1676,7 +1673,10 @@ public partial class PlayerMovement : MonoBehaviour
         hasPendingMovementCommit = false;
         swingMovementQueued = false;
 
+        Vector3 positionBeforeMove = transform.position;
         CollisionFlags collisionFlags = controller.Move(displacement);
+        if (Time.deltaTime > 0f)
+            CurrentVelocity = (transform.position - positionBeforeMove) / Time.deltaTime;
         if (movementCommitFrame != Time.frameCount)
         {
             movementCommitFrame = Time.frameCount;

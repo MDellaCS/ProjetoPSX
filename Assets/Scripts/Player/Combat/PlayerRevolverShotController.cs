@@ -396,7 +396,8 @@ public sealed class PlayerRevolverShotController : MonoBehaviour
             out int dealt, out CombatPoiseHitResult poiseHit,
             true, runtime.Kind == PlayerAttackKind.Heavy
                 ? PlayerAttackType.Heavy : PlayerAttackType.Light,
-            0f, direction, hit.point, true, transform, direction, reaction,
+            0f, direction, hit.point, true, transform,
+            Vector3.ProjectOnPlane(direction, Vector3.up), reaction,
             movement.GetJumpLaunchSpeed(), runtime))
             return;
 

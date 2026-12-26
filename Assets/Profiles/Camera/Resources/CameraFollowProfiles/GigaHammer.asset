@@ -12,9 +12,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 31ed170670914140a1af0a2fe4995f2a, type: 3}
   m_Name: GigaHammer
   m_EditorClassIdentifier: Assembly-CSharp::CameraFollowProfile
-  distance: 4.99
+  distance: 4.22
   yaw: 0
-  pitch: 19.6
-  fieldOfView: 65.1
-  positionOffset: {x: 0.45, y: 0, z: 0}
+  pitch: 15.4
+  fieldOfView: 60
+  positionOffset: {x: 0.57, y: 0, z: 0}
   followSmoothTime: 0.9
